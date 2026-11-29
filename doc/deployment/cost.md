@@ -17,8 +17,8 @@ together, so how much of them is left for TaskFest only the bill says:
 | The custom metric the orphan alarm's log filter publishes | $0.30 | $0.60 | nothing |
 | The Google client secret in Secrets Manager | $0.40 | $0.80 | $0.80 |
 | **Fixed** | **$1.70** | **$3.40** | **$1.80** |
-| Apple's signing key in Secrets Manager, once Sign in with Apple has its OpenTofu variables (#281) | $0.40 | $0.80 | $0.80 |
-| **Fixed, with Apple's key** | **$2.10** | **$4.20** | **$2.60** |
+| Apple's signing key in Secrets Manager, prod only, since 2026-11-29 (#642) | $0.40 in prod | $0.40 | $0.40 |
+| **Fixed, with Apple's key** | **$1.70 qa, $2.10 prod** | **$3.80** | **$2.20** |
 
 Besides:
 
@@ -31,9 +31,11 @@ Besides:
 The prices of the fixed items, and those of the requests in
 [serverless.md](serverless.md#why), were checked against AWS's price list for `eu-central-1` on
 2026-11-23. The dashboards are free because CloudWatch includes three per account and the account
-had one before them; a fourth would cost $3 a month. Cognito's Lite plan is free for the first
-10,000 monthly active users. The Route 53 zone, $0.50 a month, is the account's and exists for other
-reasons anyway.
+has no other since 2026-11-26; a fourth would cost $3 a month. The free ten alarms are alarm-hours
+for the whole account, which has more than ten: they run out about halfway through a month, and
+from then on every alarm is billed, so the alarms' cost comes in a month's second half (#558).
+Cognito's Lite plan is free for the first 10,000 monthly active users. The Route 53 zone, $0.50 a
+month, is the account's and exists for other reasons anyway.
 
 The Go backend's measured figures follow once a month of it is on the bill (#558). Sending its
 logs to the shared monitoring server, where an environment does (#508), adds a fifth function
@@ -54,7 +56,7 @@ has three budgets instead, made by hand in the Billing console for the whole acc
 $15 and $100 a month (as of 2026-11-14). They are what #558 tests against the Go backend's first
 full month on the bill. **The one at $1.50 is likely to mail every month**, should it compare the
 whole account's actual costs with the full amount: the fixed items and the account's zone come to
-$2.30 at least. What it should be is Gunnar's to decide once the bill is there.
+$2.70 at least. What it should be is Gunnar's to decide once the bill is there.
 
 
 ## Until #557: the containers
