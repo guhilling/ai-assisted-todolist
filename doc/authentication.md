@@ -129,14 +129,14 @@ is the first in `TASKFEST_AUTH_PROVIDERS`.
 
 | Where | Providers | Credentials |
 | --- | --- | --- |
-| prod | `google` | the client id from `terraform.tfvars`; the secret from Secrets Manager, named by `TASKFEST_OIDC_GOOGLE_CLIENT_SECRET_ARN` and read once per cold start (`internal/secrets`) ([deployment/names-and-certificates.md](deployment/names-and-certificates.md)) |
+| prod | `google`, and `apple` beside it (#642) | Google's: the client id from `terraform.tfvars`; the secret from Secrets Manager, named by `TASKFEST_OIDC_GOOGLE_CLIENT_SECRET_ARN` and read once per cold start (`internal/secrets`) ([deployment/names-and-certificates.md](deployment/names-and-certificates.md)) |
 | qa | `google`, and `cognito` beside it (`test_sign_in = true`) | Google's as in prod; the test accounts' pool and client are made by `deployment/aws-tofu/modules/environment/test-sign-in.tf`; `serverless.tf` puts the client's id and secret in the function's settings |
 | the end-to-end stack, and running from source | `keycloak` | `taskfest-backend` / `taskfest-secret`, checked in as throwaway values |
 
-prod adds `apple` after `google` once its `apple_sign_in` is `offered` (#281, #642): the Services
-ID, key id and team id from `terraform.tfvars`, the key from Secrets Manager
+Apple's, in prod, where `apple_sign_in` is `offered` (#281, #642): the Services ID, key id and
+team id from `terraform.tfvars`, the key from Secrets Manager
 ([deployment/names-and-certificates.md](deployment/names-and-certificates.md#sign-in-with-apple-281)).
-qa never does: Apple keeps no list of test users, and qa is for invited testers (#607).
+qa never offers Apple: Apple keeps no list of test users, and qa is for invited testers (#607).
 
 `deployment/aws-tofu/modules/environment/serverless.tf` writes these settings. An environment with
 no Google client id has sign-in switched off: `TASKFEST_AUTH_ENABLED` is false and no provider is
