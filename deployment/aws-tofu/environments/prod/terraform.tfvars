@@ -28,7 +28,7 @@ apple_sign_in = {
   offered     = false
 }
 
-# No test accounts in prod: it signs in with Google alone.
+# No test accounts in prod.
 test_sign_in = false
 
 # The Go backend's own table; a restored one's name only after a switch to it (serverless.md).
