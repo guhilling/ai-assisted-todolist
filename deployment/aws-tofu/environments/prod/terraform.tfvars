@@ -19,9 +19,8 @@ google_client_id = "284066835041-jfetldf4tlh0hei4c54rdch0c0jn8qdk.apps.googleuse
 google_ios_client_id = "284066835041-2jslp8n0p5o0p7c94220urrdo3eag4cr.apps.googleusercontent.com"
 
 # Sign in with Apple (#642), prod only: made by hand at Apple, none of it a secret. The key itself
-# is in Secrets Manager, taskfest-prod-apple-signing-key, put in by hand on 2026-11-29; offered
-# only since it is there, as an empty key would stop the function's every start
-# (names-and-certificates.md). After an apply that changes this, prod's backend is redeployed.
+# is in Secrets Manager, taskfest-prod-apple-signing-key, put in by hand; offered only once it is
+# there (names-and-certificates.md).
 apple_sign_in = {
   services_id = "de.hilling.taskfest.web"
   key_id      = "S8BW4RTJSH"

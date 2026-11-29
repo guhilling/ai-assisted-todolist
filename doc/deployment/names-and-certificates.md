@@ -94,7 +94,12 @@ Then, in prod, in three steps, because an empty key would stop the function's ev
       --secret-string file://AuthKey_<key id>.p8
     ```
 
-3. `offered = true`, applied: the function's settings name the provider, and its button appears.
+3. `offered = true`, applied: the function's settings name the provider. Then prod's backend is
+   redeployed with the release it runs (`deploy-serverless.yml`), since only a deploy brings new
+   settings to the `live` alias ([serverless.md](serverless.md)); after it, the button appears.
+   The deploy invokes the new version before it moves `live`, so a key the function cannot read
+   fails the deploy's check and leaves prod on the version it ran: the key is put right, or
+   `offered = false` applied, and nothing is rolled back by hand.
 
 ## The test accounts' Cognito pool (qa)
 
