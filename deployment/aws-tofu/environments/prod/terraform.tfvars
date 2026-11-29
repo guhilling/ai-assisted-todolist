@@ -18,6 +18,16 @@ google_client_id = "284066835041-jfetldf4tlh0hei4c54rdch0c0jn8qdk.apps.googleuse
 # not a secret. doc/mobile/sign-in.md says how it is made.
 google_ios_client_id = "284066835041-2jslp8n0p5o0p7c94220urrdo3eag4cr.apps.googleusercontent.com"
 
+# Sign in with Apple (#642), prod only: made by hand at Apple, none of it a secret. The key itself
+# is in Secrets Manager, taskfest-prod-apple-signing-key, put in by hand; offered only once it is
+# there, since an empty key stops the function's every start (names-and-certificates.md).
+apple_sign_in = {
+  services_id = "de.hilling.taskfest.web"
+  key_id      = "S8BW4RTJSH"
+  team_id     = "542L2847U2"
+  offered     = false
+}
+
 # No test accounts in prod: it signs in with Google alone.
 test_sign_in = false
 
