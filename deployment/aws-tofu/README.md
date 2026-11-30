@@ -59,6 +59,7 @@ has it, and is the way back.
 | `edge.tf` | The hostname, its certificate, the site bucket, the CloudFront distribution with its two origins, and the routing function |
 | `serverless.tf` | The Go backend's table, the `api` function and the HTTP API |
 | `serverless-jobs.tf` | The background functions, their schedules and the Go backend's alarms |
+| `push.tf` | The `push` function's own parts: the APNs key's secret, created empty, its settings and its role's policy |
 | `serverless-dashboard.tf` | The Go backend's CloudWatch dashboard |
 | `monitoring.tf` | The subscription filters that send the logs to the monitoring server, where there is one |
 | `attachments.tf` | The attachment bucket, which refuses to be destroyed |

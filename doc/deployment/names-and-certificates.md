@@ -101,6 +101,93 @@ Then, in prod, in three steps, because an empty key would stop the function's ev
    fails the deploy's check and leaves prod on the version it ran: the key is put right, or
    `offered = false` applied, and nothing is rolled back by hand.
 
+## Push notifications (#277)
+
+The `push` function sends a change to a task to its owner's other devices, through APNs to an
+iPhone and FCM to an Android phone ([serverless.md](serverless.md#push),
+[decision](../decisions/mobile-app.md#push-goes-straight-to-apns-and-fcm)). OpenTofu creates it in
+both environments, with nothing to send with; what it needs from Apple and Google is made by hand,
+per environment, and named in `push_notifications` in `terraform.tfvars`. None of those ids is a
+secret; the APNs key is, and goes into Secrets Manager by hand. No AWS account id goes into the
+repository or any public text: take it from the AWS console where a step below needs it.
+
+The steps, in this order, since an empty key would stop the function's every start, and a
+Google provider can only trust a role that exists:
+
+1. **The APNs key.** In the Apple developer account, *Certificates, Identifiers & Profiles* →
+   *Keys* → *+*: *Apple Push Notifications service (APNs)*, environment *Production*, key
+   restriction *Topic Specific*, the environment's bundle id (`de.hilling.taskfest`,
+   `de.hilling.taskfest.qa`). Download the `.p8` file, once, and note its key id; the team id is
+   under *Membership details*. Both go into `push_notifications` as `apns_key_id` and
+   `apns_team_id`, with `offered = false`; applied (`env.sh up <env>`), they create the secret
+   `taskfest-<env>-apns-key`, empty (about $0.40 a month).
+2. **The key put in by hand**, never through the repository or state:
+
+    ```sh
+    aws secretsmanager put-secret-value --secret-id taskfest-<env>-apns-key \
+      --secret-string file://AuthKey_<key id>.p8
+    ```
+
+3. **Google, in the environment's own Google project** (prod `todolist-510513`, qa `taskfest-qa`),
+   in the Google Cloud console. Workload Identity Federation trades the function's AWS
+   credentials, those of its role `taskfest-<env>-push`, which the apply above created, for a
+   Google token; no Google key is stored. Following Google's
+   [workload identity federation with AWS](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds):
+
+    - **Firebase on the project**, if it is not yet: in the Firebase console, *Add project* and
+      choose the existing Google Cloud project. Its Firebase project id is the project's id.
+    - **The APIs**, *APIs & Services* → *Library*: *Identity and Access Management (IAM) API*,
+      *Cloud Resource Manager API*, *IAM Service Account Credentials API*, *Security Token Service
+      API* and *Firebase Cloud Messaging API*.
+    - **A workload identity pool**, *IAM & Admin* → *Workload Identity Federation* → *Create pool*,
+      say `taskfest-aws`; and in it **a provider of type AWS**, say `taskfest-<env>-push`, with the
+      AWS account id. Ids are 4 to 32 characters, and the pool's and the provider's cannot be
+      changed later. Keep Google's default
+      attribute mapping for AWS:
+
+        ```
+        google.subject = assertion.arn
+        attribute.aws_role = assertion.arn.contains('assumed-role') ? assertion.arn.extract('{account_arn}assumed-role/') + 'assumed-role/' + assertion.arn.extract('assumed-role/{role_name}/') : assertion.arn
+        ```
+
+        which makes `attribute.aws_role` the assumed role's ARN without its session name,
+        `arn:aws:sts::<AWS account id>:assumed-role/taskfest-<env>-push`. The **attribute
+        condition** admits that role alone, so nothing else in the AWS account can use the
+        provider:
+
+        ```
+        attribute.aws_role == "arn:aws:sts::<AWS account id>:assumed-role/taskfest-<env>-push"
+        ```
+
+    - **A service account** that may send, *IAM & Admin* → *Service Accounts* → *Create service
+      account*, say `push`, so `push@<project id>.iam.gserviceaccount.com`, and on the project,
+      *IAM & Admin* → *IAM* → *Grant access*, the role *Firebase Cloud Messaging API Admin*
+      (`roles/firebasecloudmessaging.admin`). No key for it.
+    - **The role may act as it**: in the pool, *Grant access* → *Grant access using service account
+      impersonation*, the service account, *Only identities matching the filter*, attribute
+      `aws_role`, value the role's ARN as above. That grants *Workload Identity User*
+      (`roles/iam.workloadIdentityUser`) on the service account to
+
+        ```
+        principalSet://iam.googleapis.com/projects/<project number>/locations/global/workloadIdentityPools/<pool id>/attribute.aws_role/arn:aws:sts::<AWS account id>:assumed-role/taskfest-<env>-push
+        ```
+
+        with the project's number, not its id: *IAM & Admin* → *Settings* shows both.
+
+4. **The Google ids into `push_notifications`**: `fcm_project_id`, the project's id;
+   `google_project_number`; `google_pool_id` and `google_provider_id`, as created;
+   `google_service_account`, its email. Then `offered = true`, applied: the function's settings
+   name APNs and FCM, and the API's name the function (`TASKFEST_PUSH_FUNCTION`), with the leave
+   to invoke it. Each platform is sent to only where its ids are given, so APNs alone, steps 1, 2
+   and 4 without the Google ids, works too; but `offered = true` with an APNs key id and no key in
+   the secret stops every start of the function.
+5. **A redeploy of the release that runs** (`deploy-serverless.yml`), since only a deploy brings
+   new settings to the `live` aliases ([serverless.md](serverless.md#deploying-a-release)). The
+   deploy checks the API alone, so a push function that cannot start shows only in its own log:
+   change a task in the app on one phone, signed in on another, and look for the push, or for
+   `the push settings are wrong` or `reading the secrets failed` in
+   `/aws/lambda/taskfest-<env>-push`.
+
 ## The test accounts' Cognito pool (qa)
 
 

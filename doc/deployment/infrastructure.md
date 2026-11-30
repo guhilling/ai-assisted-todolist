@@ -75,7 +75,7 @@ API, schedules and alarms, are listed in [serverless.md](serverless.md#the-infra
 | ACM certificate in **us-east-1** | CloudFront accepts certificates from that region only |
 | Route 53 alias records | In the same account as everything else; free to query |
 | **qa only:** Cognito user pool `taskfest-qa-test-accounts`, its app clients (the backend's and the mobile app's) and prefix domain, two accounts | The test accounts the live tests sign in with (`test-sign-in.tf`, #190). Switched by `test_sign_in` in `terraform.tfvars`; with them the role `taskfest-qa-live-test`, which may only set the accounts' passwords for a live-test run (#144) |
-| Secrets Manager | The Google client secret, value set by hand (`sign-in.tf`) |
+| Secrets Manager | The Google client secret, value set by hand (`sign-in.tf`); where their ids are given, Apple's sign-in key (`sign-in.tf`) and the APNs key for push (`push.tf`), each set by hand too |
 | IAM role `taskfest-<env>-deploy` | What GitHub Actions deploys with ([access.md](access.md)) |
 | S3 bucket, private | The built SPA; reachable only through CloudFront's origin access control |
 | CloudFront distribution | The site bucket, and `/api/*` to the Go backend's HTTP API |

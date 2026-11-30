@@ -9,9 +9,9 @@ zips, which release.yml built once and attached to the release, downloaded into 
 
 What it does, in three steps, so that nothing new serves until everything is ready:
 
-1. For each function -- api, streams, orphans, replay, logship -- uploads its zip to the unpublished code,
-   `$LATEST`, and publishes exactly that code (by its SHA-256) as a version described by the
-   release. The settings OpenTofu applied come with it. An alias still on `$LATEST`, as OpenTofu
+1. For each function -- api, streams, orphans, replay, logship, push -- uploads its zip to the
+   unpublished code, `$LATEST`, and publishes exactly that code (by its SHA-256) as a version
+   described by the release. The settings OpenTofu applied come with it. An alias still on `$LATEST`, as OpenTofu
    creates it, is first pinned on a version of what runs, so the upload does not serve the new
    code before its check.
 2. Checks the API's new version: invokes it with a request as API Gateway sends one, without the
@@ -38,11 +38,12 @@ import sys
 import tempfile
 
 # The Go backend's functions, in the order they are deployed: the API first, the one checked.
-FUNCTIONS = ("api", "streams", "orphans", "replay", "logship")
+FUNCTIONS = ("api", "streams", "orphans", "replay", "logship", "push")
 
 # The functions added after a release, by the last release without them: a deploy of that
-# release or an older one, a rollback, leaves them where they are. logship came after v1.6.1 (#508).
-LAST_WITHOUT = {"logship": (1, 6, 1)}
+# release or an older one, a rollback, leaves them where they are. logship came after v1.6.1 (#508),
+# push after v1.8.4 (#277).
+LAST_WITHOUT = {"logship": (1, 6, 1), "push": (1, 8, 4)}
 
 # The alias everything that invokes a function names (serverless.tf, serverless-jobs.tf).
 ALIAS = "live"

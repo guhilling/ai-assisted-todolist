@@ -95,7 +95,7 @@ data "aws_iam_policy_document" "deploy" {
       "lambda:UpdateFunctionCode",
     ]
     resources = flatten([
-      for command in ["api", "streams", "orphans", "replay", "logship"] : [
+      for command in ["api", "streams", "orphans", "replay", "logship", "push"] : [
         "arn:aws:lambda:${local.region}:${local.account}:function:${local.name}-${command}",
         "arn:aws:lambda:${local.region}:${local.account}:function:${local.name}-${command}:*",
       ]

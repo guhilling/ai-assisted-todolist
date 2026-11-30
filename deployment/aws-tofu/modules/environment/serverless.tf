@@ -116,7 +116,7 @@ resource "aws_iam_role" "api_function" {
   tags = { Name = local.api_function }
 }
 
-# Its own table, bucket, secret and log group, nothing else.
+# Its own table, bucket, secrets and log group, and push once it is offered, nothing else.
 data "aws_iam_policy_document" "api_function" {
   statement {
     sid = "ReadAndWriteItsTable"
@@ -169,6 +169,16 @@ data "aws_iam_policy_document" "api_function" {
     }
   }
 
+  # Each change to a task handed to push (#277, push.tf), once push is offered.
+  dynamic "statement" {
+    for_each = local.push_offered ? [aws_lambda_alias.job["push"].arn] : []
+    content {
+      sid       = "HandChangesToPush"
+      actions   = ["lambda:InvokeFunction"]
+      resources = [statement.value]
+    }
+  }
+
   statement {
     sid       = "WriteItsOwnLogs"
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
@@ -203,7 +213,10 @@ resource "aws_lambda_function" "api" {
       TASKFEST_PUBLIC_ORIGIN  = "https://${var.hostname}"
       TASKFEST_AUTH_ENABLED   = tostring(local.sign_in_enabled)
       TASKFEST_AUTH_PROVIDERS = join(",", local.api_providers)
-      }, local.sign_in_enabled ? {
+      }, local.push_offered ? {
+      # The push function's alias, which each change to a task is handed to (#277, push.tf).
+      TASKFEST_PUSH_FUNCTION = aws_lambda_alias.job["push"].arn
+      } : {}, local.sign_in_enabled ? {
       TASKFEST_OIDC_GOOGLE_LABEL             = "Google"
       TASKFEST_OIDC_GOOGLE_ISSUER            = "https://accounts.google.com"
       TASKFEST_OIDC_GOOGLE_CLIENT_ID         = var.google_client_id

@@ -85,7 +85,7 @@ The consequences are worth stating, because they explain several shapes elsewher
 
 ## Backend structure
 
-One Go module, `serverless/`: `cmd/` holds the five functions' entry points, `internal/board` the
+One Go module, `serverless/`: `cmd/` holds the six functions' entry points, `internal/board` the
 domain with no AWS package in it, and `internal/store` and `internal/files` DynamoDB and S3.
 [serverless.md](deployment/serverless.md#the-code) has the rest, and `serverless/CLAUDE.md` the
 conventions.

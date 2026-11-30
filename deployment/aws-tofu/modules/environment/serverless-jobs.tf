@@ -2,8 +2,9 @@
 # follows the table's stream and deletes the files of attachments that go (#552); `orphans`, the
 # hourly clean-up of files no attachment refers to (#208, #552); and `replay`, which deletes again
 # any account a restore brought back and prunes the deletion records (#553); and `logship`, which
-# sends the logs on to the monitoring server where there is one (monitoring.tf, #508). And the
-# alarms on the first three, which mail through the topic in alerting.tf.
+# sends the logs on to the monitoring server where there is one (monitoring.tf, #508); and `push`,
+# which sends a change to a task to its owner's other devices, its own parts in push.tf (#277).
+# And the alarms on the first three, which mail through the topic in alerting.tf.
 #
 # As in serverless.tf, the functions bill per run, nothing by the hour; the alarms cost $0.10 a
 # month each. The code comes from serverless/dist/<command>.zip as for the API.
@@ -23,6 +24,9 @@ locals {
     replay = { name = local.replay_function, timeout = 900, settings = local.storage_settings }
     # A batch of lines is posted in one request; Lambda tries a failed one twice more.
     logship = { name = local.logship_function, timeout = 30, settings = local.logship_settings }
+    # A change to a few devices takes a second; each request to APNs, FCM or Google STS is bounded
+    # at ten seconds (internal/push), and eight devices are sent to at a time.
+    push = { name = local.push_function, timeout = 60, settings = local.push_settings }
   }
 
   # When the scheduled ones run, in Berlin time: the orphan clean-up hourly, as the Quarkus
@@ -38,6 +42,7 @@ locals {
     orphans = data.aws_iam_policy_document.job_orphans.json
     replay  = data.aws_iam_policy_document.job_replay.json
     logship = data.aws_iam_policy_document.job_logship.json
+    push    = data.aws_iam_policy_document.job_push.json
   }
 }
 

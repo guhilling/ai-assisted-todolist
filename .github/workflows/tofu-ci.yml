@@ -57,8 +57,8 @@ jobs:
         # Renovate pull request, rather than failing an unrelated change on the day it ships.
         # It runs before `init`, so it scans this repository's code and not downloaded modules.
         #
-        # trivy.tfvars turns on what is off by default, qa's test accounts, so that they are
-        # scanned too rather than evaluating to zero instances.
+        # trivy.tfvars turns on what is off by default, qa's test accounts and push (#277), so
+        # that they are scanned too rather than evaluating to zero instances.
         uses: docker://aquasec/trivy:0.76.2
         with:
           args: config --skip-check-update --exit-code 1 --tf-vars deployment/aws-tofu/trivy.tfvars deployment/aws-tofu

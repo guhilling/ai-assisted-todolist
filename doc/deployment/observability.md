@@ -7,7 +7,7 @@ watched.
 
 **The Go backend** (qa and prod, #557):
 
-- **Logs.** Each of the five functions writes to its own CloudWatch log group, and the HTTP API
+- **Logs.** Each of the six functions writes to its own CloudWatch log group, and the HTTP API
   writes an access log, one line per request with its path, status and latency; JSON lines, 30 days
   in qa and 90 in prod (`serverless.tf`, `serverless-jobs.tf`).
 - **Alarms**, nine per environment, on what a function-based backend shows: the API function's

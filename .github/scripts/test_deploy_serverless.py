@@ -195,6 +195,42 @@ class Deploying(unittest.TestCase):
         self.assertEqual(aws.aliases["taskfest-qa-logship"], "3")
         self.assertEqual(aws.aliases["taskfest-qa-replay"], "4")
 
+    def release_as(self, version):
+        """Renames the release's zips to the version's, without its leading v."""
+        for command in deploy.FUNCTIONS:
+            (pathlib.Path(self.dist) / f"taskfest-serverless-1.6.0-{command}.zip").rename(
+                pathlib.Path(self.dist) / f"taskfest-serverless-{version}-{command}.zip")
+
+    def test_a_release_from_before_push_leaves_it_where_it_is(self):
+        self.release_as("1.8.4")
+        (pathlib.Path(self.dist) / "taskfest-serverless-1.8.4-push.zip").unlink()
+        aws = FakeLambda()
+
+        deploy.deploy("qa", "v1.8.4", self.dist, aws=aws)
+
+        touched = {FakeLambda.value(call, "--function-name") for call in aws.calls}
+        self.assertNotIn("taskfest-qa-push", touched)
+        self.assertEqual(aws.aliases["taskfest-qa-push"], "3")
+        self.assertEqual(aws.aliases["taskfest-qa-logship"], "4")
+
+    def test_a_later_release_without_push_is_refused(self):
+        self.release_as("1.8.5")
+        (pathlib.Path(self.dist) / "taskfest-serverless-1.8.5-push.zip").unlink()
+        aws = FakeLambda()
+
+        with self.assertRaises(SystemExit):
+            deploy.deploy("qa", "v1.8.5", self.dist, aws=aws)
+
+        self.assertEqual(aws.calls, [])
+
+    def test_a_release_with_push_deploys_it_with_the_others(self):
+        self.release_as("1.8.5")
+        aws = FakeLambda()
+
+        deploy.deploy("qa", "v1.8.5", self.dist, aws=aws)
+
+        self.assertEqual(aws.aliases["taskfest-qa-push"], "4")
+
 
 class TheCli(unittest.TestCase):
     def test_a_failing_command_says_what_aws_answered(self):

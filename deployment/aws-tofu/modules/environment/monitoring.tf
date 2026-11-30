@@ -27,6 +27,7 @@ locals {
     streams    = aws_cloudwatch_log_group.job["streams"]
     orphans    = aws_cloudwatch_log_group.job["orphans"]
     replay     = aws_cloudwatch_log_group.job["replay"]
+    push       = aws_cloudwatch_log_group.job["push"]
   } : {}
 }
 
