@@ -41,16 +41,32 @@ func TestARefusalOfAnOlderTokenKeepsTheOneSignedSince(t *testing.T) {
 	c.base, c.http = server.URL, server.Client()
 	c.now = func() time.Time { return time.Unix(at.Load(), 0) }
 
-	refused := make(chan error)
+	// Buffered, and every wait bounded: a first push that fails before it reaches the server, or a
+	// held request never let go, fails the test rather than hanging it.
+	refused := make(chan error, 1)
+	var letGo sync.Once
+	free := func() { letGo.Do(func() { close(release) }) }
+	t.Cleanup(free)
 	go func() { refused <- c.Send(context.Background(), token, message) }()
-	<-arrived
+	select {
+	case <-arrived:
+	case err := <-refused:
+		t.Fatalf("the first push ended before it reached APNs: %v", err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("the first push never reached APNs")
+	}
 	at.Add(int64((51 * time.Minute).Seconds()))
 	if err := c.Send(context.Background(), token, message); err != nil {
 		t.Fatal(err)
 	}
-	close(release)
-	if err := <-refused; err == nil {
-		t.Fatal("the first push was not refused")
+	free()
+	select {
+	case err := <-refused:
+		if err == nil {
+			t.Fatal("the first push was not refused")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the first push never came back")
 	}
 	if err := c.Send(context.Background(), token, message); err != nil {
 		t.Fatal(err)
