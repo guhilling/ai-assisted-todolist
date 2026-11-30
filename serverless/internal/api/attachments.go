@@ -45,9 +45,33 @@ const (
 // readFields decodes a JSON object's keys into the targets, as Jackson reads a record: a key counts
 // only as written, of a key given twice the last counts, and keys nobody asked for are ignored.
 func readFields(body io.Reader, into map[string]any) error {
+	return decodeFields(body, into, false)
+}
+
+// readFieldsStrictly is readFields for a body the contract allows nothing else in, which no
+// Quarkus behaviour has to be kept for (#277): a key nobody asked for is refused, and so is
+// anything after the object.
+func readFieldsStrictly(body io.Reader, into map[string]any) error {
+	return decodeFields(body, into, true)
+}
+
+// decodeFields is readFields, and with strict readFieldsStrictly.
+func decodeFields(body io.Reader, into map[string]any, strict bool) error {
+	decoder := json.NewDecoder(body)
 	var fields map[string]json.RawMessage
-	if err := json.NewDecoder(body).Decode(&fields); err != nil {
+	if err := decoder.Decode(&fields); err != nil {
 		return err
+	}
+	if strict {
+		var after json.RawMessage
+		if err := decoder.Decode(&after); err != io.EOF {
+			return errors.New("something follows the object")
+		}
+		for key := range fields {
+			if _, known := into[key]; !known {
+				return fmt.Errorf("unknown field %q", key)
+			}
+		}
 	}
 	for key, target := range into {
 		if raw, ok := fields[key]; ok {

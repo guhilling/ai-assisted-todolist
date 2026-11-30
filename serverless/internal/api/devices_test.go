@@ -121,3 +121,15 @@ func TestASessionThatEndedMeanwhileIs401AndAFailureIs500(t *testing.T) {
 		}
 	}
 }
+
+func TestARegistrationWithAnythingAfterItsObjectIs400(t *testing.T) {
+	for _, body := range []string{deviceJSON + ` {"platform": "ANDROID"}`, deviceJSON + `garbage`, deviceJSON + `,`} {
+		devices := &fakeDevices{}
+
+		rec := send(deviceServer(devices), "PUT", "/api/devices/"+installation, body)
+
+		if rec.Code != http.StatusBadRequest || len(devices.registered) != 0 {
+			t.Errorf("%q: got %d, registered %+v; want a 400 and nothing registered", body, rec.Code, devices.registered)
+		}
+	}
+}

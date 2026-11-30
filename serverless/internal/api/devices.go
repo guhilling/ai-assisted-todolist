@@ -2,9 +2,7 @@ package api
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -64,24 +62,14 @@ func (s *Server) PutApiDevicesInstallationId(w http.ResponseWriter, r *http.Requ
 }
 
 // readDevice reads a registration's body as the device with installationID, and checks it
-// (device.Check). The body is read strictly, as the contract's DeviceRegistration allows no other
-// property: a key counts only as written ("Platform" is none) and a key the registration does not
-// know is refused, where a task's request ignores it as Quarkus did.
+// (device.Check). It is read strictly (readFieldsStrictly), as the contract's DeviceRegistration
+// allows no other property: a key counts only as written ("Platform" is none), and a key the
+// registration does not know, or anything after the object, is refused.
 func readDevice(body io.Reader, installationID string) (device.Device, error) {
-	var fields map[string]json.RawMessage
-	if err := json.NewDecoder(body).Decode(&fields); err != nil {
-		return device.Device{}, err
-	}
 	var platform, token, language string
-	targets := map[string]*string{"platform": &platform, "token": &token, "language": &language}
-	for key, raw := range fields {
-		target, known := targets[key]
-		if !known {
-			return device.Device{}, fmt.Errorf("unknown field %q", key)
-		}
-		if err := json.Unmarshal(raw, target); err != nil {
-			return device.Device{}, fmt.Errorf("field %q: %w", key, err)
-		}
+	err := readFieldsStrictly(body, map[string]any{"platform": &platform, "token": &token, "language": &language})
+	if err != nil {
+		return device.Device{}, err
 	}
 	d := device.Device{InstallationID: installationID, Platform: device.Platform(platform), Token: token,
 		Language: device.Language(language)}
