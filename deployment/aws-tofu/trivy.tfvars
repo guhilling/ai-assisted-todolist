@@ -14,5 +14,6 @@ push_notifications = {
   google_pool_id         = "example-pool"
   google_provider_id     = "example-provider"
   google_service_account = "push@example.com"
-  offered                = true
+  ios_offered            = true
+  android_offered        = true
 }

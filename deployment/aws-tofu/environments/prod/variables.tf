@@ -49,7 +49,7 @@ variable "apple_sign_in" {
 }
 
 variable "push_notifications" {
-  description = "Push notifications (#277): the APNs and FCM ids, and whether push is offered. Off while empty."
+  description = "Push notifications (#277): the APNs and FCM ids, and whether each platform is offered. Off while empty."
   type = object({
     apns_key_id            = string
     apns_team_id           = string
@@ -58,7 +58,8 @@ variable "push_notifications" {
     google_pool_id         = string
     google_provider_id     = string
     google_service_account = string
-    offered                = bool
+    ios_offered            = bool
+    android_offered        = bool
   })
   default = {
     apns_key_id            = ""
@@ -68,7 +69,8 @@ variable "push_notifications" {
     google_pool_id         = ""
     google_provider_id     = ""
     google_service_account = ""
-    offered                = false
+    ios_offered            = false
+    android_offered        = false
   }
 }
 

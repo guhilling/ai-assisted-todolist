@@ -107,8 +107,9 @@ The `push` function sends a change to a task to its owner's other devices, throu
 iPhone and FCM to an Android phone ([serverless.md](serverless.md#push),
 [decision](../decisions/mobile-app.md#push-goes-straight-to-apns-and-fcm)). OpenTofu creates it in
 both environments, with nothing to send with; what it needs from Apple and Google is made by hand,
-per environment, and named in `push_notifications` in `terraform.tfvars`. None of those ids is a
-secret; the APNs key is, and goes into Secrets Manager by hand. No AWS account id goes into the
+per environment, and named in `push_notifications` in `terraform.tfvars`, where `ios_offered` and
+`android_offered` switch each platform on and off on its own. None of those ids is a secret; the
+APNs key is, and goes into Secrets Manager by hand. No AWS account id goes into the
 repository or any public text: take it from the AWS console where a step below needs it.
 
 The steps, in this order, since an empty key would stop the function's every start, and a
@@ -119,7 +120,7 @@ Google provider can only trust a role that exists:
    restriction *Topic Specific*, the environment's bundle id (`de.hilling.taskfest`,
    `de.hilling.taskfest.qa`). Download the `.p8` file, once, and note its key id; the team id is
    under *Membership details*. Both go into `push_notifications` as `apns_key_id` and
-   `apns_team_id`, with `offered = false`; applied (`env.sh up <env>`), they create the secret
+   `apns_team_id`, with `ios_offered = false`; applied (`env.sh up <env>`), they create the secret
    `taskfest-<env>-apns-key`, empty (about $0.40 a month).
 2. **The key put in by hand**, never through the repository or state:
 
@@ -175,18 +176,34 @@ Google provider can only trust a role that exists:
         with the project's number, not its id: *IAM & Admin* → *Settings* shows both.
 
 4. **The Google ids into `push_notifications`**: `fcm_project_id`, the project's id;
-   `google_project_number`; `google_pool_id` and `google_provider_id`, as created;
-   `google_service_account`, its email. Then `offered = true`, applied: the function's settings
-   name APNs and FCM, and the API's name the function (`TASKFEST_PUSH_FUNCTION`), with the leave
-   to invoke it. Each platform is sent to only where its ids are given, so APNs alone, steps 1, 2
-   and 4 without the Google ids, works too; but `offered = true` with an APNs key id and no key in
-   the secret stops every start of the function.
+   `google_project_number`, digits; `google_pool_id` and `google_provider_id`, as created;
+   `google_service_account`, its email. Then `ios_offered = true` and `android_offered = true`,
+   applied: the function's settings name APNs and FCM, and the API's name the function
+   (`TASKFEST_PUSH_FUNCTION`), with the leave to invoke it. The two are apart, so either platform
+   can go first: iPhones after steps 1 and 2, Android after step 3. `ios_offered = true` with no
+   key in the secret would stop every start of the function, Android's pushes with it, which is
+   why the key goes in first.
 5. **A redeploy of the release that runs** (`deploy-serverless.yml`), since only a deploy brings
    new settings to the `live` aliases ([serverless.md](serverless.md#deploying-a-release)). The
    deploy checks the API alone, so a push function that cannot start shows only in its own log:
    change a task in the app on one phone, signed in on another, and look for the push, or for
    `the push settings are wrong` or `reading the secrets failed` in
-   `/aws/lambda/taskfest-<env>-push`.
+   `/aws/lambda/taskfest-<env>-push`; the alarm `taskfest-<env>-push-errors` mails on either.
+
+**Switching off** is the same backwards, a platform at a time or both:
+
+1. `ios_offered = false`, `android_offered = false` or both, applied.
+2. A redeploy of the release that runs, as in step 5, which brings the settings without them to
+   the `live` aliases. Between the two, the version that serves still has the old settings while
+   the roles already lack the leave: with both platforms off, the API logs an `AccessDenied` for
+   each change it hands to push, which is harmless, since a push never fails a change; with
+   iPhones off, a cold start of push fails on the APNs key it may no longer read, Android's
+   pushes with it. So redeploy straight after the apply.
+
+**Never clear `apns_key_id` while a deployed version still names the secret**: it deletes the
+secret and the role's read of it, and every cold start of push fails until a deploy. Switch iPhones
+off and redeploy first, then clear the ids and apply. The secret is kept for seven days after
+(`recovery_window_in_days`), in case it was a mistake.
 
 ## The test accounts' Cognito pool (qa)
 

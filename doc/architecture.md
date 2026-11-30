@@ -138,11 +138,11 @@ in what it costs:
 
 | | Containers | Serverless |
 | --- | --- | --- |
-| Backend | Quarkus on Java 25, in a Fargate task | Go, five Lambda functions on arm64 |
+| Backend | Quarkus on Java 25, in a Fargate task | Go, six Lambda functions on arm64 |
 | Reached through | an internal load balancer, a CloudFront VPC origin | API Gateway's HTTP API, with an origin header |
 | Data | PostgreSQL on RDS, Liquibase | one DynamoDB table, TTL and a stream |
 | Clean-up and deletion replay | inside the backend, while it runs | DynamoDB TTL and a stream function, and the orphan clean-up and replay on a schedule, always |
-| Bills | by the hour, about $1.86 a day while up | by the request, about $1.70 a month always up, ten alarms at $0.10 each included ([cost.md](deployment/cost.md#now)) |
+| Bills | by the hour, about $1.86 a day while up | by the request, about $1.80 a month always up, eleven alarms at $0.10 each included ([cost.md](deployment/cost.md#now)) |
 | When idle | taken down with `env.sh down`, a daily chore | nothing to take down |
 | First request after a pause | none while up; once down, `env.sh up` takes minutes | a cold start, 125–146 ms as measured in qa |
 | Deploying | blue/green between two target groups | a new version of each function (#555) |

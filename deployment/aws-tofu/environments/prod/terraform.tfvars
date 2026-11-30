@@ -47,7 +47,8 @@ monitoring_endpoint = "https://monitoring.cloud.hilling.de"
 # taskfest-prod-apns-key for the key itself. fcm_project_id: the Firebase project of this
 # environment's Google project; google_project_number, google_pool_id and google_provider_id: that
 # project's number, its workload identity pool and the pool's AWS provider; google_service_account:
-# the email of the service account that may send. offered = true only once the key is in.
+# the email of the service account that may send. ios_offered = true only once the key is in;
+# android_offered once Google's side is made. Each platform switches on and off on its own.
 push_notifications = {
   apns_key_id            = ""
   apns_team_id           = ""
@@ -56,5 +57,6 @@ push_notifications = {
   google_pool_id         = ""
   google_provider_id     = ""
   google_service_account = ""
-  offered                = false
+  ios_offered            = false
+  android_offered        = false
 }

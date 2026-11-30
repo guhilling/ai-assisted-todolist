@@ -13,14 +13,14 @@ together, so how much of them is left for TaskFest only the bill says:
 
 | | One environment | Both | Both, with CloudWatch's free ten |
 | --- | --- | --- | --- |
-| Ten alarms each, the orphan alarm (#208) among them, $0.10 an alarm | $1.00 | $2.00 | $1.00 |
+| Eleven alarms each, the orphan alarm (#208) and push's (#277) among them, $0.10 an alarm | $1.10 | $2.20 | $1.20 |
 | The custom metric the orphan alarm's log filter publishes | $0.30 | $0.60 | nothing |
 | The Google client secret in Secrets Manager | $0.40 | $0.80 | $0.80 |
-| **Fixed** | **$1.70** | **$3.40** | **$1.80** |
+| **Fixed** | **$1.80** | **$3.60** | **$2.00** |
 | Apple's signing key in Secrets Manager, prod only, since 2026-11-29 (#642) | $0.40 in prod | $0.40 | $0.40 |
-| **Fixed, with Apple's key** | **$1.70 qa, $2.10 prod** | **$3.80** | **$2.20** |
+| **Fixed, with Apple's key** | **$1.80 qa, $2.20 prod** | **$4.00** | **$2.40** |
 | The APNs key's secret in Secrets Manager, from when its key id is in `terraform.tfvars` (#277) | $0.40 | $0.80 | $0.80 |
-| **Fixed, with both keys** | **$2.10 qa, $2.50 prod** | **$4.60** | **$3.00** |
+| **Fixed, with both keys** | **$2.20 qa, $2.60 prod** | **$4.80** | **$3.20** |
 
 Besides:
 

@@ -92,10 +92,11 @@ variable "push_notifications" {
     id, the Google project's number, the workload identity pool's and its AWS provider's ids, and
     the email of the service account that may send. Each platform's ids come all or none.
 
-    `offered` sends to each platform whose ids are given, and lets the API hand its changes to the
-    function; only once the APNs key is in, since an empty secret stops the function's every
-    start. The function exists either way, without settings, sending nothing.
-    doc/deployment/names-and-certificates.md has the steps.
+    `ios_offered` and `android_offered` send to each platform, and either lets the API hand its
+    changes to the function. iPhones only once the APNs key is in, since an empty secret stops the
+    function's every start; apart, so that it can never stop Android. The function exists either
+    way, without settings, sending nothing. doc/deployment/names-and-certificates.md has the steps,
+    on and off.
   EOT
   type = object({
     apns_key_id            = string
@@ -105,7 +106,8 @@ variable "push_notifications" {
     google_pool_id         = string
     google_provider_id     = string
     google_service_account = string
-    offered                = bool
+    ios_offered            = bool
+    android_offered        = bool
   })
   default = {
     apns_key_id            = ""
@@ -115,7 +117,8 @@ variable "push_notifications" {
     google_pool_id         = ""
     google_provider_id     = ""
     google_service_account = ""
-    offered                = false
+    ios_offered            = false
+    android_offered        = false
   }
 
   validation {
@@ -134,9 +137,20 @@ variable "push_notifications" {
     error_message = "push_notifications needs FCM's project id, the Google project number, pool id, provider id and service account all, or none."
   }
 
+  # The number, not the id: Google's STS names a provider by its project's number.
   validation {
-    condition     = !var.push_notifications.offered || var.push_notifications.apns_key_id != "" || var.push_notifications.fcm_project_id != ""
-    error_message = "Offering push notifications needs the ids of APNs, of FCM, or of both."
+    condition     = var.push_notifications.google_project_number == "" || can(regex("^[0-9]+$", var.push_notifications.google_project_number))
+    error_message = "push_notifications.google_project_number is the Google project's number, digits only, not its id."
+  }
+
+  validation {
+    condition     = !var.push_notifications.ios_offered || var.push_notifications.apns_key_id != ""
+    error_message = "Offering push to iPhones needs APNs' key id and team id."
+  }
+
+  validation {
+    condition     = !var.push_notifications.android_offered || var.push_notifications.fcm_project_id != ""
+    error_message = "Offering push to Android needs FCM's project id and the Google ids."
   }
 }
 

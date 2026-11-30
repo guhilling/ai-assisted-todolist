@@ -16,7 +16,7 @@ IPv4 address. So environments were taken down when idle, and `env.sh up` and `do
 chore that was easy to forget: qa once ran four days unnoticed.
 
 Serverless bills per request instead. At TaskFest's traffic, an environment that is **always up**
-costs about **$1.70 a month** at list price ([cost.md](cost.md#now)):
+costs about **$1.80 a month** at list price ([cost.md](cost.md#now)):
 
 | | Price in eu-central-1 | At demo traffic |
 | --- | --- | --- |
@@ -416,9 +416,10 @@ the owner's devices but the one that made it (#277,
   of its settings fails the start rather than being skipped without a word.
 - **Its infrastructure** is `push.tf` and one of the jobs in `serverless-jobs.tf`, below
   ([The infrastructure](#the-infrastructure)). The function exists in both environments, so the
-  deploy always finds it, but sends nothing until `push_notifications.offered`: until then it has
-  no platform's settings, and the API has no `TASKFEST_PUSH_FUNCTION` and invokes nothing. What
-  Apple and Google need is made by hand, per environment
+  deploy always finds it, but sends nothing until `push_notifications.ios_offered` or
+  `android_offered`, each platform's switch: until then it has no platform's settings, and the
+  API has no `TASKFEST_PUSH_FUNCTION` and invokes nothing. What Apple and Google need is made by
+  hand, per environment, and so is switching off
   ([names-and-certificates.md](names-and-certificates.md#push-notifications-277)).
 
 ## Deleting an account
@@ -735,17 +736,21 @@ does:
   authorises the transaction's deletes), reads the APNs key `taskfest-<env>-apns-key` once its
   key id is given, and writes its log, which goes to the monitoring server with the others. FCM
   needs no AWS permission: Google's STS checks the role's own signed `GetCallerIdentity`. Its
-  settings come from `push_notifications`: per platform, only once `offered` and that platform's
-  ids are given; the same flag gives the API's role `lambda:InvokeFunction` on the alias and
-  sets `TASKFEST_PUSH_FUNCTION` to its ARN. Lambda tries an event that fails twice more, its
-  default. It has no alarm of its own yet; its runs and errors are on the dashboard.
+  settings come from `push_notifications`: per platform, only once `ios_offered` or
+  `android_offered`, and the APNs key's read only with iPhones, so a key not yet in can never stop
+  Android; either flag gives the API's role `lambda:InvokeFunction` on the alias and sets
+  `TASKFEST_PUSH_FUNCTION` to its ARN. Lambda tries an event that fails twice more, its default,
+  but drops one older than five minutes, not the default six hours: a push is news only while the
+  change is, and a phone told hours late that a task was added is worse than told nothing. Its
+  errors have an alarm, `push-errors`, and its runs and errors are on the dashboard.
 
 **The alarms**, each $0.10 a month, mail through the existing topic on entering ALARM and on leaving
 it: the API function's errors and throttles, the HTTP API's server errors, at least five in one
 five-minute period (#558, Gunnar's threshold), the HTTP API's request count, at least 20,000 in an
 hour (#607), the stream function more than ten minutes behind (it reports a failed record rather
-than failing, so its errors would never show one), the scheduled functions' errors, and the table's
-throttled reads and writes. That is nine per environment, and the orphan alarm the tenth.
+than failing, so its errors would never show one), the scheduled functions' errors, `push`'s
+errors (#277), and the table's throttled reads and writes. That is ten per environment, and the
+orphan alarm the eleventh.
 
 **The dashboard** `taskfest-<env>-go-backend` (#558, `serverless-dashboard.tf`) shows the requests
 and their answers, the time they take, the API function's time, errors and throttles, the jobs'

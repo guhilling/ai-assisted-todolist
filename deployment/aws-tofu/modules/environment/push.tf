@@ -1,13 +1,15 @@
 # Push notifications (#277): the `push` function, which sends a change to a task to its owner's
-# other devices, through APNs to an iPhone and FCM to an Android phone (doc/deployment/serverless.md,
-# Push). The function itself, its role, log group and alias are one of the jobs in
-# serverless-jobs.tf; this file is what is particular to it: the APNs key's secret, its settings
-# and its role's policy. The API's leave to invoke it, and the setting that names it, are in
-# serverless.tf.
+# other devices, through APNs to an iPhone and FCM to an Android phone
+# (doc/deployment/serverless.md, Push). The function itself, its role, log group and alias are one
+# of the jobs in serverless-jobs.tf, beside its errors alarm; this file is what is particular to
+# it: the APNs key's secret, its settings, its role's policy and how long an event may wait. The
+# API's leave to invoke it, and the setting that names it, are in serverless.tf.
 #
 # The function exists in both environments from the start, so the deploy, which deploys every
-# function, never finds it missing; until `push_notifications.offered` it has no platform's
-# settings, and the API, without TASKFEST_PUSH_FUNCTION, invokes nothing.
+# function, never finds it missing; until `push_notifications.ios_offered` or `android_offered` it
+# has no platform's settings, and the API, without TASKFEST_PUSH_FUNCTION, invokes nothing. The two
+# are apart so that an APNs key not yet in, which stops the function's every start, can hold up
+# iPhones alone and never Android.
 #
 # The APNs key is put into Secrets Manager by hand, like Apple's sign-in key (sign-in.tf). FCM needs
 # no key: Google's Workload Identity Federation trades the function's AWS credentials for a token,
@@ -20,10 +22,10 @@ locals {
   apns_key      = "${local.name}-apns-key"
 
   apns_key_exists = var.push_notifications.apns_key_id != ""
-  # Each platform is sent to once offered and its ids are given; the variable's validations make
-  # sure a platform's ids come all or none, and that `offered` has at least one platform.
-  push_ios     = var.push_notifications.offered && local.apns_key_exists
-  push_android = var.push_notifications.offered && var.push_notifications.fcm_project_id != ""
+  # Each platform is sent to once offered; the variable's validations make sure it is offered only
+  # with all its ids.
+  push_ios     = var.push_notifications.ios_offered
+  push_android = var.push_notifications.android_offered
   push_offered = local.push_ios || local.push_android
 
   # The pool's provider that trusts the function's role, as Google's STS names it.
@@ -63,8 +65,9 @@ resource "aws_secretsmanager_secret" "apns_key" {
 # push: the reads and the one delete store.Devices and store.Current make -- the task (GetItem),
 # the devices (Query), their sessions (BatchGetItem), the installation's index (GetItem), and a
 # device its push service no longer knows deleted with its index in one transaction (DeleteItem;
-# TransactWriteItems is authorised per item, as for the API) -- the APNs key once it exists, and
-# its log. FCM's token comes from Google for the role's own credentials, which need no permission.
+# TransactWriteItems is authorised per item, as for the API) -- the APNs key while iPhones are
+# offered, and its log. FCM's token comes from Google for the role's own credentials, which need
+# no permission.
 data "aws_iam_policy_document" "job_push" {
   statement {
     sid = "ReadTasksAndDevicesForgetGoneOnes"
@@ -78,11 +81,11 @@ data "aws_iam_policy_document" "job_push" {
   }
 
   dynamic "statement" {
-    for_each = aws_secretsmanager_secret.apns_key
+    for_each = local.push_ios ? aws_secretsmanager_secret.apns_key[*].arn : []
     content {
       sid       = "ReadTheApnsKeyAtAColdStart"
       actions   = ["secretsmanager:GetSecretValue"]
-      resources = [statement.value.arn]
+      resources = [statement.value]
     }
   }
 
@@ -91,4 +94,14 @@ data "aws_iam_policy_document" "job_push" {
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
     resources = ["${aws_cloudwatch_log_group.job["push"].arn}:*"]
   }
+}
+
+# A push is news only while the change is: an event Lambda could not run, throttled or failing,
+# is dropped after five minutes rather than kept for the default six hours, so a phone is never
+# told hours late that a task was added. The default two retries stay, within that time.
+resource "aws_lambda_function_event_invoke_config" "push" {
+  function_name                = aws_lambda_function.job["push"].function_name
+  qualifier                    = aws_lambda_alias.job["push"].name
+  maximum_event_age_in_seconds = 300
+  maximum_retry_attempts       = 2
 }

@@ -4,7 +4,7 @@
 # any account a restore brought back and prunes the deletion records (#553); and `logship`, which
 # sends the logs on to the monitoring server where there is one (monitoring.tf, #508); and `push`,
 # which sends a change to a task to its owner's other devices, its own parts in push.tf (#277).
-# And the alarms on the first three, which mail through the topic in alerting.tf.
+# And the alarms on the first three and on push, which mail through the topic in alerting.tf.
 #
 # As in serverless.tf, the functions bill per run, nothing by the hour; the alarms cost $0.10 a
 # month each. The code comes from serverless/dist/<command>.zip as for the API.
@@ -391,6 +391,12 @@ locals {
     replay-errors = {
       description = "The ${var.environment} deletion replay failed: an account a restore brought back may still be there (doc/deployment/serverless.md, The replay)."
       namespace   = "AWS/Lambda", metric = "Errors", dimensions = { FunctionName = local.replay_function }
+    }
+    # A run fails only when a retry can send nothing twice (internal/push), or when the function
+    # cannot start: its settings wrong, or the APNs key not in its secret.
+    push-errors = {
+      description = "The ${var.environment} push function failed: a change to a task reached none of its owner's other devices, or the function could not start (doc/deployment/serverless.md, Push)."
+      namespace   = "AWS/Lambda", metric = "Errors", dimensions = { FunctionName = local.push_function }
     }
     table-read-throttles = {
       description = "The ${var.environment} table throttled reads."

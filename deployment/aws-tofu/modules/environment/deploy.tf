@@ -80,7 +80,8 @@ data "aws_iam_policy_document" "deploy" {
 
   # The Go backend's functions (#555): upload a release's code, publish it as a version, check the
   # API's by invoking it, and move each alias `live` (deploy-serverless.py). The function and its
-  # versions and alias, nothing else -- no setting, no permission, no other function.
+  # versions and alias, nothing else -- no setting, no permission, no other function. The API and
+  # every job in serverless-jobs.tf, so a function added there is deployable at once.
   statement {
     sid = "DeployTheGoBackendsFunctions"
     actions = [
@@ -95,7 +96,7 @@ data "aws_iam_policy_document" "deploy" {
       "lambda:UpdateFunctionCode",
     ]
     resources = flatten([
-      for command in ["api", "streams", "orphans", "replay", "logship", "push"] : [
+      for command in concat(["api"], keys(local.jobs)) : [
         "arn:aws:lambda:${local.region}:${local.account}:function:${local.name}-${command}",
         "arn:aws:lambda:${local.region}:${local.account}:function:${local.name}-${command}:*",
       ]

@@ -646,6 +646,12 @@ Revised in part on 2026-11-16 (#607): a ninth alarm on the API's request count, 
 hour, and the stage's throttle down to 10 a second with bursts of 20
 ([At most 500 tasks per user](domain-and-backend.md#at-most-500-tasks-per-user-and-the-api-throttled-at-10-a-second)).
 
+Revised in part on 2026-11-30 (#277): a sixth function, `push`, sends a change to a task to its
+owner's other devices; the API invokes it asynchronously, on its alias `live`
+([Push goes straight to APNs and FCM](mobile-app.md#push-goes-straight-to-apns-and-fcm)). A tenth
+alarm, on its errors, by Gunnar's choice, since a push that fails is otherwise seen by no one. Its
+resources are in `push.tf` beside the other jobs.
+
 Taken by Claude while Gunnar was away; he went through it on 2026-11-12 and kept it. The resources
 are in `serverless.tf` and `serverless-jobs.tf`;
 [serverless.md](../deployment/serverless.md#the-infrastructure) says what each is given.
@@ -687,6 +693,9 @@ around the restore is back. Stopping deletions would take the API down for the r
 
 Revised in part: `logship` (#508) is deployed with the other four, and a release from before it,
 such as a rollback to v1.6.1, leaves it where it is rather than failing for its missing zip.
+
+Revised in part on 2026-11-30 (#277): `push` is deployed with the other five in the same way, and a
+release up to v1.8.4, from before it, leaves it where it is.
 
 **Decision.** A release builds the Go backend's four functions once and attaches them to the
 release; `deploy-serverless.yml` publishes each as a version described by the release, checks the
