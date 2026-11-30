@@ -52,13 +52,27 @@ func New(ctx context.Context, project string, tokens oauth2.TokenSource) *Client
 // TokenSource is the Google access tokens of serviceAccount, an email, for sending through FCM,
 // traded for the AWS credentials aws supplies through the workload identity pool's provider
 // audience, "//iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>".
-// A token is reused until shortly before it expires, an hour after it was traded.
+// A token is reused until shortly before it expires, an hour after it was traded, and each request
+// of a trade is bounded by exchangeTimeout.
 func TokenSource(ctx context.Context, audience, serviceAccount string, aws externalaccount.AwsSecurityCredentialsSupplier) (oauth2.TokenSource, error) {
 	return tokenSource(ctx, audience, serviceAccount, aws, stsURL, iamURL)
 }
 
+// exchangeTimeout bounds each request of Google's token exchange, to STS and to IAM, the first
+// and every refresh: a Google that does not answer must not hold the function until its own
+// timeout.
+const exchangeTimeout = 10 * time.Second
+
 // tokenSource is TokenSource with Google's STS at sts and IAM's credentials API at iam, for tests.
 func tokenSource(ctx context.Context, audience, serviceAccount string, aws externalaccount.AwsSecurityCredentialsSupplier, sts, iam string) (oauth2.TokenSource, error) {
+	return tokenSourceWithin(ctx, audience, serviceAccount, aws, sts, iam, exchangeTimeout)
+}
+
+// tokenSourceWithin is tokenSource with each request of the exchange bounded by timeout. The
+// bound is the HTTP client in the context the token source keeps for its whole life
+// (oauth2.HTTPClient), so a refresh an hour later is bounded too.
+func tokenSourceWithin(ctx context.Context, audience, serviceAccount string, aws externalaccount.AwsSecurityCredentialsSupplier, sts, iam string, timeout time.Duration) (oauth2.TokenSource, error) {
+	ctx = context.WithValue(ctx, oauth2.HTTPClient, &http.Client{Timeout: timeout})
 	return externalaccount.NewTokenSource(ctx, externalaccount.Config{
 		Audience:                       audience,
 		SubjectTokenType:               "urn:ietf:params:aws:token-type:aws4_request",
