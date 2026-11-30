@@ -91,3 +91,16 @@ func TestAnEventTravelsAsJSON(t *testing.T) {
 		t.Errorf("%+v, %v", back, err)
 	}
 }
+
+func TestOnlyTheFiveKindsAreKnown(t *testing.T) {
+	for _, k := range []Kind{Added, Changed, Done, Reopened, Deleted} {
+		if !k.Known() {
+			t.Errorf("%s unknown", k)
+		}
+	}
+	for _, k := range []Kind{"", "added", "EATEN"} {
+		if k.Known() {
+			t.Errorf("%q known", k)
+		}
+	}
+}

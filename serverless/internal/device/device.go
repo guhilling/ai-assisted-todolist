@@ -73,3 +73,10 @@ func Check(d Device) error {
 	}
 	return nil
 }
+
+// Registration is a device with the key of the app session it was registered by and lasts as
+// long as: what a push reads, so as to leave out the device of the session that made the change.
+type Registration struct {
+	Device
+	Session string
+}

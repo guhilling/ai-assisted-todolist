@@ -31,6 +31,12 @@ const (
 	Deleted Kind = "DELETED"
 )
 
+// Known says whether k is one of the kinds a push is sent for, and so one MessageFor has words for.
+func (k Kind) Known() bool {
+	_, ok := verbs[device.English][k]
+	return ok
+}
+
 // KindOfReplace is what replacing a task in state was with one in state now did: Done or
 // Reopened when the state turned between open and done, Changed otherwise.
 func KindOfReplace(was, now board.State) Kind {
