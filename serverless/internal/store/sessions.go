@@ -176,37 +176,86 @@ func (s *Sessions) TouchSession(ctx context.Context, key string, lastSeen, expir
 	return nil
 }
 
+// signOutAttempts bounds how often a sign-out is tried again when a device is registered with the
+// session while it ends.
+const signOutAttempts = 8
+
 // DeleteSession ends a session, and deletes its link from the user's account: from the partition
 // the session names, or for one begun before #622, which names none, the partition of its email.
 // An app session's device goes with it, unless another session has registered it since (Devices).
+// The session item goes last, so that one that failed half-way is still there to name what is
+// left, and trying again finishes it; each step is safe to repeat. A session is ended at most
+// once its device is gone: one registered meanwhile is read again and deleted too.
 func (s *Sessions) DeleteSession(ctx context.Context, key string) error {
-	out, err := s.client.DeleteItem(ctx, &dynamodb.DeleteItemInput{
-		TableName: aws.String(s.table), Key: sessionKey(key), ReturnValues: types.ReturnValueAllOld,
+	for attempt := 1; ; attempt++ {
+		ended, err := s.deleteSession(ctx, key)
+		if err != nil || ended {
+			return err
+		}
+		if attempt == signOutAttempts {
+			return errors.New("delete session: devices kept being registered with it")
+		}
+		if err := pause(ctx); err != nil {
+			return err
+		}
+	}
+}
+
+// deleteSession is one try of DeleteSession, which says ended false when a device was registered
+// with the session after it was read.
+func (s *Sessions) deleteSession(ctx context.Context, key string) (bool, error) {
+	out, err := s.client.GetItem(ctx, &dynamodb.GetItemInput{
+		TableName: aws.String(s.table), Key: sessionKey(key), ConsistentRead: aws.Bool(true),
+		ProjectionExpression:     aws.String("#owner, #email, #device"),
+		ExpressionAttributeNames: map[string]string{"#owner": "owner", "#email": "email", "#device": "device"},
 	})
 	if err != nil {
-		return fmt.Errorf("delete session: %w", err)
+		return false, fmt.Errorf("read session: %w", err)
+	}
+	if out.Item == nil {
+		return true, nil
 	}
 	var owner string
-	if named, ok := out.Attributes["owner"].(*types.AttributeValueMemberS); ok && named.Value != "" {
+	if named, ok := out.Item["owner"].(*types.AttributeValueMemberS); ok && named.Value != "" {
 		owner = named.Value
-	} else if email, ok := out.Attributes["email"].(*types.AttributeValueMemberS); ok {
+	} else if email, ok := out.Item["email"].(*types.AttributeValueMemberS); ok {
 		owner = OwnerKey(email.Value)
-	} else {
-		return nil
 	}
-	_, err = s.client.DeleteItem(ctx, &dynamodb.DeleteItemInput{TableName: aws.String(s.table),
-		Key: map[string]types.AttributeValue{
-			"PK": &types.AttributeValueMemberS{Value: owner},
-			"SK": &types.AttributeValueMemberS{Value: sessionLinkPrefix + key},
-		}})
-	if err != nil {
-		return fmt.Errorf("unlink session: %w", err)
+	device, _ := out.Item["device"].(*types.AttributeValueMemberS)
+	if owner != "" {
+		// An app session's device (#277) ends with it.
+		if device != nil && device.Value != "" {
+			if err := forgetDevice(ctx, s.client, s.table, owner, device.Value, key); err != nil {
+				return false, err
+			}
+		}
+		_, err = s.client.DeleteItem(ctx, &dynamodb.DeleteItemInput{TableName: aws.String(s.table),
+			Key: map[string]types.AttributeValue{
+				"PK": &types.AttributeValueMemberS{Value: owner},
+				"SK": &types.AttributeValueMemberS{Value: sessionLinkPrefix + key},
+			}})
+		if err != nil {
+			return false, fmt.Errorf("unlink session: %w", err)
+		}
 	}
-	// An app session's device (#277) ends with it.
-	if device, ok := out.Attributes["device"].(*types.AttributeValueMemberS); ok && device.Value != "" {
-		return forgetDevice(ctx, s.client, s.table, owner, device.Value, key)
+	// Only while it names the device it was read with: one registered meanwhile is deleted on the
+	// next try.
+	del := &dynamodb.DeleteItemInput{TableName: aws.String(s.table), Key: sessionKey(key),
+		ConditionExpression:      aws.String("attribute_not_exists(#device)"),
+		ExpressionAttributeNames: map[string]string{"#device": "device"}}
+	if device != nil {
+		del.ConditionExpression = aws.String("#device = :device")
+		del.ExpressionAttributeValues = map[string]types.AttributeValue{":device": device}
 	}
-	return nil
+	_, err = s.client.DeleteItem(ctx, del)
+	var changed *types.ConditionalCheckFailedException
+	switch {
+	case errors.As(err, &changed):
+		return false, nil
+	case err != nil:
+		return false, fmt.Errorf("delete session: %w", err)
+	}
+	return true, nil
 }
 
 // PutPendingSignIn stores a sign-in under way.

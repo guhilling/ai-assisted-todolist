@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 
 	"github.com/guhilling/ai-assisted-todolist/serverless/internal/auth"
 	"github.com/guhilling/ai-assisted-todolist/serverless/internal/device"
+	"github.com/guhilling/ai-assisted-todolist/serverless/internal/identity"
 )
 
 const (
@@ -231,5 +233,159 @@ func TestDeletingAnAccountRemovesItsDevices(t *testing.T) {
 	}
 	if got := registered(t, devices, them); len(got) != 1 {
 		t.Errorf("another account's devices: %+v", got)
+	}
+}
+
+// installationIndex is the item that says which account and session have the installation id,
+// or nil when none has.
+func installationIndex(t *testing.T, client *dynamodb.Client, table, installationID string) map[string]types.AttributeValue {
+	t.Helper()
+	out, err := client.GetItem(context.Background(), &dynamodb.GetItemInput{TableName: aws.String(table),
+		Key: installationKey(installationID), ConsistentRead: aws.Bool(true)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out.Item
+}
+
+func TestAnInstallationIsOneDeviceOfOneAccountAtATime(t *testing.T) {
+	client, table := localTable(t)
+	sessions, devices := NewSessions(client, table), NewDevices(client, table)
+	ctx := context.Background()
+	me, them := "taskfest-test-one@example.com", "taskfest-test-two@example.com"
+	// I sign out without reaching the backend, so my session lives on; they sign in on the
+	// same phone.
+	startApp(t, sessions, "mine", me, time.Now().Add(-time.Hour))
+	register(t, devices, "mine", phoneOf(firstPhone, "a1"))
+	startApp(t, sessions, "theirs", them, time.Now())
+
+	register(t, devices, "theirs", phoneOf(firstPhone, "a2"))
+
+	if got := registered(t, devices, me); len(got) != 0 {
+		t.Errorf("my devices: %+v; want none, the phone is theirs now", got)
+	}
+	if got := registered(t, devices, them); len(got) != 1 || got[0] != phoneOf(firstPhone, "a2") {
+		t.Errorf("their devices: %+v", got)
+	}
+	index := installationIndex(t, client, table, firstPhone)
+	if index == nil || index["owner"].(*types.AttributeValueMemberS).Value != OwnerKey(them) ||
+		index["session"].(*types.AttributeValueMemberS).Value != "theirs" {
+		t.Fatalf("the installation's index: %v", index)
+	}
+	if err := sessions.DeleteSession(ctx, "mine"); err != nil {
+		t.Fatal(err)
+	}
+	if got := registered(t, devices, them); len(got) != 1 {
+		t.Errorf("my late sign-out took their device: %+v", got)
+	}
+	if err := sessions.DeleteSession(ctx, "theirs"); err != nil {
+		t.Fatal(err)
+	}
+	if got, index := deviceItems(t, client, table, them), installationIndex(t, client, table, firstPhone); len(got) != 0 ||
+		index != nil {
+		t.Errorf("after their sign-out: devices %v, index %v", got, index)
+	}
+}
+
+func TestASessionsEarlierDeviceGoesWithItsIndex(t *testing.T) {
+	client, table := localTable(t)
+	sessions, devices := NewSessions(client, table), NewDevices(client, table)
+	me := "taskfest-test-one@example.com"
+	startApp(t, sessions, "phone", me, time.Now())
+	register(t, devices, "phone", phoneOf(firstPhone, "a1"))
+
+	register(t, devices, "phone", phoneOf(secondPhone, "b2"))
+
+	if installationIndex(t, client, table, firstPhone) != nil || installationIndex(t, client, table, secondPhone) == nil {
+		t.Error("the index does not follow the session's device")
+	}
+}
+
+// failingDeletes is a table whose first delete of an item with a sort key that starts with
+// prefix fails, as a DynamoDB that is briefly unavailable would.
+type failingDeletes struct {
+	ItemAPI
+	prefix string
+	failed bool
+}
+
+func (f *failingDeletes) DeleteItem(ctx context.Context, in *dynamodb.DeleteItemInput, opts ...func(*dynamodb.Options)) (*dynamodb.DeleteItemOutput, error) {
+	if sk, ok := in.Key["SK"].(*types.AttributeValueMemberS); ok && !f.failed && strings.HasPrefix(sk.Value, f.prefix) {
+		f.failed = true
+		return nil, errors.New("the table is briefly unavailable")
+	}
+	return f.ItemAPI.DeleteItem(ctx, in, opts...)
+}
+
+func TestASignOutThatFailedHalfWayIsFinishedByTryingAgain(t *testing.T) {
+	for _, prefix := range []string{"DEVICE#", "INSTALLATION", "SESSION#"} {
+		client, table := localTable(t)
+		ctx := context.Background()
+		me := "taskfest-test-one@example.com"
+		startApp(t, NewSessions(client, table), "phone", me, time.Now())
+		register(t, NewDevices(client, table), "phone", phoneOf(firstPhone, "a1"))
+		sessions := NewSessions(&failingDeletes{ItemAPI: client, prefix: prefix}, table)
+
+		if err := sessions.DeleteSession(ctx, "phone"); err == nil {
+			t.Fatalf("%s: the failed delete went unreported", prefix)
+		}
+		if err := sessions.DeleteSession(ctx, "phone"); err != nil {
+			t.Fatalf("%s: trying again: %v", prefix, err)
+		}
+
+		if left := partition(t, client, table, me); len(left) != 0 {
+			t.Errorf("%s: left in the account: %v", prefix, left)
+		}
+		if installationIndex(t, client, table, firstPhone) != nil {
+			t.Errorf("%s: the installation's index outlived the sign-out", prefix)
+		}
+		if _, ok, _ := sessions.GetSession(ctx, "phone"); ok {
+			t.Errorf("%s: the session outlived the sign-out", prefix)
+		}
+	}
+}
+
+func TestFinishingADeletionKeepsTheDeviceOfASessionSignedInSince(t *testing.T) {
+	client, table := localTable(t)
+	ctx := context.Background()
+	accounts, sessions, devices := NewAccounts(client, table), NewSessions(client, table), NewDevices(client, table)
+	marked := time.Now().Add(-time.Hour).Truncate(time.Second)
+	accounts.now = func() time.Time { return marked }
+	put(t, client, table, map[string]any{"PK": OwnerKey(one), "SK": "TASK#00000001", "id": 1})
+	startApp(t, sessions, "before", one, marked.Add(-time.Minute))
+	register(t, devices, "before", phoneOf(firstPhone, "a1"))
+	if err := accounts.Mark(ctx, one); err != nil {
+		t.Fatal(err)
+	}
+	startApp(t, sessions, "since", one, marked.Add(time.Minute))
+	register(t, devices, "since", phoneOf(secondPhone, "b2"))
+
+	if err := accounts.Finish(ctx, one); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := registered(t, devices, one); len(got) != 1 || got[0].InstallationID != secondPhone {
+		t.Errorf("devices: %+v; want the one of the session signed in since alone", got)
+	}
+}
+
+func TestAReplayKeepsTheDeviceOfASessionSignedInSinceTheDeletion(t *testing.T) {
+	client, table := localTable(t)
+	ctx := context.Background()
+	sessions, devices := NewSessions(client, table), NewDevices(client, table)
+	deleted := time.Now().Add(-time.Hour).Truncate(time.Second)
+	startApp(t, sessions, "since", one, deleted.Add(time.Minute))
+	register(t, devices, "since", phoneOf(firstPhone, "a1"))
+
+	again, err := NewAccounts(client, table).Reapply(ctx, identity.EmailHash(one), deleted)
+
+	if err != nil || again {
+		t.Errorf("reapplied %v, %v; want nothing left over", again, err)
+	}
+	if metaOf(t, client, table, one) != nil {
+		t.Error("a device registered since the deletion was marked as left over")
+	}
+	if got := registered(t, devices, one); len(got) != 1 {
+		t.Errorf("devices: %+v", got)
 	}
 }

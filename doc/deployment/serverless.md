@@ -58,7 +58,8 @@ Nothing to take down, and `prod` can simply stay up.
   board is one `Query` on `TASK#`, and a draft, which is no task yet, never matches it. Task
   stays the aggregate the [domain model](../domain-model.md) says it is. The sessions and the
   website's sign-ins under way have partitions of their own, `SESSION#<key>` and `SIGNIN#<key>`
-  ([Sign-in](#sign-in)).
+  ([Sign-in](#sign-in)), and so does the index of each installation of the app,
+  `INSTALLATION#<installation id>` ([Devices](#devices)).
 - **The per-user limits** (five drafts, five attachments, two per task) are kept on the user's
   `META` item, changed in the same conditional transaction as the item they count. That replaces
   the row lock (`User.lockRow`). For drafts it is the open ones with their expiry, so that one
@@ -281,19 +282,33 @@ A device (#277) is a phone an app registered for push notifications with
 decision: a device lasts as long as the app session that registered it.
 
 - **The item** is `DEVICE#<installation id>` in the user's partition, with `platform`, `token`,
-  `language`, `session`, the key of its app session, and `expiresAt`, the session's end, so TTL
-  takes the two together. Deleting the account deletes it with everything else in the partition.
+  `language`, `session`, the key of its app session, `created`, when that session began, and
+  `expiresAt`, the session's end, so TTL takes the two together.
+- **An installation is one device, of one account at a time.** Its index,
+  `INSTALLATION#<installation id>` with the sort key `INSTALLATION`, a partition of its own, names
+  the user's partition and the session that have it, and expires with that session. Without it,
+  a phone that signed out of one account without reaching the backend, as the app does offline,
+  and then into another would be the device of both for up to 30 days, and get the first
+  account's pushes.
 - **The session names its one device**, as `device` on the session item. Registering is one
-  transaction (`store.Devices.Register`): the device is written, the session is set to name it on
-  the condition that it lasts and still names the device it was read with, and the one it named
-  before is deleted, if it still belongs to the session. A lost race is read and tried again.
-- **Signing out deletes the device** with the session (`Sessions.DeleteSession`), on the
-  condition that the device still names that session: registering the same installation id from
-  a new session, after signing in again on the same phone, moves the device to it, and the old
-  session's end must not take it along.
+  transaction (`store.Devices.Register`): the device is written; the session is set to name it,
+  on the condition that it lasts and still names the device it was read with; the index is set to
+  name the two, on the condition that it is as read, and the device it named in another account
+  is deleted; and the session's earlier device is deleted with its index, if both are still the
+  session's. A lost race is read and tried again.
+- **Signing out deletes the device** and its index with the session (`Sessions.DeleteSession`),
+  each on the condition that it still names that session: registering the same installation id
+  from a new session, after signing in again on the same phone, moves the device to it, and the
+  old session's end must not take it along. The session item goes last, so a sign-out that failed
+  half-way still finds what is left on the next try, and every step is safe to repeat.
+- **Deleting the account deletes its devices** with everything else in the partition, but a
+  device follows its session: one of a session signed in after the deletion stays, as the
+  session does, and the replay does not count it as left over (`followsSessionSince`). An
+  installation's index is not in the partition and is left to its TTL; a later registration of
+  the installation elsewhere finds the device it names gone and takes it over all the same.
 - **Only an app session registers one**, found by its bearer token (`auth.Service.AppSessionKey`);
   a provider's ID token or the website's cookie is a 401, as for signing the app out. The body is
-  read strictly: a key the contract does not name is a 400.
+  read strictly: a key the contract does not name, or anything after the object, is a 400.
 - **Reading them** for a push is `Devices.Registered`, one `Query` on `DEVICE#`, leaving out those
   past their `expiresAt`, since TTL deletes late.
 
