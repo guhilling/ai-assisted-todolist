@@ -173,6 +173,11 @@ and changes the domain for a case one sentence on the sign-in page covers.
 
 *Accepted · 2026-10-10 · #269*
 
+Revised in part on 2026-11-30 (#277): push goes through no SNS. The backend sends to APNs and FCM
+itself, FCM without a stored key, and every change to a task pushes, attachments' excepted
+([Push goes straight to APNs and FCM](#push-goes-straight-to-apns-and-fcm)). Reminders stay local,
+and a push still carries the task's description.
+
 **Decision.**
 
 - **Changes push to the user's other devices.** A task created, changed or deleted, on the
@@ -199,6 +204,48 @@ for FCM, which FCM requires even through SNS.
 **A notification carries the task's description**, not only "a task was added" (Gunnar, #264,
 10 October 2026). It is what makes the notification worth having. The text passes through Apple's
 and Google's push services, so the privacy policy names both.
+
+
+## Push goes straight to APNs and FCM
+
+*Accepted · 2026-11-30 · #277*
+
+**Decision.**
+
+- **The backend sends each push itself**, to Apple's push service (APNs) for an iPhone and to
+  Firebase Cloud Messaging (FCM) for Android; there is no Amazon SNS in between.
+- **FCM without a key** (Gunnar, 2026-11-11): the backend's Lambda role trades its AWS credentials
+  for a short-lived Google token through Workload Identity Federation, as the Play upload does
+  with GitHub's. No service-account key is stored.
+- **APNs with one key per environment** (Gunnar, 2026-11-30): a token-signing key (`.p8`) limited
+  to the environment's app (*Topic Specific*, *Production*), in that environment's Secrets
+  Manager, put in by hand as Apple's sign-in key is. qa's key cannot reach prod's app.
+- **Each environment its own Firebase** (Gunnar, 2026-11-30), on its own Google project: prod's
+  on `todolist-510513` for `de.hilling.taskfest`, qa's on `taskfest-qa` for
+  `de.hilling.taskfest.qa`, as their sign-in clients are (#607). The dev build talks to
+  `localhost` and gets no push.
+- **Every change to a task pushes** (Gunnar, 2026-11-30): added, changed (its description, due
+  date or time, importance), done or reopened, deleted, and an undone deletion as added.
+  Attachments added or removed do not.
+- **What it says and when** (Claude's to decide, per #277): the task's description after what
+  happened ("Added: Buy milk"), in the language the device registered with; a later push for the
+  same task replaces one still showing; to every device of the owner but the one that made the
+  change; never failing the change if it cannot be sent. While the app is open, it shows none and
+  reloads the board instead.
+
+**Why.** Once FCM was called directly, so as to need no key, SNS was left serving the iPhone
+alone, and for that it still needed the same APNs key, plus an endpoint per device to keep in step
+with the backend's own record of it. Sending straight is one record of devices and two HTTP calls.
+A key limited to one app keeps the environments apart at Apple as they are at Google; Apple offers
+such a key for production or sandbox, not both, and every build that gets a push, TestFlight's
+and the App Store's, uses production.
+
+**Rejected.** SNS (above). Expo's push service: one more party the description passes through,
+and it needs an EAS project, which the builds do without. A key for the whole team: one key fewer,
+but qa's would reach prod's app.
+
+**Cost.** An APNs key's secret per environment, $0.40 a month each; APNs, FCM and Workload Identity
+Federation charge nothing.
 
 
 ## Readable offline, not editable offline
