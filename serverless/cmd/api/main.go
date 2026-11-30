@@ -9,7 +9,8 @@
 // Secrets Manager secret holding it (internal/secrets); TASKFEST_GRAVATAR_ENABLED, "false" to
 // never ask Gravatar; TASKFEST_MINIMUM_APP_VERSION, the oldest app release served, as for the
 // Quarkus backend; on Lambda, TASKFEST_ORIGIN_SECRET, the value CloudFront sends in
-// lambdahttp.OriginHeader.
+// lambdahttp.OriginHeader; TASKFEST_PUSH_FUNCTION, the push function each change to a task is
+// handed to (#277, internal/notify), unset to push nothing, as locally and in the tests.
 package main
 
 import (
@@ -22,6 +23,7 @@ import (
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	awslambda "github.com/aws/aws-sdk-go-v2/service/lambda"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 
 	// Lambda's provided.al2023 image has no zone database, and a task's due time is in a zone.
@@ -32,9 +34,14 @@ import (
 	"github.com/guhilling/ai-assisted-todolist/serverless/internal/files"
 	"github.com/guhilling/ai-assisted-todolist/serverless/internal/gravatar"
 	"github.com/guhilling/ai-assisted-todolist/serverless/internal/lambdahttp"
+	"github.com/guhilling/ai-assisted-todolist/serverless/internal/notify"
 	"github.com/guhilling/ai-assisted-todolist/serverless/internal/secrets"
 	"github.com/guhilling/ai-assisted-todolist/serverless/internal/store"
 )
+
+// The store says what a replace or a delete changed, which a push needs to tell done from changed
+// and name a deleted task (#277); without it, both would push nothing.
+var _ api.ChangeWrites = (*store.Writes)(nil)
 
 // version is the release this build was made as, which GET /api/version reports. build.sh sets it
 // from TASKFEST_VERSION, as a release's build will (#555); anything else is a build from main, as
@@ -102,6 +109,9 @@ func main() {
 			id, ok := signIn.Identify(r)
 			return id.Email, ok
 		}, accounts), accounts)}
+	if function := os.Getenv("TASKFEST_PUSH_FUNCTION"); function != "" {
+		server.Notifier = notify.New(awslambda.NewFromConfig(cfg), function)
+	}
 	if bucketName != "" {
 		// Without a bucket, as in a local stack with none, an account is deleted without a record.
 		server.Records = bucket

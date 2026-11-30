@@ -151,6 +151,47 @@ func (w *Writes) next(ctx context.Context, email, last string) (int64, error) {
 // keepTime is set (#497): then the stored ones stay. found is false when the user has no such
 // task, and nothing is written.
 func (w *Writes) Replace(ctx context.Context, email string, t board.Task, keepTime bool) (board.Task, bool, error) {
+	in := w.replacement(email, t, keepTime)
+	in.ReturnValues = types.ReturnValueAllNew
+	out, err := w.client.UpdateItem(ctx, in)
+	if notThere(err) {
+		return board.Task{}, false, nil
+	}
+	if err != nil {
+		return board.Task{}, false, fmt.Errorf("replace the task: %w", err)
+	}
+	var stored taskItem
+	if err := attributevalue.UnmarshalMap(out.Attributes, &stored); err != nil {
+		return board.Task{}, false, fmt.Errorf("read the replaced task: %w", err)
+	}
+	return stored.task(), true, nil
+}
+
+// ReplaceFrom is Replace, which also says the state the task was in before, so that a push tells
+// done and reopened from any other change (#277). The same one write: it returns the task as it
+// was, and the task as written is t with the kept time and zone.
+func (w *Writes) ReplaceFrom(ctx context.Context, email string, t board.Task, keepTime bool) (board.Task, board.State, bool, error) {
+	in := w.replacement(email, t, keepTime)
+	in.ReturnValues = types.ReturnValueAllOld
+	out, err := w.client.UpdateItem(ctx, in)
+	if notThere(err) {
+		return board.Task{}, "", false, nil
+	}
+	if err != nil {
+		return board.Task{}, "", false, fmt.Errorf("replace the task: %w", err)
+	}
+	var was taskItem
+	if err := attributevalue.UnmarshalMap(out.Attributes, &was); err != nil {
+		return board.Task{}, "", false, fmt.Errorf("read the replaced task: %w", err)
+	}
+	if keepTime {
+		t.DueTime, t.TimeZone = was.DueTime, was.TimeZone
+	}
+	return t, board.State(was.State), true, nil
+}
+
+// replacement is the conditional update a replace writes, without what it returns.
+func (w *Writes) replacement(email string, t board.Task, keepTime bool) *dynamodb.UpdateItemInput {
 	set := "SET #description = :d, #dueDate = :dd, #importance = :i, #state = :s"
 	// Every name through a placeholder: DynamoDB reserves several, state and timeZone among them.
 	names := map[string]string{"#description": "description", "#dueDate": "dueDate",
@@ -179,26 +220,14 @@ func (w *Writes) Replace(ctx context.Context, email string, t board.Task, keepTi
 	if len(remove) > 0 {
 		expr += " REMOVE " + strings.Join(remove, ", ")
 	}
-	out, err := w.client.UpdateItem(ctx, &dynamodb.UpdateItemInput{
+	return &dynamodb.UpdateItemInput{
 		TableName:                 aws.String(w.table),
 		Key:                       taskKey(email, t.ID),
 		UpdateExpression:          aws.String(expr),
 		ConditionExpression:       aws.String("attribute_exists(PK)"),
 		ExpressionAttributeNames:  names,
 		ExpressionAttributeValues: values,
-		ReturnValues:              types.ReturnValueAllNew,
-	})
-	if notThere(err) {
-		return board.Task{}, false, nil
 	}
-	if err != nil {
-		return board.Task{}, false, fmt.Errorf("replace the task: %w", err)
-	}
-	var stored taskItem
-	if err := attributevalue.UnmarshalMap(out.Attributes, &stored); err != nil {
-		return board.Task{}, false, fmt.Errorf("read the replaced task: %w", err)
-	}
-	return stored.task(), true, nil
 }
 
 // Delete deletes the user's task with this id; found is false when they have none. Its
@@ -230,6 +259,27 @@ func (w *Writes) Delete(ctx context.Context, email string, id int64) (bool, erro
 		}
 	}
 	return false, errors.New("delete the task: lost every race for the count")
+}
+
+// DeleteTask is Delete, which also says the task it deleted, so that a push names it (#277). A
+// transaction returns nothing of what it deletes, so the task is read first, strongly consistent:
+// one read more than a delete, and only where pushes are sent.
+func (w *Writes) DeleteTask(ctx context.Context, email string, id int64) (board.Task, bool, error) {
+	out, err := w.client.GetItem(ctx, &dynamodb.GetItemInput{
+		TableName: aws.String(w.table), Key: taskKey(email, id), ConsistentRead: aws.Bool(true),
+	})
+	if err != nil {
+		return board.Task{}, false, fmt.Errorf("read the task to delete: %w", err)
+	}
+	var it taskItem
+	if err := attributevalue.UnmarshalMap(out.Item, &it); err != nil {
+		return board.Task{}, false, fmt.Errorf("read the task to delete: %w", err)
+	}
+	found, err := w.Delete(ctx, email, id)
+	if err != nil || !found {
+		return board.Task{}, false, err
+	}
+	return it.task(), true, nil
 }
 
 // full says whether the user has board.MaxTasksPerUser tasks already (#607), counted from their

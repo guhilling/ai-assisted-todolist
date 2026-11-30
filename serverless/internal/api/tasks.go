@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/guhilling/ai-assisted-todolist/serverless/internal/board"
+	"github.com/guhilling/ai-assisted-todolist/serverless/internal/push"
 )
 
 // TaskWrites is where the handlers change a user's tasks and drafts: the DynamoDB store, or a
@@ -131,7 +132,8 @@ func (s *Server) now() time.Time {
 
 // PostApiTasks creates a task for the caller, due today or later somewhere (#425): filing
 // something new in the past is almost always a mistyped year. 422 when they have
-// board.MaxTasksPerUser tasks already (#607), as a draft beyond its limit is refused.
+// board.MaxTasksPerUser tasks already (#607), as a draft beyond its limit is refused. A task
+// created, an undone deletion among them, is pushed as added (#277).
 func (s *Server) PostApiTasks(w http.ResponseWriter, r *http.Request) {
 	email, ok := s.Caller(r)
 	if !ok {
@@ -169,12 +171,13 @@ func (s *Server) PostApiTasks(w http.ResponseWriter, r *http.Request) {
 		}
 		attached = all[t.ID]
 	}
+	s.notify(r, email, push.Added, t)
 	s.answerWith(w, r, http.StatusCreated, t, attached)
 }
 
 // PutApiTasksId replaces the caller's task, every field of it but a due time and zone the
 // request leaves out both of (#497). Its due date may be past: a task that came due yesterday
-// must still be completable.
+// must still be completable. It is pushed as done, reopened or changed (#277).
 func (s *Server) PutApiTasksId(w http.ResponseWriter, r *http.Request, id int64) {
 	email, ok := s.Caller(r)
 	if !ok {
@@ -186,7 +189,16 @@ func (s *Server) PutApiTasksId(w http.ResponseWriter, r *http.Request, id int64)
 		return
 	}
 	keep := !req.DueTime.sent && !req.TimeZone.sent
-	t, found, err := s.Writes.Replace(r.Context(), email, req.task(id), keep)
+	var t board.Task
+	var was board.State
+	var found bool
+	var err error
+	changes, pushing := s.changeWrites()
+	if pushing {
+		t, was, found, err = changes.ReplaceFrom(r.Context(), email, req.task(id), keep)
+	} else {
+		t, found, err = s.Writes.Replace(r.Context(), email, req.task(id), keep)
+	}
 	if err != nil {
 		slog.ErrorContext(r.Context(), "replacing a task failed", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
@@ -196,17 +208,29 @@ func (s *Server) PutApiTasksId(w http.ResponseWriter, r *http.Request, id int64)
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
+	if pushing {
+		s.notify(r, email, push.KindOfReplace(was, t.State), t)
+	}
 	s.answerTask(w, r, email, http.StatusOK, t)
 }
 
-// DeleteApiTasksId deletes the caller's task; someone else's is not found, and stays.
+// DeleteApiTasksId deletes the caller's task; someone else's is not found, and stays. It is pushed
+// as deleted, with its description (#277).
 func (s *Server) DeleteApiTasksId(w http.ResponseWriter, r *http.Request, id int64) {
 	email, ok := s.Caller(r)
 	if !ok {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
-	found, err := s.Writes.Delete(r.Context(), email, id)
+	var deleted board.Task
+	var found bool
+	var err error
+	changes, pushing := s.changeWrites()
+	if pushing {
+		deleted, found, err = changes.DeleteTask(r.Context(), email, id)
+	} else {
+		found, err = s.Writes.Delete(r.Context(), email, id)
+	}
 	if err != nil {
 		slog.ErrorContext(r.Context(), "deleting a task failed", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
@@ -215,6 +239,9 @@ func (s *Server) DeleteApiTasksId(w http.ResponseWriter, r *http.Request, id int
 	if !found {
 		w.WriteHeader(http.StatusNotFound)
 		return
+	}
+	if pushing {
+		s.notify(r, email, push.Deleted, deleted)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

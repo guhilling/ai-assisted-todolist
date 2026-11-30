@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/guhilling/ai-assisted-todolist/serverless/internal/board"
+	"github.com/guhilling/ai-assisted-todolist/serverless/internal/push"
 )
 
 // PostApiTasksDrafts starts a draft (#381) for the caller's add form to attach files to before
@@ -33,7 +34,7 @@ func (s *Server) PostApiTasksDrafts(w http.ResponseWriter, r *http.Request) {
 
 // PostApiTasksDraftsIdAdd makes the caller's draft a task, checked as a create is. Adding it again,
 // as a retry whose answer was lost does (#427), sets the values on the task it became; a task
-// that was never a draft takes them too, as in the Quarkus backend.
+// that was never a draft takes them too, as in the Quarkus backend. It is pushed as added (#277).
 func (s *Server) PostApiTasksDraftsIdAdd(w http.ResponseWriter, r *http.Request, id int64) {
 	email, ok := s.Caller(r)
 	if !ok {
@@ -61,6 +62,7 @@ func (s *Server) PostApiTasksDraftsIdAdd(w http.ResponseWriter, r *http.Request,
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
+	s.notify(r, email, push.Added, t)
 	s.answerTask(w, r, email, http.StatusCreated, t)
 }
 

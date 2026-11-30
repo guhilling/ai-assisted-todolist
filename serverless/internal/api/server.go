@@ -69,6 +69,9 @@ type Server struct {
 	// AppSessionKeys finds for the request; nil answers the route 401.
 	Devices        Devices
 	AppSessionKeys AppSessionKeys
+	// Notifier is told of each change to a task, for a push to its owner's other devices (#277);
+	// nil pushes nothing. A replace and a delete push only where Writes is ChangeWrites too.
+	Notifier Notifier
 	// Now is the clock a new task's due date is judged by; time.Now when nil.
 	Now func() time.Time
 	// Version is the release this build was made as, MinimumAppVersion the oldest app it serves.

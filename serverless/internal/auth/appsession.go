@@ -126,6 +126,18 @@ func (s *Service) AppSessionKey(r *http.Request) (string, error) {
 	return hash(raw), nil
 }
 
+// CallersAppSessionKey is the key of the app session a request is signed in with, as AppSessionKey
+// gives it, but without reading the session: for a request that Identify has let in already, which
+// read it then. It is what a push leaves out the device of (#277), so "" for a request signed in
+// any other way, and a key no session has leaves out nothing.
+func CallersAppSessionKey(r *http.Request) string {
+	raw := bearerToken(r)
+	if !IsAppSessionToken(raw) {
+		return ""
+	}
+	return hash(raw)
+}
+
 // appSession is the person an app session token signs in, while it lasts. It is only ever read:
 // with no idle limit, there is nothing to record.
 func (s *Service) appSession(ctx context.Context, token string) (identity.Identity, error) {
