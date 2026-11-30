@@ -2,8 +2,10 @@
 // asynchronously with a push.Event for each task added, changed, done, reopened or deleted, and it
 // sends a visible notification to every device of the owner whose session lasts, but for the one
 // of the session that made the change, through APNs to an iPhone and FCM to an Android phone. A
-// device whose token its push service no longer knows is forgotten. internal/push decides what is
-// sent and when the event fails, for Lambda's retry: only when a retry sends nothing twice.
+// device whose token its push service no longer knows is forgotten. It reads the task first, and
+// sends the change as it holds then, or not at all when it no longer does, since events may arrive
+// out of order. internal/push decides what is sent and when the event fails, for Lambda's retry:
+// only when a retry sends nothing twice.
 //
 // Settings, from the environment: TABLE_NAME, the DynamoDB table; DYNAMODB_ENDPOINT, set only for
 // DynamoDB Local. For APNs, all four or none: TASKFEST_APNS_KEY_SECRET_ARN, the Secrets Manager
@@ -64,7 +66,9 @@ func main() {
 		slog.Error("the push settings are wrong", "error", err)
 		os.Exit(1)
 	}
-	pusher := &push.Pusher{Devices: store.NewDevices(client, os.Getenv("TABLE_NAME")), Senders: sendTo}
+	table := os.Getenv("TABLE_NAME")
+	pusher := &push.Pusher{Devices: store.NewDevices(client, table), Tasks: store.NewCurrent(client, table),
+		Senders: sendTo}
 	lambda.Start(func(ctx context.Context, e push.Event) error {
 		return handle(ctx, pusher, e)
 	})

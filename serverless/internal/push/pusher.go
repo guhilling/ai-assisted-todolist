@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/guhilling/ai-assisted-todolist/serverless/internal/board"
 	"github.com/guhilling/ai-assisted-todolist/serverless/internal/device"
 )
 
@@ -18,6 +19,12 @@ type Devices interface {
 	// Forget deletes the device r of the partition owner, unless it has registered another token
 	// or session since.
 	Forget(ctx context.Context, owner string, r device.Registration) error
+}
+
+// Tasks is where the push function reads a task as it is when the push is sent, by its owner's
+// partition key: internal/store's Current, or a test's.
+type Tasks interface {
+	Task(ctx context.Context, owner string, id int64) (board.Task, bool, error)
 }
 
 // Sender delivers a push to one device by its token, at one push service: APNs (internal/push/apns)
@@ -39,6 +46,9 @@ const DefaultParallel = 8
 // device is logged without the description or the token.
 type Pusher struct {
 	Devices Devices
+	// Tasks is where the task is read before anything is sent, so that what is sent holds then
+	// (AsItIs); nil sends the event as it came.
+	Tasks Tasks
 	// Senders is the push service for each platform; a platform without one, in an environment
 	// without its key or Firebase project, is skipped, and that is logged.
 	Senders map[device.Platform]Sender
@@ -57,12 +67,25 @@ const (
 )
 
 // Push sends e to its owner's devices, but for the one of e.ExceptSession, in parallel up to the
-// bound, and forgets each whose token is gone. It fails, for Lambda to invoke it again, only when
-// a retry can send nothing twice: when the devices could not be read, or when sending failed for
+// bound, and forgets each whose token is gone. It reads the task first and sends e as it holds
+// then (AsItIs), or nothing when it no longer does. It fails, for Lambda to invoke it again, only when
+// a retry can send nothing twice: when the task or the devices could not be read, or when sending failed for
 // some and reached none. A failure where another device got the push is logged and not tried
 // again, since Lambda's retry would send it to every device again, and the one that had it would
 // show it twice.
 func (p *Pusher) Push(ctx context.Context, e Event) error {
+	if p.Tasks != nil {
+		t, exists, err := p.Tasks.Task(ctx, e.Owner, e.TaskID)
+		if err != nil {
+			return fmt.Errorf("read the task: %w", err)
+		}
+		var skipped string
+		if e.Change, skipped = AsItIs(e.Change, t, exists); skipped != "" {
+			slog.InfoContext(ctx, "a change no longer holds, and is not pushed", "task", e.TaskID,
+				"kind", e.Kind, "reason", skipped)
+			return nil
+		}
+	}
 	registered, err := p.Devices.Registrations(ctx, e.Owner)
 	if err != nil {
 		return fmt.Errorf("read the devices: %w", err)

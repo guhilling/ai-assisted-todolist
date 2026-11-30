@@ -299,12 +299,8 @@ func forgetDevice(ctx context.Context, client ItemAPI, table, owner, installatio
 	return nil
 }
 
-// Registered is the devices in the partition owner whose session has not ended: what a push goes
-// to (#277). owner is a partition key, OwnerKey of the caller's email for a request, or the PK of
-// an item on the table's stream. Those past their expiresAt are left out, since TTL deletes late,
-// and so are those whose session item is gone: a device counts only while its session does, so
-// one that a sign-out failed to delete gets no push. Both reads are strongly consistent, so a
-// device registered or signed out a moment ago counts as it is.
+// Registered is Registrations without the sessions: the devices alone, which the store's tests of
+// registering and signing out look at.
 func (d *Devices) Registered(ctx context.Context, owner string) ([]device.Device, error) {
 	registrations, err := d.Registrations(ctx, owner)
 	if err != nil {
@@ -317,8 +313,13 @@ func (d *Devices) Registered(ctx context.Context, owner string) ([]device.Device
 	return devices, nil
 }
 
-// Registrations is Registered with the key of each device's session, which the push function
-// needs to leave out the device of the session that made a change.
+// Registrations is the devices in the partition owner whose session has not ended, each with the
+// key of its session: what a push goes to (#277), which leaves out the device of the session that
+// made the change. owner is a partition key, OwnerKey of the caller's email for a request, or the
+// one a push event names. Those past their expiresAt are left out, since TTL deletes late, and so
+// are those whose session item is gone: a device counts only while its session does, so one that
+// a sign-out failed to delete gets no push. Both reads are strongly consistent, so a device
+// registered or signed out a moment ago counts as it is.
 func (d *Devices) Registrations(ctx context.Context, owner string) ([]device.Registration, error) {
 	now := d.now().Unix()
 	in := &dynamodb.QueryInput{

@@ -42,8 +42,13 @@ const lastTaskID = "lastTaskId"
 func taskKey(email string, id int64) map[string]types.AttributeValue {
 	return map[string]types.AttributeValue{
 		"PK": &types.AttributeValueMemberS{Value: OwnerKey(email)},
-		"SK": &types.AttributeValueMemberS{Value: fmt.Sprintf("TASK#%08d", id)},
+		"SK": &types.AttributeValueMemberS{Value: taskSortKey(id)},
 	}
+}
+
+// taskSortKey is the sort key of the task with this id in its owner's partition.
+func taskSortKey(id int64) string {
+	return fmt.Sprintf("TASK#%08d", id)
 }
 
 // metaKey is the key of the user's META item, which holds their counts.

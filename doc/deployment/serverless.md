@@ -316,7 +316,7 @@ decision: a device lasts as long as the app session that registered it.
   a provider's ID token or the website's cookie is a 401, as for signing the app out. The body is
   read strictly: a key the contract does not name, or anything after the object, is a 400.
 - **A device is pushed to only while its session item exists.** Reading them for a push is
-  `Devices.Registered`: one strongly consistent `Query` on `DEVICE#`, leaving out those past
+  `Devices.Registrations`: one strongly consistent `Query` on `DEVICE#`, leaving out those past
   their `expiresAt`, since TTL deletes late, then one strongly consistent `BatchGetItem` of their
   sessions, leaving out those whose session item is gone or has ended. A sign-out that failed
   after deleting the session can so leave a device behind, but never one that gets a push.
@@ -342,7 +342,8 @@ the owner's devices but the one that made it (#277,
 - **Which state a replace turned from** costs no read: `Writes.ReplaceFrom` is the same one
   `UpdateItem` as `Replace`, returning the item as it was (`ALL_OLD`) rather than as written. A
   delete is a transaction, which returns nothing, so `Writes.DeleteTask` reads the task first, one
-  strongly consistent `GetItem`, to name it. Both are used only where a push is sent;
+  strongly consistent `GetItem`, to name it: the push names the task as it was read just before
+  the delete, so a rename landing in between is not in it. Both are used only where a push is sent;
   `api.ChangeWrites` is what they are to the API, and without them a replace or a delete pushes
   nothing rather than the wrong kind.
 - **The API invokes `push` asynchronously** (`internal/notify`), with Lambda's `Invoke` and
@@ -356,6 +357,14 @@ the owner's devices but the one that made it (#277,
   app session that made the change: the hash of its bearer token, as the session is stored, taken
   without reading the session again (`auth.CallersAppSessionKey`), and left out for the website
   and an ID token. An event without an owner, a task or a known kind is logged and dropped.
+- **What is sent is what holds when it is sent.** Events are queued asynchronously, so two
+  changes a moment apart, done and then reopened, may arrive the other way round, and since a later
+  push for a task replaces the one showing, the stale one would stay. So `push` first reads the
+  task, a strongly consistent `GetItem` in the owner's partition (`store.Current`), and decides by
+  it (`push.AsItIs`): a task that is there is named by its description now; added, changed, done
+  or reopened of a task gone since is not sent, nor done of one open again, nor reopened of one
+  done again; deleted is sent, with the event's description, only while the task is gone, not
+  after an undo brought it back. What is not sent is logged with why.
 - **The devices** are `Devices.Registrations`: those whose session lasts
   ([Devices](#devices)), each with its session's key, so that the one whose session is
   `exceptSession` is left out. The rest are sent to in parallel, eight at a time.
@@ -374,15 +383,19 @@ the owner's devices but the one that made it (#277,
   `BadDeviceToken`; FCM's `UNREGISTERED`, or `INVALID_ARGUMENT` naming the message's token.
   `Devices.Forget` deletes the device and its installation's index in one transaction, only while
   the device still has that token and session, so one that registered a new token meanwhile
-  stays. The app registers its next token at its next start.
+  stays. The app registers its next token at its next start. A sandbox token, from a build run
+  from Xcode, is `BadDeviceToken` at the production host and so forgotten too: such builds get no
+  push, by the decision.
 - **Failures and Lambda's retries.** Lambda tries an asynchronous event that fails twice more. A
   retry sends to every device again, and a device that had the push would show it again, so the
-  function fails only when a retry can send nothing twice: when the devices could not be read, or
-  when sending failed for some devices and reached none. A failure where another device got the
-  push is logged and not tried again. A platform without its settings is skipped and logged.
+  function fails only when a retry can send nothing twice: when the task or the devices could not
+  be read, or when sending failed for some devices and reached none. A failure where another
+  device got the push is logged and not tried again. A platform without its settings is skipped
+  and logged.
 - **What it logs:** per device, its installation id, platform and outcome (sent, gone, failed with
-  the service's status and reason), and per change, the task's id, the kind and the counts. Never
-  the description, and never a push token: an APNs error drops the URL, which holds the token.
+  the service's status and reason), per change, the task's id, the kind and the counts, and a
+  change not sent, with why. Never the description, and never a push token: an APNs error drops
+  the URL, which holds the token.
 - **The function's settings:** `TABLE_NAME`; for APNs, all four or none,
   `TASKFEST_APNS_KEY_SECRET_ARN`, the Secrets Manager secret with the `.p8` key, which
   `internal/secrets` reads at a cold start, `TASKFEST_APNS_KEY_ID`, `TASKFEST_APNS_TEAM_ID` and
