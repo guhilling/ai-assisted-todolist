@@ -381,7 +381,10 @@ the owner's devices but the one that made it (#277,
   that for one of the service account that may send, by impersonation (x/oauth2's
   `externalaccount`). The token is kept for its hour.
 - **A token its service no longer knows forgets the device**: APNs' 410, or 400
-  `BadDeviceToken`; FCM's `UNREGISTERED`, or `INVALID_ARGUMENT` naming the message's token.
+  `BadDeviceToken`; FCM's `UNREGISTERED`, or `INVALID_ARGUMENT` naming the message's token. An
+  `INVALID_ARGUMENT` that names no field, or another, stays an ordinary failure: it may be about
+  the backend's own message, and forgetting every device over a fault of ours would be worse
+  than a push that fails.
   `Devices.Forget` deletes the device and its installation's index in one transaction, only while
   the device still has that token and session, so one that registered a new token meanwhile
   stays. The app registers its next token at its next start. A sandbox token, from a build run
