@@ -155,6 +155,7 @@ commit that first wrote each one down. CI checks every line and that this index 
 - [The app sends Google's ID token as a bearer token](mobile-app.md#the-app-sends-googles-id-token-as-a-bearer-token)
 - [Sign in with Apple comes later; a hidden address is a separate account](mobile-app.md#sign-in-with-apple-comes-later-a-hidden-address-is-a-separate-account)
 - [Push goes through Amazon SNS; reminders are local](mobile-app.md#push-goes-through-amazon-sns-reminders-are-local)
+- [Push goes straight to APNs and FCM](mobile-app.md#push-goes-straight-to-apns-and-fcm)
 - [Readable offline, not editable offline](mobile-app.md#readable-offline-not-editable-offline)
 - [Releases follow semantic versioning, measured by the API](mobile-app.md#releases-follow-semantic-versioning-measured-by-the-api)
 - [Testers only, one app per environment](mobile-app.md#testers-only-one-app-per-environment)
