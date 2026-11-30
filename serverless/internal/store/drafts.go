@@ -114,32 +114,40 @@ func (w *Writes) StartDraft(ctx context.Context, email string, now time.Time) (i
 // values on the task it became, its due time and zone too, which a create always sends. found is
 // false when the user has neither a draft nor a task with this id, and nothing is written.
 func (w *Writes) AddDraft(ctx context.Context, email string, t board.Task, now time.Time) (board.Task, bool, error) {
+	added, _, found, err := w.AddDraftOrRetry(ctx, email, t, now)
+	return added, found, err
+}
+
+// AddDraftOrRetry is AddDraft, which also says whether the add was retried: whether the draft had
+// already become the task, or there was a task with its id, so that the values only went to it.
+// A retried add is no new task, and pushes nothing (#277).
+func (w *Writes) AddDraftOrRetry(ctx context.Context, email string, t board.Task, now time.Time) (board.Task, bool, bool, error) {
 	// A draft becoming a task is a create, and counts (#607). A task with this id already, an add
 	// retried after it went through, only takes the values: Replace finds it, and writes nothing
 	// when there is none. Neither a task nor an open draft is not found, full board or not.
 	if full, err := w.full(ctx, email); err != nil {
-		return board.Task{}, false, err
+		return board.Task{}, false, false, err
 	} else if full {
 		if replaced, found, err := w.Replace(ctx, email, t, false); found || err != nil {
-			return replaced, found, err
+			return replaced, found, found, err
 		}
 		open, err := w.openDraftsOf(ctx, email)
 		if err != nil {
-			return board.Task{}, false, err
+			return board.Task{}, false, false, err
 		}
 		if expires, ok := open.expiries[openDraft(t.ID)]; !ok || expires <= now.Unix() {
-			return board.Task{}, false, nil
+			return board.Task{}, false, false, nil
 		}
-		return board.Task{}, false, board.ErrTooManyTasks
+		return board.Task{}, false, false, board.ErrTooManyTasks
 	}
 	put, err := w.newTask(email, t)
 	if err != nil {
-		return board.Task{}, false, err
+		return board.Task{}, false, false, err
 	}
 	for range draftAttempts {
 		state, err := w.readAttachments(ctx, email, nil)
 		if err != nil {
-			return board.Task{}, false, err
+			return board.Task{}, false, false, err
 		}
 		items := []types.TransactWriteItem{w.takeDraft(email, t.ID, now), {Put: put},
 			w.forget(email, t.ID, state.version)}
@@ -151,22 +159,23 @@ func (w *Writes) AddDraft(ctx context.Context, email string, t board.Task, now t
 		reasons, err := w.transact(ctx, items...)
 		switch {
 		case err != nil:
-			return board.Task{}, false, err
+			return board.Task{}, false, false, err
 		case reasons == nil:
-			return t, true, nil
+			return t, false, true, nil
 		case failed(reasons, 0):
 			// No open draft: a task with this id, if the user has one, takes the values.
-			return w.Replace(ctx, email, t, false)
+			replaced, found, err := w.Replace(ctx, email, t, false)
+			return replaced, found, found, err
 		case failed(reasons, 1):
 			// A draft and a task with one id: a start steps over a task's id, so only an item
 			// written around the count can be one. Neither is touched.
-			return board.Task{}, false, fmt.Errorf("add draft %d: a task has its id", t.ID)
+			return board.Task{}, false, false, fmt.Errorf("add draft %d: a task has its id", t.ID)
 		}
 		if err := pause(ctx); err != nil {
-			return board.Task{}, false, err
+			return board.Task{}, false, false, err
 		}
 	}
-	return board.Task{}, false, errors.New("add a draft: lost every race for the count")
+	return board.Task{}, false, false, errors.New("add a draft: lost every race for the count")
 }
 
 // DiscardDraft deletes the user's open draft with this id and its attachments' items; found is

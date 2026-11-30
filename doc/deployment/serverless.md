@@ -330,7 +330,9 @@ the owner's devices but the one that made it (#277,
 - **What pushes:** a task added, by a create, an undone deletion, which re-creates it, or a draft
   added; a task replaced, as done when its state turns to `DONE`, reopened when it turns back, and
   changed otherwise, even when nothing visible changed; a task deleted. Drafts, attachments and
-  deleting the account push nothing.
+  deleting the account push nothing, and neither does adding a draft again, a retry whose answer
+  was lost (#427): `Writes.AddDraftOrRetry` says the draft had already become the task, which
+  only took the values (`api.DraftAdds`).
 - **What it says:** the title "TaskFest", and what happened before the description, in the
   language the device registered with: "Added: Buy milk", "Erledigt: Buy milk". The words are
   `internal/push`'s: Added, Changed, Done, Reopened, Deleted, and Neu, Geändert, Erledigt, Wieder

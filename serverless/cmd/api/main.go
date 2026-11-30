@@ -43,6 +43,10 @@ import (
 // and name a deleted task (#277); without it, both would push nothing.
 var _ api.ChangeWrites = (*store.Writes)(nil)
 
+// The store says whether a draft's add was retried, which pushes nothing (#277); without it, a
+// retry would push as added again.
+var _ api.DraftAdds = (*store.Writes)(nil)
+
 // version is the release this build was made as, which GET /api/version reports. build.sh sets it
 // from TASKFEST_VERSION, as a release's build will (#555); anything else is a build from main, as
 // the Quarkus backend's 1.0.0-SNAPSHOT is.
