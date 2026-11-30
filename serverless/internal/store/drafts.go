@@ -311,14 +311,28 @@ func (w *Writes) transact(ctx context.Context, items ...types.TransactWriteItem)
 		}
 		return nil, nil
 	}
+	if !lostRace(cancelled) {
+		return nil, fmt.Errorf("write a transaction: %w", err)
+	}
+	return cancelled.CancellationReasons, nil
+}
+
+// lostRace says whether a transaction was cancelled for losing a race alone, to be read again and
+// tried again: each item's reason a failed condition, another write to it, or none. Any other
+// reason, throttling or an invalid request, is an error to answer, and so is a cancellation that
+// gives no reasons at all, which tells nothing to try again on.
+func lostRace(cancelled *types.TransactionCanceledException) bool {
+	if len(cancelled.CancellationReasons) == 0 {
+		return false
+	}
 	for _, reason := range cancelled.CancellationReasons {
 		switch aws.ToString(reason.Code) {
 		case "None", "ConditionalCheckFailed", "TransactionConflict":
 		default:
-			return nil, fmt.Errorf("write a transaction: %w", err)
+			return false
 		}
 	}
-	return cancelled.CancellationReasons, nil
+	return true
 }
 
 // failed says whether the transaction's item i failed its condition.

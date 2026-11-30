@@ -76,7 +76,7 @@ func (d *Devices) Register(ctx context.Context, session string, dev device.Devic
 		// Lost a race: the session ended or named another device meanwhile, or the device it
 		// replaces was registered again. Read again, which tells which.
 		var cancelled *types.TransactionCanceledException
-		if !errors.As(err, &cancelled) || !raced(cancelled) {
+		if !errors.As(err, &cancelled) || !lostRace(cancelled) {
 			return fmt.Errorf("register a device: %w", err)
 		}
 		if attempt == deviceAttempts {
@@ -86,18 +86,6 @@ func (d *Devices) Register(ctx context.Context, session string, dev device.Devic
 			return err
 		}
 	}
-}
-
-// raced says whether a transaction was cancelled by a condition or by another write alone.
-func raced(cancelled *types.TransactionCanceledException) bool {
-	for _, reason := range cancelled.CancellationReasons {
-		switch aws.ToString(reason.Code) {
-		case "None", "ConditionalCheckFailed", "TransactionConflict":
-		default:
-			return false
-		}
-	}
-	return true
 }
 
 // registeringSession is what a registration reads of the session item.
