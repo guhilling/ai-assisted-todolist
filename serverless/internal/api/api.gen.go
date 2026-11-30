@@ -14,6 +14,42 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for DeviceRegistrationLanguage.
+const (
+	De DeviceRegistrationLanguage = "de"
+	En DeviceRegistrationLanguage = "en"
+)
+
+// Valid indicates whether the value is a known member of the DeviceRegistrationLanguage enum.
+func (e DeviceRegistrationLanguage) Valid() bool {
+	switch e {
+	case De:
+		return true
+	case En:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeviceRegistrationPlatform.
+const (
+	ANDROID DeviceRegistrationPlatform = "ANDROID"
+	IOS     DeviceRegistrationPlatform = "IOS"
+)
+
+// Valid indicates whether the value is a known member of the DeviceRegistrationPlatform enum.
+func (e DeviceRegistrationPlatform) Valid() bool {
+	switch e {
+	case ANDROID:
+		return true
+	case IOS:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RefusalResponseRefusal.
 const (
 	EMPTY           RefusalResponseRefusal = "EMPTY"
@@ -180,6 +216,34 @@ type CurrentUserResponse struct {
 	PictureUrl *string `json:"pictureUrl"`
 }
 
+// DeviceRegistration The phone an app runs on, as it registers itself for push notifications (#277).
+type DeviceRegistration struct {
+	// Language The language the device's push notifications are written in: the app's own.
+	//
+	// Examples: de
+	Language DeviceRegistrationLanguage `json:"language"`
+
+	// Platform Which push service reaches the device: Apple's (APNs) for `IOS`, Firebase Cloud Messaging for `ANDROID`.
+	//
+	// Examples: IOS
+	Platform DeviceRegistrationPlatform `json:"platform"`
+
+	// Token The device's push token: the APNs device token in hex, or the FCM registration token, of one character at least. A new one replaces the one registered before.
+	//
+	// Examples: 9f2c4a7e1b3d5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8
+	Token string `json:"token"`
+}
+
+// DeviceRegistrationLanguage The language the device's push notifications are written in: the app's own.
+//
+// Examples: de
+type DeviceRegistrationLanguage string
+
+// DeviceRegistrationPlatform Which push service reaches the device: Apple's (APNs) for `IOS`, Firebase Cloud Messaging for `ANDROID`.
+//
+// Examples: IOS
+type DeviceRegistrationPlatform string
+
 // DraftResponse defines model for DraftResponse.
 type DraftResponse struct {
 	// Id Examples: 42
@@ -341,6 +405,9 @@ type VersionResponse struct {
 // DeleteApiAccountJSONRequestBody defines body for DeleteApiAccount for application/json ContentType.
 type DeleteApiAccountJSONRequestBody = AccountDeletionRequest
 
+// PutApiDevicesInstallationIdJSONRequestBody defines body for PutApiDevicesInstallationId for application/json ContentType.
+type PutApiDevicesInstallationIdJSONRequestBody = DeviceRegistration
+
 // PostApiTasksJSONRequestBody defines body for PostApiTasks for application/json ContentType.
 type PostApiTasksJSONRequestBody = TaskCreateRequest
 
@@ -382,6 +449,9 @@ type ServerInterface interface {
 	// GetApiAuthProviders List the configured sign-in providers
 	// (GET /api/auth/providers)
 	GetApiAuthProviders(w http.ResponseWriter, r *http.Request)
+	// PutApiDevicesInstallationId Register the app's device
+	// (PUT /api/devices/{installationId})
+	PutApiDevicesInstallationId(w http.ResponseWriter, r *http.Request, installationId string)
 	// GetApiTasks List the caller's tasks
 	// (GET /api/tasks)
 	GetApiTasks(w http.ResponseWriter, r *http.Request)
@@ -550,6 +620,32 @@ func (siw *ServerInterfaceWrapper) GetApiAuthProviders(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetApiAuthProviders(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutApiDevicesInstallationId operation middleware
+func (siw *ServerInterfaceWrapper) PutApiDevicesInstallationId(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "installationId" -------------
+	var installationId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "installationId", r.PathValue("installationId"), &installationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "installationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutApiDevicesInstallationId(w, r, installationId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1039,6 +1135,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/logout", wrapper.GetApiAuthLogout)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/me", wrapper.GetApiAuthMe)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/providers", wrapper.GetApiAuthProviders)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/devices/{installationId}", wrapper.PutApiDevicesInstallationId)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/tasks", wrapper.GetApiTasks)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/tasks", wrapper.PostApiTasks)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/tasks/drafts", wrapper.PostApiTasksDrafts)

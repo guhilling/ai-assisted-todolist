@@ -177,6 +177,43 @@ components:
           examples:
           - https://example.com/avatar.jpg
           maxLength: 2048
+    DeviceRegistration:
+      type: object
+      description: The phone an app runs on, as it registers itself for push notifications
+        (#277).
+      additionalProperties: false
+      required:
+      - platform
+      - token
+      - language
+      properties:
+        platform:
+          type: string
+          description: 'Which push service reaches the device: Apple''s (APNs) for
+            `IOS`, Firebase Cloud Messaging for `ANDROID`.'
+          examples:
+          - IOS
+          enum:
+          - IOS
+          - ANDROID
+        token:
+          type: string
+          description: 'The device''s push token: the APNs device token in hex, or
+            the FCM registration token, of one character at least. A new one replaces
+            the one registered before.'
+          examples:
+          - 9f2c4a7e1b3d5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8
+          pattern: ^[A-Za-z0-9:_-]+$
+          maxLength: 4096
+        language:
+          type: string
+          description: 'The language the device''s push notifications are written
+            in: the app''s own.'
+          examples:
+          - de
+          enum:
+          - de
+          - en
     DraftResponse:
       type: object
       required:
@@ -515,6 +552,8 @@ tags:
   description: The browser side of sign-in, sign-out, and the current session.
 - name: Deployment
   description: What a deployment runs, for the tooling that deploys it.
+- name: Devices
+  description: The phones a signed-in app receives push notifications on.
 - name: Tasks
   description: Everything a signed-in user can do to their own tasks.
 paths:
@@ -708,6 +747,51 @@ paths:
                       issuer: https://accounts.google.com
               schema:
                 $ref: '#/components/schemas/AuthProvidersResponse'
+  /api/devices/{installationId}:
+    put:
+      summary: Register the app's device
+      description: 'Registers the phone the app runs on for push notifications (#277),
+        or updates its push token or language: one installation of the app, named
+        by the id it generated once and keeps. The device belongs to the app session
+        sent as `Authorization: Bearer` and lasts as long as that session: signing
+        out, the session''s end after its 30 days and deleting the account each remove
+        it. A session has one device, so registering another installation id with
+        it removes the one before; registering the same installation id from a new
+        session, after signing in again on the same phone, moves the device to that
+        session.'
+      tags:
+      - Devices
+      parameters:
+      - name: installationId
+        in: path
+        required: true
+        description: 'The installation''s id: a UUID the app generated once, in lower
+          case with its hyphens.'
+        schema:
+          type: string
+          examples:
+          - 3f2b8c1e-9a4d-4e7f-8b6a-2c5d1e0f9a7b
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+          maxLength: 36
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceRegistration'
+        required: true
+      responses:
+        '204':
+          description: The device is registered.
+        '400':
+          description: The installation id is no UUID in lower case, or a field failed
+            validation.
+        '401':
+          description: 'No app session token was sent, or its session has ended: a
+            provider''s ID token or the website''s session cookie registers no device.'
+        '403':
+          description: Not Allowed
+      security:
+      - appSession: []
   /api/tasks:
     get:
       summary: List the caller's tasks

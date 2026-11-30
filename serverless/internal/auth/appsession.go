@@ -110,6 +110,22 @@ func (s *Service) EndAppSession(r *http.Request) error {
 	return s.store.DeleteSession(r.Context(), hash(raw))
 }
 
+// AppSessionKey is the key the store keeps the request's app session under, for what is tied to
+// that session rather than to its person: the device its app registers (#277). It is the hash of
+// the bearer token, as for every session, so the token itself is never handed on. Only a live app
+// session has one; a request without, a provider's ID token, a website session or an ended app
+// session is refused (ErrRefused).
+func (s *Service) AppSessionKey(r *http.Request) (string, error) {
+	raw := bearerToken(r)
+	if !IsAppSessionToken(raw) {
+		return "", refused("no app session token")
+	}
+	if _, err := s.appSession(r.Context(), raw); err != nil {
+		return "", err
+	}
+	return hash(raw), nil
+}
+
 // appSession is the person an app session token signs in, while it lasts. It is only ever read:
 // with no idle limit, there is nothing to record.
 func (s *Service) appSession(ctx context.Context, token string) (identity.Identity, error) {

@@ -53,11 +53,13 @@ Nothing to take down, and `prod` can simply stay up.
 - **DynamoDB, one table.** The partition key is the user, `USER#<sha256 of the email>`; the sort
   key says what the item is: `META` for the user, `TASK#<id>`, `DRAFT#<id>`, `ATT#<id>`, and
   `SESSION#<key>` for each of the website's and the apps' sessions, so that deleting the account
-  ends them. A
+  ends them, and `DEVICE#<installation id>` for each phone an app registered for push
+  notifications ([Devices](#devices)). A
   board is one `Query` on `TASK#`, and a draft, which is no task yet, never matches it. Task
   stays the aggregate the [domain model](../domain-model.md) says it is. The sessions and the
   website's sign-ins under way have partitions of their own, `SESSION#<key>` and `SIGNIN#<key>`
-  ([Sign-in](#sign-in)).
+  ([Sign-in](#sign-in)), and so does the index of each installation of the app,
+  `INSTALLATION#<installation id>` ([Devices](#devices)).
 - **The per-user limits** (five drafts, five attachments, two per task) are kept on the user's
   `META` item, changed in the same conditional transaction as the item they count. That replaces
   the row lock (`User.lockRow`). For drafts it is the open ones with their expiry, so that one
@@ -272,6 +274,47 @@ alike. A sign-in that fails at the callback (a second tab's, a callback used twi
 cancelled at the provider) goes back to the app, signed out, rather than to Quarkus's blank 401.
 Signing in or out also expires any `q_session` and `q_auth` cookie left from the Quarkus
 backend.
+
+## Devices
+
+A device (#277) is a phone an app registered for push notifications with
+`PUT /api/devices/{installationId}`, by the installation id the app generated once. Gunnar's
+decision: a device lasts as long as the app session that registered it.
+
+- **The item** is `DEVICE#<installation id>` in the user's partition, with `platform`, `token`,
+  `language`, `session`, the key of its app session, `created`, when that session began, and
+  `expiresAt`, the session's end, so TTL takes the two together.
+- **An installation is one device, of one account at a time.** Its index,
+  `INSTALLATION#<installation id>` with the sort key `INSTALLATION`, a partition of its own, names
+  the user's partition and the session that have it, and expires with that session. Without it,
+  a phone that signed out of one account without reaching the backend, as the app does offline,
+  and then into another would be the device of both for up to 30 days, and get the first
+  account's pushes.
+- **The session names its one device**, as `device` on the session item. Registering is one
+  transaction (`store.Devices.Register`): the device is written; the session is set to name it,
+  on the condition that it lasts and still names the device it was read with; the index is set to
+  name the two, on the condition that it is as read, and the device it named in another account
+  is deleted; and the session's earlier device is deleted with its index, if both are still the
+  session's. A lost race is read and tried again.
+- **Signing out deletes the device** and its index with the session (`Sessions.DeleteSession`),
+  each on the condition that it still names that session: registering the same installation id
+  from a new session, after signing in again on the same phone, moves the device to it, and the
+  old session's end must not take it along. The session item goes first, since deleting it is what
+  signs out (Gunnar's decision on #695); should the device's delete fail after it, what is left
+  gets no push (below) and expires by TTL with the session's end.
+- **Deleting the account deletes its devices** with everything else in the partition, but a
+  device follows its session: one of a session signed in after the deletion stays, as the
+  session does, and the replay does not count it as left over (`followsSessionSince`). An
+  installation's index is not in the partition and is left to its TTL; a later registration of
+  the installation elsewhere finds the device it names gone and takes it over all the same.
+- **Only an app session registers one**, found by its bearer token (`auth.Service.AppSessionKey`);
+  a provider's ID token or the website's cookie is a 401, as for signing the app out. The body is
+  read strictly: a key the contract does not name, or anything after the object, is a 400.
+- **A device is pushed to only while its session item exists.** Reading them for a push is
+  `Devices.Registered`: one strongly consistent `Query` on `DEVICE#`, leaving out those past
+  their `expiresAt`, since TTL deletes late, then one strongly consistent `BatchGetItem` of their
+  sessions, leaving out those whose session item is gone or has ended. A sign-out that failed
+  after deleting the session can so leave a device behind, but never one that gets a push.
 
 ## Deleting an account
 
@@ -539,10 +582,11 @@ both environments alike. The functions, the API and the table bill per request; 
 [cost.md](cost.md#now), the alarms most of it.
 
 - **The table**, `<project>-<env>-data`, on demand. TTL on `expiresAt` deletes ended sessions,
-  sign-ins under way and session links; the stream carries what a deleted item held, for the
-  `streams` function; point-in-time recovery is on in prod, for [restoring](#restoring-the-table),
-  at fractions of a cent a GB-month, and off in qa (`table_point_in_time_recovery`, #553); and
-  deletion protection keeps a destroy from taking people's data with it.
+  sign-ins under way, session links and devices; the stream carries what a deleted item held,
+  for the `streams` function; point-in-time recovery is on in prod, for
+  [restoring](#restoring-the-table), at fractions of a cent a GB-month, and off in qa
+  (`table_point_in_time_recovery`, #553); and deletion protection keeps a destroy from taking
+  people's data with it.
 - **The `api` function**, arm64, 512 MB ([measured](#what-the-spike-measured)), with a timeout
   of 28 seconds, under the HTTP API's own 30. Its role reaches its own table, its part of the
   attachment bucket, the Google client secret and its log group, nothing else.

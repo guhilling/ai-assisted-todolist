@@ -125,7 +125,8 @@ func (a *Accounts) Settle(ctx context.Context, email string) (bool, error) {
 // An account begun in the second of its deletion counts as before it: the deletion the user asked
 // for wins (CodeRabbit on #573, Gunnar's decision). Without META, what is left of a deletion that
 // stopped after META went is deleted, under a META written marked for it: no task, draft or
-// attachment is ever written without META. A session signed in since the deletion stays.
+// attachment is ever written without META. A session signed in since the deletion stays, and so
+// does its device.
 func (a *Accounts) Reapply(ctx context.Context, hash string, at time.Time) (bool, error) {
 	owner := ownerOf(hash)
 	_, err := a.client.UpdateItem(ctx, &dynamodb.UpdateItemInput{
@@ -175,8 +176,9 @@ func (a *Accounts) markLeftovers(ctx context.Context, owner string, at int64) (b
 	return true, nil
 }
 
-// leftovers says whether the partition owner holds anything but META and sessions signed in
-// after at: what a deletion that stopped after META went left behind, when there is no META.
+// leftovers says whether the partition owner holds anything but META and the sessions signed in
+// after at, with their devices: what a deletion that stopped after META went left behind, when
+// there is no META.
 func (a *Accounts) leftovers(ctx context.Context, owner string, at int64) (bool, error) {
 	m, err := a.meta(ctx, owner)
 	if err != nil || m.exists {
@@ -199,7 +201,7 @@ func (a *Accounts) leftovers(ctx context.Context, owner string, at int64) (bool,
 			if sk == nil || sk.Value == "META" {
 				continue
 			}
-			if !strings.HasPrefix(sk.Value, sessionLinkPrefix) || !signedInAfter(item, at) {
+			if !followsSessionSince(sk.Value, item, at) {
 				return true, nil
 			}
 		}
@@ -295,8 +297,8 @@ func (a *Accounts) finish(ctx context.Context, owner string, at int64) error {
 }
 
 // sweep deletes everything the account under owner holds but META, and the sessions it links
-// to but those signed in after at, a page of the partition at a time, and returns how many
-// items of the partition it deleted.
+// to, but those signed in after at and their devices, a page of the partition at a time, and
+// returns how many items of the partition it deleted.
 func (a *Accounts) sweep(ctx context.Context, owner string, at int64, took *tally) (int, error) {
 	in := &dynamodb.QueryInput{
 		TableName: aws.String(a.table), ConsistentRead: aws.Bool(true),
@@ -318,10 +320,10 @@ func (a *Accounts) sweep(ctx context.Context, owner string, at int64, took *tall
 			if sk == nil || sk.Value == "META" {
 				continue
 			}
-			session, isLink := strings.CutPrefix(sk.Value, sessionLinkPrefix)
-			if isLink && signedInAfter(item, at) {
+			if followsSessionSince(sk.Value, item, at) {
 				continue
 			}
+			session, isLink := strings.CutPrefix(sk.Value, sessionLinkPrefix)
 			keys = append(keys, map[string]types.AttributeValue{"PK": item["PK"], "SK": sk})
 			deleted++
 			took.tasks += boolInt(strings.HasPrefix(sk.Value, "TASK#"))
@@ -358,6 +360,14 @@ func (a *Accounts) deleteFiles(ctx context.Context, objects []string) {
 			}
 		}
 	}
+}
+
+// followsSessionSince says whether the item with sort key sk belongs to a session signed in after
+// at, in Unix seconds, which a deletion keeps: the session's link, or its device (#277), which
+// carries when its session began as the link does. A device registers without META, so it is no
+// more a leftover of a deletion than its session is.
+func followsSessionSince(sk string, item map[string]types.AttributeValue, at int64) bool {
+	return (strings.HasPrefix(sk, sessionLinkPrefix) || strings.HasPrefix(sk, devicePrefix)) && signedInAfter(item, at)
 }
 
 // signedInAfter says whether a session link was written after at, in Unix seconds; one that
