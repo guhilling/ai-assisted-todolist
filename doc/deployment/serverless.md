@@ -339,12 +339,13 @@ the owner's devices but the one that made it (#277,
   offen, Gelöscht. A later push for the same task replaces one still showing: `apns-collapse-id`
   on an iPhone, `collapse_key` and the notification's `tag` on Android, each `task-<id>`. The
   task's id comes along as `taskId`, as text, for the app to open the board with.
-- **Which state a replace turned from** costs no read: `Writes.ReplaceFrom` is the same one
-  `UpdateItem` as `Replace`, returning the item as it was (`ALL_OLD`) rather than as written. A
-  delete is a transaction, which returns nothing, so `Writes.DeleteTask` reads the task first, one
-  strongly consistent `GetItem`, to name it: the push names the task as it was read just before
-  the delete, so a rename landing in between is not in it. Both are used only where a push is sent;
-  `api.ChangeWrites` is what they are to the API, and without them a replace or a delete pushes
+- **Which state a replace turned from** costs no read: every replace is `Writes.ReplaceFrom`, one
+  `UpdateItem` returning the item as it was (`ALL_OLD`), and `Replace` is it without the state, so
+  that path is the same with or without a push. A delete is a transaction, which returns nothing,
+  so `Writes.DeleteTask` reads the task first, one strongly consistent `GetItem`, to name it: the
+  push names the task as it was read just before the delete, so a rename landing in between is not
+  in it. That read is made only where a push is sent; elsewhere a delete is `Delete` alone.
+  `api.ChangeWrites` is what the two are to the API, and without them a replace or a delete pushes
   nothing rather than the wrong kind.
 - **The API invokes `push` asynchronously** (`internal/notify`), with Lambda's `Invoke` and
   `InvocationType` `Event`, in one attempt of at most a second, without the SDK's retries: Lambda
