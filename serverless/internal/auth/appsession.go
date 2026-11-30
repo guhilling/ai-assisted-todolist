@@ -103,11 +103,11 @@ func (s *Service) StartAppSession(r *http.Request) (AppSession, error) {
 // out. One that has ended already, or never was, is ended all the same; a request with no app
 // session token is refused (ErrRefused).
 func (s *Service) EndAppSession(r *http.Request) error {
-	raw := bearerToken(r)
-	if !IsAppSessionToken(raw) {
+	key := CallersAppSessionKey(r)
+	if key == "" {
 		return refused("no app session token")
 	}
-	return s.store.DeleteSession(r.Context(), hash(raw))
+	return s.store.DeleteSession(r.Context(), key)
 }
 
 // AppSessionKey is the key the store keeps the request's app session under, for what is tied to
@@ -116,19 +116,20 @@ func (s *Service) EndAppSession(r *http.Request) error {
 // session has one; a request without, a provider's ID token, a website session or an ended app
 // session is refused (ErrRefused).
 func (s *Service) AppSessionKey(r *http.Request) (string, error) {
-	raw := bearerToken(r)
-	if !IsAppSessionToken(raw) {
+	key := CallersAppSessionKey(r)
+	if key == "" {
 		return "", refused("no app session token")
 	}
-	if _, err := s.appSession(r.Context(), raw); err != nil {
+	if _, err := s.appSessionByKey(r.Context(), key); err != nil {
 		return "", err
 	}
-	return hash(raw), nil
+	return key, nil
 }
 
-// CallersAppSessionKey is the key of the app session a request is signed in with, as AppSessionKey
-// gives it, but without reading the session: for a request that Identify has let in already, which
-// read it then. It is what a push leaves out the device of (#277), so "" for a request signed in
+// CallersAppSessionKey is the key of the app session a request's bearer token names, without reading
+// the session: the one rule from a request to its app session's key, which AppSessionKey and
+// EndAppSession go by too. Read alone, for a request that Identify has let in already, which read
+// the session then, it is what a push leaves out the device of (#277): "" for a request signed in
 // any other way, and a key no session has leaves out nothing.
 func CallersAppSessionKey(r *http.Request) string {
 	raw := bearerToken(r)
@@ -141,7 +142,11 @@ func CallersAppSessionKey(r *http.Request) string {
 // appSession is the person an app session token signs in, while it lasts. It is only ever read:
 // with no idle limit, there is nothing to record.
 func (s *Service) appSession(ctx context.Context, token string) (identity.Identity, error) {
-	key := hash(token)
+	return s.appSessionByKey(ctx, hash(token))
+}
+
+// appSessionByKey is appSession by the key the session is stored under.
+func (s *Service) appSessionByKey(ctx context.Context, key string) (identity.Identity, error) {
 	stored, ok, err := s.store.GetSession(ctx, key)
 	if err != nil {
 		slog.ErrorContext(ctx, "reading an app session failed", "error", err)
