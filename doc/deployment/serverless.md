@@ -50,6 +50,8 @@ Nothing to take down, and `prod` can simply stay up.
   the table's stream and deletes the files of attachments that go; `orphans` and `replay` run on a
   schedule; `logship` sends the logs on to the monitoring server, where an environment names one
   ([observability.md](observability.md#the-monitoring-server)). [The infrastructure](#the-infrastructure) says what each is given.
+  A sixth, `push`, sends a change to a task to its owner's other devices ([Push](#push), #277); its
+  code is in, and it is built and deployed from #277's step 4 on, which creates it in AWS.
 - **DynamoDB, one table.** The partition key is the user, `USER#<sha256 of the email>`; the sort
   key says what the item is: `META` for the user, `TASK#<id>`, `DRAFT#<id>`, `ATT#<id>`, and
   `SESSION#<key>` for each of the website's and the apps' sessions, so that deleting the account
@@ -86,6 +88,9 @@ Nothing to take down, and `prod` can simply stay up.
 - **`internal/board`** is the domain, with no AWS package in it; **`internal/store`** is DynamoDB,
   and **`internal/files`** the attachment bucket in S3.
 - **`internal/auth`** is sign-in, below, and **`internal/gravatar`** the picture fallback.
+- **`cmd/push`** sends a change to a task to its owner's other devices; **`internal/push`** is what
+  it sends and to whom, with **`internal/push/apns`** and **`internal/push/fcm`** the two push
+  services, and **`internal/notify`** the API's side, which hands each change to it ([Push](#push)).
 
 Locally, against the end-to-end stack
 ([end-to-end-stack.md](../local-development/end-to-end-stack.md)), whose
@@ -311,10 +316,108 @@ decision: a device lasts as long as the app session that registered it.
   a provider's ID token or the website's cookie is a 401, as for signing the app out. The body is
   read strictly: a key the contract does not name, or anything after the object, is a 400.
 - **A device is pushed to only while its session item exists.** Reading them for a push is
-  `Devices.Registered`: one strongly consistent `Query` on `DEVICE#`, leaving out those past
+  `Devices.Registrations`: one strongly consistent `Query` on `DEVICE#`, leaving out those past
   their `expiresAt`, since TTL deletes late, then one strongly consistent `BatchGetItem` of their
   sessions, leaving out those whose session item is gone or has ended. A sign-out that failed
   after deleting the session can so leave a device behind, but never one that gets a push.
+
+## Push
+
+After a change to a task is written, the API hands it to the `push` function, which sends it to
+the owner's devices but the one that made it (#277,
+[the decision](../decisions/mobile-app.md#push-goes-straight-to-apns-and-fcm)).
+
+- **What pushes:** a task added, by a create, an undone deletion, which re-creates it, or a draft
+  added; a task replaced, as done when its state turns to `DONE`, reopened when it turns back, and
+  changed otherwise, even when nothing visible changed; a task deleted. Drafts, attachments and
+  deleting the account push nothing, and neither does adding a draft again, a retry whose answer
+  was lost (#427): `Writes.AddDraftOrRetry` says the draft had already become the task, which
+  only took the values (`api.DraftAdds`).
+- **What it says:** the title "TaskFest", and what happened before the description, in the
+  language the device registered with: "Added: Buy milk", "Erledigt: Buy milk". The words are
+  `internal/push`'s: Added, Changed, Done, Reopened, Deleted, and Neu, Geändert, Erledigt, Wieder
+  offen, Gelöscht. A later push for the same task replaces one still showing: `apns-collapse-id`
+  on an iPhone, `collapse_key` and the notification's `tag` on Android, each `task-<id>`. The
+  task's id comes along as `taskId`, as text, for the app to open the board with.
+- **Which state a replace turned from** costs no read: every replace is `Writes.ReplaceFrom`, one
+  `UpdateItem` returning the item as it was (`ALL_OLD`), and `Replace` is it without the state, so
+  that path is the same with or without a push. A delete is a transaction, which returns nothing,
+  so `Writes.DeleteTask` reads the task first, one strongly consistent `GetItem`, to name it: the
+  push names the task as it was read just before the delete, so a rename landing in between is not
+  in it. A task the read found none of, one that came about just after it, is deleted and answered
+  as ever, but pushes nothing, since nothing names it. That read is made only where a push is
+  sent; elsewhere a delete is `Delete` alone.
+  `api.ChangeWrites` is what the two are to the API, and without them a replace or a delete pushes
+  nothing rather than the wrong kind.
+- **The API invokes `push` asynchronously** (`internal/notify`), with Lambda's `Invoke` and
+  `InvocationType` `Event`, in one attempt of at most a second, without the SDK's retries: Lambda
+  answers 202 once the event is queued, and the request does not wait for Apple or Google, nor
+  for seconds of retries with their back-off, since a change not pushed is only a push the fewer. The function is named by the API's setting
+  `TASKFEST_PUSH_FUNCTION`; unset, as locally and in the tests, nothing is invoked. A failure to
+  invoke is logged and never fails the change, which is made, and which a retry would make twice.
+- **The event** is the owner's partition key, never the email, the task's id, the kind (`ADDED`,
+  `CHANGED`, `DONE`, `REOPENED`, `DELETED`), the description, and `exceptSession`, the key of the
+  app session that made the change: the hash of its bearer token, as the session is stored, taken
+  without reading the session again (`auth.CallersAppSessionKey`), and left out for the website
+  and an ID token. An event without an owner, a task or a known kind is logged and dropped.
+- **What is sent is what holds when it is sent.** Events are queued asynchronously, so two
+  changes a moment apart, done and then reopened, may arrive the other way round, and since a later
+  push for a task replaces the one showing, the stale one would stay. So `push` first reads the
+  task, a strongly consistent `GetItem` in the owner's partition (`store.Current`), and decides by
+  it (`push.AsItIs`): a task that is there is named by its description now; added, changed, done
+  or reopened of a task gone since is not sent, nor done of one open again, nor reopened of one
+  done again; deleted is sent, with the event's description, only while the task is gone, not
+  after an undo brought it back. What is not sent is logged with why.
+- **The devices** are `Devices.Registrations`: those whose session lasts
+  ([Devices](#devices)), each with its session's key, so that the one whose session is
+  `exceptSession` is left out. The rest are sent to in parallel, eight at a time. Just before
+  each send, the installation's index is read again, strongly consistent
+  (`Devices.StillRegistered`), and a device whose index no longer names the owner and the session
+  it was read with, signed out or signed in to another account meanwhile, is skipped and logged.
+  One `GetItem` per device; it narrows the window to the send itself, and cannot close it.
+- **iPhones through APNs**, its production host only, over HTTP/2: `POST /3/device/<token>`, an
+  alert with the default sound, `apns-push-type` `alert`, `apns-priority` 10 and `apns-topic` the
+  environment's bundle id. It is authorized by a provider token, a JWT signed ES256 with the
+  environment's `.p8` key, naming the key (`kid`) and the team (`iss`), signed again after 50
+  minutes, since Apple refuses one older than an hour and throttles one signed for every push,
+  and at once after a 403.
+- **Android through FCM's HTTP v1 API**, `POST /v1/projects/<project>/messages:send`, with a
+  Google access token that needs no key: Workload Identity Federation trades the function's own
+  AWS credentials, those of its role, for a token of the pool's provider that trusts it, and
+  that for one of the service account that may send, by impersonation (x/oauth2's
+  `externalaccount`). The token is kept for its hour.
+- **A token its service no longer knows forgets the device**: APNs' 410, or 400
+  `BadDeviceToken`; FCM's `UNREGISTERED`, or `INVALID_ARGUMENT` naming the message's token. An
+  `INVALID_ARGUMENT` that names no field, or another, stays an ordinary failure: it may be about
+  the backend's own message, and forgetting every device over a fault of ours would be worse
+  than a push that fails.
+  `Devices.Forget` deletes the device and its installation's index in one transaction, only while
+  the device still has that token and session, so one that registered a new token meanwhile
+  stays. The app registers its next token at its next start. A sandbox token, from a build run
+  from Xcode, is `BadDeviceToken` at the production host and so forgotten too: such builds get no
+  push, by the decision.
+- **Failures and Lambda's retries.** Lambda tries an asynchronous event that fails twice more. A
+  retry sends to every device again, and a device that had the push would show it again, so the
+  function fails only when a retry can send nothing twice: when the task or the devices could not
+  be read, or when sending failed for some devices and reached none. A failure where another
+  device got the push is logged and not tried again. A platform without its settings is skipped
+  and logged.
+- **What it logs:** per device, its installation id, platform and outcome (sent, gone, failed with
+  the service's status and reason), per change, the task's id, the kind and the counts, and a
+  change not sent, with why. Never the description, and never a push token: an APNs error drops
+  the URL, which holds the token.
+- **The function's settings:** `TABLE_NAME`; for APNs, all four or none,
+  `TASKFEST_APNS_KEY_SECRET_ARN`, the Secrets Manager secret with the `.p8` key, which
+  `internal/secrets` reads at a cold start, `TASKFEST_APNS_KEY_ID`, `TASKFEST_APNS_TEAM_ID` and
+  `TASKFEST_APNS_TOPIC`; for FCM, all three or none, `TASKFEST_FCM_PROJECT_ID`,
+  `TASKFEST_GOOGLE_WIF_AUDIENCE`, the pool's provider
+  (`//iam.googleapis.com/projects/<n>/locations/global/workloadIdentityPools/<pool>/providers/<p>`),
+  and `TASKFEST_GOOGLE_SERVICE_ACCOUNT`, the service account's email. A platform with only some
+  of its settings fails the start rather than being skipped without a word.
+- **Not built or deployed yet.** `build.sh`, the release and `deploy-serverless.py` know five
+  functions; `push` joins them with #277's step 4, which creates it, its role and its settings,
+  and lets the API's role invoke it. Until then `TASKFEST_PUSH_FUNCTION` is unset everywhere,
+  and the API invokes nothing.
 
 ## Deleting an account
 

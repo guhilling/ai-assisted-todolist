@@ -299,13 +299,28 @@ func forgetDevice(ctx context.Context, client ItemAPI, table, owner, installatio
 	return nil
 }
 
-// Registered is the devices in the partition owner whose session has not ended: what a push goes
-// to (#277). owner is a partition key, OwnerKey of the caller's email for a request, or the PK of
-// an item on the table's stream. Those past their expiresAt are left out, since TTL deletes late,
-// and so are those whose session item is gone: a device counts only while its session does, so
-// one that a sign-out failed to delete gets no push. Both reads are strongly consistent, so a
-// device registered or signed out a moment ago counts as it is.
+// Registered is Registrations without the sessions: the devices alone, which the store's tests of
+// registering and signing out look at.
 func (d *Devices) Registered(ctx context.Context, owner string) ([]device.Device, error) {
+	registrations, err := d.Registrations(ctx, owner)
+	if err != nil {
+		return nil, err
+	}
+	var devices []device.Device
+	for _, r := range registrations {
+		devices = append(devices, r.Device)
+	}
+	return devices, nil
+}
+
+// Registrations is the devices in the partition owner whose session has not ended, each with the
+// key of its session: what a push goes to (#277), which leaves out the device of the session that
+// made the change. owner is a partition key, OwnerKey of the caller's email for a request, or the
+// one a push event names. Those past their expiresAt are left out, since TTL deletes late, and so
+// are those whose session item is gone: a device counts only while its session does, so one that
+// a sign-out failed to delete gets no push. Both reads are strongly consistent, so a device
+// registered or signed out a moment ago counts as it is.
+func (d *Devices) Registrations(ctx context.Context, owner string) ([]device.Registration, error) {
 	now := d.now().Unix()
 	in := &dynamodb.QueryInput{
 		TableName:                aws.String(d.table),
@@ -343,17 +358,68 @@ func (d *Devices) Registered(ctx context.Context, owner string) ([]device.Device
 	if err != nil {
 		return nil, err
 	}
-	var devices []device.Device
+	var registrations []device.Registration
 	for _, it := range found {
 		if !live[it.Session] {
 			continue
 		}
-		devices = append(devices, device.Device{
+		registrations = append(registrations, device.Registration{Device: device.Device{
 			InstallationID: strings.TrimPrefix(it.SK, devicePrefix), Platform: device.Platform(it.Platform),
 			Token: it.Token, Language: device.Language(it.Language),
-		})
+		}, Session: it.Session})
 	}
-	return devices, nil
+	return registrations, nil
+}
+
+// StillRegistered says whether the installation of r still belongs to the partition owner and to
+// r's session: its index, read strongly consistent, names both. The push function asks it just
+// before each send (#277), so that a device signed out, or signed in to another account, since
+// Registrations read it gets nothing; that narrows the window to the send itself, and cannot
+// close it.
+func (d *Devices) StillRegistered(ctx context.Context, owner string, r device.Registration) (bool, error) {
+	index, ok, err := d.installation(ctx, r.InstallationID)
+	if err != nil {
+		return false, err
+	}
+	return ok && index.Owner == owner && index.Session == r.Session, nil
+}
+
+// Forget deletes the device r in the partition owner, with its installation's index, once its push
+// service has said that it no longer knows r's token (#277). Both go in one transaction, and only
+// as r was read: the device while it still has r's token and session, so one that registered a new
+// token meanwhile stays, and the index while it is gone already or still names the partition and
+// r's session. Anything else is kept without an error, as is a transaction lost to a write at the
+// same moment: the next push tries again. The session keeps naming the device, as after an
+// account's deletion; registering again from it writes over that.
+func (d *Devices) Forget(ctx context.Context, owner string, r device.Registration) error {
+	_, err := d.client.TransactWriteItems(ctx, &dynamodb.TransactWriteItemsInput{TransactItems: []types.TransactWriteItem{
+		{Delete: &types.Delete{
+			TableName: aws.String(d.table), Key: deviceKey(owner, r.InstallationID),
+			ConditionExpression:      aws.String("#token = :token AND #session = :session"),
+			ExpressionAttributeNames: map[string]string{"#token": "token", "#session": "session"},
+			ExpressionAttributeValues: map[string]types.AttributeValue{
+				":token":   &types.AttributeValueMemberS{Value: r.Token},
+				":session": &types.AttributeValueMemberS{Value: r.Session},
+			},
+		}},
+		{Delete: &types.Delete{
+			TableName: aws.String(d.table), Key: installationKey(r.InstallationID),
+			ConditionExpression:      aws.String("attribute_not_exists(PK) OR (#owner = :owner AND #session = :session)"),
+			ExpressionAttributeNames: map[string]string{"#owner": "owner", "#session": "session"},
+			ExpressionAttributeValues: map[string]types.AttributeValue{
+				":owner":   &types.AttributeValueMemberS{Value: owner},
+				":session": &types.AttributeValueMemberS{Value: r.Session},
+			},
+		}},
+	}})
+	var cancelled *types.TransactionCanceledException
+	if errors.As(err, &cancelled) && lostRace(cancelled) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("forget a device: %w", err)
+	}
+	return nil
 }
 
 // liveSessions says which of the sessions, by key, still have their session item and have not
