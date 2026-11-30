@@ -389,3 +389,91 @@ func TestAReplayKeepsTheDeviceOfASessionSignedInSinceTheDeletion(t *testing.T) {
 		t.Errorf("devices: %+v", got)
 	}
 }
+
+// changesIndexOnRead is a table on which, the first time a registration reads the index of
+// installationID, that index and its device are written over to name session, as a registration
+// racing it would: the read is out of date before the transaction is sent.
+type changesIndexOnRead struct {
+	*dynamodb.Client
+	t                                  *testing.T
+	table, installationID, owner, sess string
+	done                               bool
+}
+
+func (c *changesIndexOnRead) GetItem(ctx context.Context, in *dynamodb.GetItemInput, opts ...func(*dynamodb.Options)) (*dynamodb.GetItemOutput, error) {
+	out, err := c.Client.GetItem(ctx, in, opts...)
+	if pk, ok := in.Key["PK"].(*types.AttributeValueMemberS); ok && !c.done && pk.Value == "INSTALLATION#"+c.installationID {
+		c.done = true
+		expires := time.Now().Add(time.Hour).Unix()
+		put(c.t, c.Client, c.table, map[string]any{"PK": pk.Value, "SK": "INSTALLATION", "owner": c.owner,
+			"session": c.sess, "expiresAt": expires})
+		put(c.t, c.Client, c.table, map[string]any{"PK": c.owner, "SK": devicePrefix + c.installationID,
+			"platform": "IOS", "token": "a1", "language": "de", "session": c.sess, "expiresAt": expires})
+	}
+	return out, err
+}
+
+func TestASkippedEarlierDeviceIsCheckedToBeAsReadWhenTheRegistrationIsWritten(t *testing.T) {
+	client, table := localTable(t)
+	sessions := NewSessions(client, table)
+	me := "taskfest-test-one@example.com"
+	startApp(t, sessions, "phone", me, time.Now())
+	startApp(t, sessions, "other", me, time.Now())
+	register(t, NewDevices(client, table), "phone", phoneOf(firstPhone, "a1"))
+	// Another session takes the phone's first installation: "phone" no longer has it.
+	register(t, NewDevices(client, table), "other", phoneOf(firstPhone, "a2"))
+	// While "phone" registers its second, the first comes back to it, after it was read.
+	racing := &changesIndexOnRead{Client: client, t: t, table: table, installationID: firstPhone,
+		owner: OwnerKey(me), sess: "phone"}
+
+	register(t, NewDevices(racing, table), "phone", phoneOf(secondPhone, "b1"))
+
+	if index := installationIndex(t, client, table, firstPhone); index != nil {
+		t.Errorf("the first installation's index outlived its session's next device: %v", index)
+	}
+	if got := deviceItems(t, client, table, me); len(got) != 1 || got[secondPhone] == nil {
+		t.Errorf("devices: %v; want the second alone", got)
+	}
+}
+
+// recordsQueries is a table that remembers the queries sent to it and finds nothing.
+type recordsQueries struct {
+	DevicesAPI
+	queries []*dynamodb.QueryInput
+}
+
+func (r *recordsQueries) Query(_ context.Context, in *dynamodb.QueryInput, _ ...func(*dynamodb.Options)) (*dynamodb.QueryOutput, error) {
+	r.queries = append(r.queries, in)
+	return &dynamodb.QueryOutput{}, nil
+}
+
+func TestTheDevicesForAPushAreReadStronglyConsistent(t *testing.T) {
+	table := &recordsQueries{}
+
+	if _, err := NewDevices(table, "taskfest-test").Registered(context.Background(), OwnerKey(one)); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(table.queries) != 1 || !aws.ToBool(table.queries[0].ConsistentRead) {
+		t.Errorf("queries: %+v; want one, strongly consistent", table.queries)
+	}
+}
+
+func TestADeviceIsPushedToOnlyWhileItsSessionItemExists(t *testing.T) {
+	client, table := localTable(t)
+	sessions, devices := NewSessions(client, table), NewDevices(client, table)
+	me := "taskfest-test-one@example.com"
+	startApp(t, sessions, "gone", me, time.Now())
+	startApp(t, sessions, "lives", me, time.Now())
+	register(t, devices, "gone", phoneOf(firstPhone, "a1"))
+	register(t, devices, "lives", phoneOf(secondPhone, "b2"))
+	// The session item went, and nothing else did, as when a sign-out failed after it.
+	if _, err := client.DeleteItem(context.Background(), &dynamodb.DeleteItemInput{TableName: aws.String(table),
+		Key: sessionKey("gone")}); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := registered(t, devices, me); len(got) != 1 || got[0].InstallationID != secondPhone {
+		t.Errorf("registered: %+v; want the device of the session that lives alone", got)
+	}
+}

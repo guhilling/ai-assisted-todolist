@@ -37,13 +37,20 @@ const deviceAttempts = 8
 // them. Without the index, a phone that signed out of one account without reaching the backend
 // and then into another would be the device of both, and get the first account's pushes.
 type Devices struct {
-	client ItemAPI
+	client DevicesAPI
 	table  string
 	now    func() time.Time
 }
 
+// DevicesAPI is the DynamoDB calls devices need: the item calls, and the batch read that tells
+// which of their sessions still exist.
+type DevicesAPI interface {
+	ItemAPI
+	BatchGetItem(ctx context.Context, in *dynamodb.BatchGetItemInput, opts ...func(*dynamodb.Options)) (*dynamodb.BatchGetItemOutput, error)
+}
+
 // NewDevices returns the devices in the named table.
-func NewDevices(client ItemAPI, table string) *Devices {
+func NewDevices(client DevicesAPI, table string) *Devices {
 	return &Devices{client: client, table: table, now: time.Now}
 }
 
@@ -188,8 +195,10 @@ func (d *Devices) registration(ctx context.Context, session string, dev device.D
 		return nil, err
 	}
 	if !ok || earlier.Owner != owner || earlier.Session != session {
-		// Gone, or another session's since it signed in on that phone again: not this one's to delete.
-		return items, nil
+		// Gone, or another session's since it signed in on that phone again: not this one's to
+		// delete, as long as that still holds when the registration is written.
+		return append(items, types.TransactWriteItem{
+			ConditionCheck: installationAsRead(d.table, s.Device, earlier, ok)}), nil
 	}
 	return append(items,
 		types.TransactWriteItem{Delete: deleteIfSession(d.table, deviceKey(owner, s.Device), session)},
@@ -212,22 +221,32 @@ func (d *Devices) takeInstallation(ctx context.Context, owner, session string, e
 	if err != nil {
 		return nil, err
 	}
-	put := &types.Put{TableName: aws.String(d.table), Item: index,
-		ConditionExpression: aws.String("attribute_not_exists(PK)")}
-	if ok {
-		put.ConditionExpression = aws.String("#owner = :owner AND #session = :session")
-		put.ExpressionAttributeNames = map[string]string{"#owner": "owner", "#session": "session"}
-		put.ExpressionAttributeValues = map[string]types.AttributeValue{
-			":owner":   &types.AttributeValueMemberS{Value: had.Owner},
-			":session": &types.AttributeValueMemberS{Value: had.Session},
-		}
-	}
-	items := []types.TransactWriteItem{{Put: put}}
+	asRead := installationAsRead(d.table, installationID, had, ok)
+	items := []types.TransactWriteItem{{Put: &types.Put{TableName: aws.String(d.table), Item: index,
+		ConditionExpression: asRead.ConditionExpression, ExpressionAttributeNames: asRead.ExpressionAttributeNames,
+		ExpressionAttributeValues: asRead.ExpressionAttributeValues}}}
 	if ok && had.Owner != owner {
 		items = append(items, types.TransactWriteItem{
 			Delete: deleteIfSession(d.table, deviceKey(had.Owner, installationID), had.Session)})
 	}
 	return items, nil
+}
+
+// installationAsRead is the check that an installation's index is still as read: still naming
+// the partition and session it named, or still not there when it was not (ok false). A
+// registration that rests on it is cancelled when it changed, and reads again.
+func installationAsRead(table, installationID string, read installationItem, ok bool) *types.ConditionCheck {
+	check := &types.ConditionCheck{TableName: aws.String(table), Key: installationKey(installationID),
+		ConditionExpression: aws.String("attribute_not_exists(PK)")}
+	if ok {
+		check.ConditionExpression = aws.String("#owner = :owner AND #session = :session")
+		check.ExpressionAttributeNames = map[string]string{"#owner": "owner", "#session": "session"}
+		check.ExpressionAttributeValues = map[string]types.AttributeValue{
+			":owner":   &types.AttributeValueMemberS{Value: read.Owner},
+			":session": &types.AttributeValueMemberS{Value: read.Session},
+		}
+	}
+	return check
 }
 
 // installation reads an installation's index, strongly consistent, or ok false when there is none.
@@ -282,22 +301,25 @@ func forgetDevice(ctx context.Context, client ItemAPI, table, owner, installatio
 
 // Registered is the devices in the partition owner whose session has not ended: what a push goes
 // to (#277). owner is a partition key, OwnerKey of the caller's email for a request, or the PK of
-// an item on the table's stream. Those past their expiresAt are left out, since TTL deletes late.
-// An eventually consistent read: a device registered a moment ago may be missing, which costs one
-// push at most.
+// an item on the table's stream. Those past their expiresAt are left out, since TTL deletes late,
+// and so are those whose session item is gone: a device counts only while its session does, so
+// one that a sign-out failed to delete gets no push. Both reads are strongly consistent, so a
+// device registered or signed out a moment ago counts as it is.
 func (d *Devices) Registered(ctx context.Context, owner string) ([]device.Device, error) {
+	now := d.now().Unix()
 	in := &dynamodb.QueryInput{
 		TableName:                aws.String(d.table),
+		ConsistentRead:           aws.Bool(true),
 		KeyConditionExpression:   aws.String("PK = :pk AND begins_with(SK, :device)"),
 		FilterExpression:         aws.String("#expires > :now"),
 		ExpressionAttributeNames: map[string]string{"#expires": "expiresAt"},
 		ExpressionAttributeValues: map[string]types.AttributeValue{
 			":pk":     &types.AttributeValueMemberS{Value: owner},
 			":device": &types.AttributeValueMemberS{Value: devicePrefix},
-			":now":    number(d.now().Unix()),
+			":now":    number(now),
 		},
 	}
-	var devices []device.Device
+	var found []deviceItem
 	for {
 		out, err := d.client.Query(ctx, in)
 		if err != nil {
@@ -307,17 +329,79 @@ func (d *Devices) Registered(ctx context.Context, owner string) ([]device.Device
 		if err := attributevalue.UnmarshalListOfMaps(out.Items, &items); err != nil {
 			return nil, fmt.Errorf("read devices: %w", err)
 		}
-		for _, it := range items {
-			devices = append(devices, device.Device{
-				InstallationID: strings.TrimPrefix(it.SK, devicePrefix), Platform: device.Platform(it.Platform),
-				Token: it.Token, Language: device.Language(it.Language),
-			})
-		}
+		found = append(found, items...)
 		if len(out.LastEvaluatedKey) == 0 {
-			return devices, nil
+			break
 		}
 		in.ExclusiveStartKey = out.LastEvaluatedKey
 	}
+	sessions := make([]string, 0, len(found))
+	for _, it := range found {
+		sessions = append(sessions, it.Session)
+	}
+	live, err := d.liveSessions(ctx, sessions, now)
+	if err != nil {
+		return nil, err
+	}
+	var devices []device.Device
+	for _, it := range found {
+		if !live[it.Session] {
+			continue
+		}
+		devices = append(devices, device.Device{
+			InstallationID: strings.TrimPrefix(it.SK, devicePrefix), Platform: device.Platform(it.Platform),
+			Token: it.Token, Language: device.Language(it.Language),
+		})
+	}
+	return devices, nil
+}
+
+// liveSessions says which of the sessions, by key, still have their session item and have not
+// ended by now, in Unix seconds: strongly consistent BatchGetItems of up to batchSize keys, what
+// DynamoDB leaves unprocessed read again with a growing pause.
+func (d *Devices) liveSessions(ctx context.Context, sessions []string, now int64) (map[string]bool, error) {
+	live := map[string]bool{}
+	var keys []map[string]types.AttributeValue
+	seen := map[string]bool{}
+	for _, session := range sessions {
+		if !seen[session] {
+			seen[session] = true
+			keys = append(keys, sessionKey(session))
+		}
+	}
+	for start := 0; start < len(keys); start += batchSize {
+		pending := map[string]types.KeysAndAttributes{d.table: {
+			Keys: keys[start:min(start+batchSize, len(keys))], ConsistentRead: aws.Bool(true),
+			ProjectionExpression:     aws.String("PK, #expires"),
+			ExpressionAttributeNames: map[string]string{"#expires": "expiresAt"},
+		}}
+		for attempt := 0; len(pending[d.table].Keys) > 0; attempt++ {
+			if attempt == batchAttempts {
+				return nil, errors.New("read the devices' sessions: DynamoDB kept keys unprocessed")
+			}
+			if err := backOff(ctx, attempt); err != nil {
+				return nil, err
+			}
+			out, err := d.client.BatchGetItem(ctx, &dynamodb.BatchGetItemInput{RequestItems: pending})
+			if err != nil {
+				return nil, fmt.Errorf("read the devices' sessions: %w", err)
+			}
+			for _, item := range out.Responses[d.table] {
+				var s struct {
+					PK        string `dynamodbav:"PK"`
+					ExpiresAt int64  `dynamodbav:"expiresAt"`
+				}
+				if err := attributevalue.UnmarshalMap(item, &s); err != nil {
+					return nil, fmt.Errorf("read the devices' sessions: %w", err)
+				}
+				if s.ExpiresAt > now {
+					live[strings.TrimPrefix(s.PK, "SESSION#")] = true
+				}
+			}
+			pending = out.UnprocessedKeys
+		}
+	}
+	return live, nil
 }
 
 // installationKey is the key of an installation's index.
