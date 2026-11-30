@@ -240,7 +240,9 @@ func (s *Server) DeleteApiTasksId(w http.ResponseWriter, r *http.Request, id int
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
-	if pushing {
+	if pushing && deleted.ID != 0 {
+		// A task the read just before found none of is deleted all the same, but not pushed:
+		// nothing names it. Ids start at 1.
 		s.notify(r, email, push.Deleted, deleted)
 	}
 	w.WriteHeader(http.StatusNoContent)

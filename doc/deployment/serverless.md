@@ -344,7 +344,9 @@ the owner's devices but the one that made it (#277,
   that path is the same with or without a push. A delete is a transaction, which returns nothing,
   so `Writes.DeleteTask` reads the task first, one strongly consistent `GetItem`, to name it: the
   push names the task as it was read just before the delete, so a rename landing in between is not
-  in it. That read is made only where a push is sent; elsewhere a delete is `Delete` alone.
+  in it. A task the read found none of, one that came about just after it, is deleted and answered
+  as ever, but pushes nothing, since nothing names it. That read is made only where a push is
+  sent; elsewhere a delete is `Delete` alone.
   `api.ChangeWrites` is what the two are to the API, and without them a replace or a delete pushes
   nothing rather than the wrong kind.
 - **The API invokes `push` asynchronously** (`internal/notify`), with Lambda's `Invoke` and

@@ -257,7 +257,8 @@ func (w *Writes) Delete(ctx context.Context, email string, id int64) (bool, erro
 
 // DeleteTask is Delete, which also says the task it deleted, so that a push names it (#277). A
 // transaction returns nothing of what it deletes, so the task is read first, strongly consistent:
-// one read more than a delete, and only where pushes are sent.
+// one read more than a delete, and only where pushes are sent. A task the read found none of, one
+// that came about just after it, is deleted all the same and named as the zero Task.
 func (w *Writes) DeleteTask(ctx context.Context, email string, id int64) (board.Task, bool, error) {
 	out, err := w.client.GetItem(ctx, &dynamodb.GetItemInput{
 		TableName: aws.String(w.table), Key: taskKey(email, id), ConsistentRead: aws.Bool(true),

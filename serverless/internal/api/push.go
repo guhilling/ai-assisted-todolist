@@ -25,7 +25,8 @@ type Notifier interface {
 type ChangeWrites interface {
 	// ReplaceFrom is Replace, which also says the state the task was in before.
 	ReplaceFrom(ctx context.Context, email string, t board.Task, keepTime bool) (board.Task, board.State, bool, error)
-	// DeleteTask is Delete, which also says the task it deleted.
+	// DeleteTask is Delete, which also says the task it deleted, as read just before: the zero
+	// Task when the read found none, which pushes nothing.
 	DeleteTask(ctx context.Context, email string, id int64) (board.Task, bool, error)
 }
 
