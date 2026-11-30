@@ -368,7 +368,11 @@ the owner's devices but the one that made it (#277,
   after an undo brought it back. What is not sent is logged with why.
 - **The devices** are `Devices.Registrations`: those whose session lasts
   ([Devices](#devices)), each with its session's key, so that the one whose session is
-  `exceptSession` is left out. The rest are sent to in parallel, eight at a time.
+  `exceptSession` is left out. The rest are sent to in parallel, eight at a time. Just before
+  each send, the installation's index is read again, strongly consistent
+  (`Devices.StillRegistered`), and a device whose index no longer names the owner and the session
+  it was read with, signed out or signed in to another account meanwhile, is skipped and logged.
+  One `GetItem` per device; it narrows the window to the send itself, and cannot close it.
 - **iPhones through APNs**, its production host only, over HTTP/2: `POST /3/device/<token>`, an
   alert with the default sound, `apns-push-type` `alert`, `apns-priority` 10 and `apns-topic` the
   environment's bundle id. It is authorized by a provider token, a JWT signed ES256 with the

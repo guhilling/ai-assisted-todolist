@@ -371,6 +371,19 @@ func (d *Devices) Registrations(ctx context.Context, owner string) ([]device.Reg
 	return registrations, nil
 }
 
+// StillRegistered says whether the installation of r still belongs to the partition owner and to
+// r's session: its index, read strongly consistent, names both. The push function asks it just
+// before each send (#277), so that a device signed out, or signed in to another account, since
+// Registrations read it gets nothing; that narrows the window to the send itself, and cannot
+// close it.
+func (d *Devices) StillRegistered(ctx context.Context, owner string, r device.Registration) (bool, error) {
+	index, ok, err := d.installation(ctx, r.InstallationID)
+	if err != nil {
+		return false, err
+	}
+	return ok && index.Owner == owner && index.Session == r.Session, nil
+}
+
 // Forget deletes the device r in the partition owner, with its installation's index, once its push
 // service has said that it no longer knows r's token (#277). Both go in one transaction, and only
 // as r was read: the device while it still has r's token and session, so one that registered a new

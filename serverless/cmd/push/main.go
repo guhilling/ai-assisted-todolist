@@ -67,7 +67,8 @@ func main() {
 		os.Exit(1)
 	}
 	table := os.Getenv("TABLE_NAME")
-	pusher := &push.Pusher{Devices: store.NewDevices(client, table), Tasks: store.NewCurrent(client, table),
+	devices := store.NewDevices(client, table)
+	pusher := &push.Pusher{Devices: devices, Installations: devices, Tasks: store.NewCurrent(client, table),
 		Senders: sendTo}
 	lambda.Start(func(ctx context.Context, e push.Event) error {
 		return handle(ctx, pusher, e)

@@ -21,6 +21,14 @@ type Devices interface {
 	Forget(ctx context.Context, owner string, r device.Registration) error
 }
 
+// Installations says, just before a push is sent to a device, whether it is still where it was
+// read: internal/store's Devices, or a test's.
+type Installations interface {
+	// StillRegistered says whether the installation of r still belongs to the partition owner
+	// and to r's session, read strongly consistent.
+	StillRegistered(ctx context.Context, owner string, r device.Registration) (bool, error)
+}
+
 // Tasks is where the push function reads a task as it is when the push is sent, by its owner's
 // partition key: internal/store's Current, or a test's.
 type Tasks interface {
@@ -49,6 +57,10 @@ type Pusher struct {
 	// Tasks is where the task is read before anything is sent, so that what is sent holds then
 	// (AsItIs); nil sends the event as it came.
 	Tasks Tasks
+	// Installations is asked just before each send whether the device is still where it was
+	// read, so that one signed out or signed in to another account meanwhile gets nothing. It
+	// narrows the window to the send itself and cannot close it. nil sends without asking.
+	Installations Installations
 	// Senders is the push service for each platform; a platform without one, in an environment
 	// without its key or Firebase project, is skipped, and that is logged.
 	Senders map[device.Platform]Sender
@@ -131,6 +143,17 @@ func (p *Pusher) send(ctx context.Context, e Event, r device.Registration) outco
 	if !ok {
 		log.WarnContext(ctx, "a device was skipped: its push service is not configured")
 		return skipped
+	}
+	if p.Installations != nil {
+		still, err := p.Installations.StillRegistered(ctx, e.Owner, r)
+		if err != nil {
+			log.WarnContext(ctx, "a device was not sent to: its installation could not be read", "error", err)
+			return failed
+		}
+		if !still {
+			log.InfoContext(ctx, "a device was skipped: it was signed out or taken over since it was read")
+			return skipped
+		}
 	}
 	err := sender.Send(ctx, r.Token, MessageFor(r.Language, e.Change))
 	switch {
