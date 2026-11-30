@@ -94,6 +94,17 @@ export type CurrentUserResponse = {
 };
 
 /**
+ * The `DeviceRegistration` the backend speaks.
+ *
+ * Generated from `doc/api/schema/DeviceRegistration.schema.json`. Do not edit.
+ */
+export type DeviceRegistration = {
+    platform: 'IOS' | 'ANDROID';
+    token: string;
+    language: 'de' | 'en';
+};
+
+/**
  * The `DraftResponse` the backend speaks.
  *
  * Generated from `doc/api/schema/DraftResponse.schema.json`. Do not edit.

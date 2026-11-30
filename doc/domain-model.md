@@ -22,6 +22,8 @@
 | **Thumbnail** | A small JPEG of an image attachment, made by the browser when the image is uploaded; what the board shows on the row. Part of its attachment, not a thing of its own. |
 | **Detached** | An attachment whose task was deleted, kept for the undo window in case the deletion is undone. |
 | **Account deletion** | A user deleting their own account: every task, every attachment and the user go at once, with no undo. |
+| **Device** | One installation of the TaskFest app on a phone, which gets its user's push notifications (#277): its platform (`IOS` or `ANDROID`), its push token at Apple's or Google's push service, and the language its notifications are written in (`de` or `en`). Registered by the app once signed in, and lasts as long as the app session that registered it: signing out, the session's end after 30 days, or deleting the account ends it. |
+| **Installation id** | The UUID an app generates once, when it is installed, and keeps: what names its device. Installed again, it is a new device. |
 | **Deletion record** | What an account deletion leaves behind: a hash of the email and the time, kept outside the table, in the attachment bucket, so a restored backup cannot bring the account back. |
 
 Note the deliberate absence of "todo" as a noun. The code says *task* throughout, and the
@@ -54,10 +56,18 @@ the task, names them in `attachmentIds` to attach them again. What stays detache
 and an upload never confirmed, is gone to every read at its `expiresAt`, deleted by DynamoDB's TTL,
 and its file by the table's stream ([serverless.md](deployment/serverless.md#attachments)).
 
+**Device is its own small aggregate** (#277), an item in the user's partition,
+`DEVICE#<installation id>`, that no task refers to. It belongs to the app session that registered
+it as much as to its user: the session names its one device, and the device its session, so the
+session's end is the device's. Registering the same installation id from a new session, after
+signing in again on the same phone, moves the device to it, beyond the reach of the old session's
+end ([serverless.md](deployment/serverless.md#devices)).
+
 ## Invariants, and where each is enforced
 
-Paths are under `serverless/internal/`: the domain's rules are in `board`, which holds no AWS
-package, the requests in `api`, and the items and their conditions in `store`.
+Paths are under `serverless/internal/`: the domain's rules are in `board`, and a device's in
+`device`, which hold no AWS package, the requests in `api`, and the items and their conditions in
+`store`.
 
 | Invariant | Enforced by |
 | --- | --- |
@@ -78,6 +88,9 @@ package, the requests in `api`, and the items and their conditions in `store`.
 | An attachment is at most 10 MB, at most 2 per task, at most 5 per user | `board.Admit` (`board/attachments.go`), counting pending, detached and drafts' ones too, from the items read strongly consistent under a version on `META`; the size and type are also signed into the upload link, so S3 refuses any other, and confirming checks the file that arrived |
 | A user can delete only their own account | `DELETE /api/account` (`api.DeleteApiAccount`) acts on the caller and takes no id |
 | A deleted account stays deleted after a restore | `replay` (`cmd/replay`), run daily and once against a restored table before the API is switched to it, deletes again any account a deletion record names that began before the deletion (`Accounts.Reapply`) |
+| A device belongs to a user and to one app session that lasts, and a session has one device at most (#277) | Only an app session registers one (`PUT /api/devices/{installationId}`, `auth.Service.AppSessionKey`), never an ID token or the website's session; `Devices.Register` writes it into the partition the session names, in one transaction conditional on the session lasting, which deletes the session's earlier device (`store/devices.go`) |
+| A device ends with its session | `Sessions.DeleteSession` deletes the session's device on signing out, unless a newer session has registered it since; its `expiresAt` is the session's, so TTL takes both, and `Devices.Registered` leaves out one past it before TTL does; deleting the account deletes it with the partition |
+| An installation id is a UUID in lower case, a platform `IOS` or `ANDROID`, a language `de` or `en`, and a push token 1 to 4096 letters, digits, `:`, `_` or `-` | `device.Check` (`device/device.go`), with the same patterns and enums as the published contract |
 | A user sees and opens only their own attachments | Every lookup reads the attachment in the caller's partition and checks it is on the task or draft named (`store/attachments.go`), and a download link is only signed for one found so |
 
 The due-date rule once read "a task's due date is today or later", and the Quarkus backend
@@ -110,7 +123,7 @@ that does not exist — both yield 404 — which leaks nothing about other users
 
 ## Persistence
 
-Tasks, drafts, attachments' records, each user's `META` item and the website's sessions are items
+Tasks, drafts, attachments' records, devices, each user's `META` item and the sessions are items
 in the Go backend's one DynamoDB table; the keys and access patterns are in
 [serverless.md](deployment/serverless.md#tasks), and an attachment's file is the S3 object its
 record names. Until #559 they were PostgreSQL tables, which the tag `pre-serverless` keeps.

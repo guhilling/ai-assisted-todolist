@@ -178,6 +178,7 @@ func (s *Sessions) TouchSession(ctx context.Context, key string, lastSeen, expir
 
 // DeleteSession ends a session, and deletes its link from the user's account: from the partition
 // the session names, or for one begun before #622, which names none, the partition of its email.
+// An app session's device goes with it, unless another session has registered it since (Devices).
 func (s *Sessions) DeleteSession(ctx context.Context, key string) error {
 	out, err := s.client.DeleteItem(ctx, &dynamodb.DeleteItemInput{
 		TableName: aws.String(s.table), Key: sessionKey(key), ReturnValues: types.ReturnValueAllOld,
@@ -200,6 +201,10 @@ func (s *Sessions) DeleteSession(ctx context.Context, key string) error {
 		}})
 	if err != nil {
 		return fmt.Errorf("unlink session: %w", err)
+	}
+	// An app session's device (#277) ends with it.
+	if device, ok := out.Attributes["device"].(*types.AttributeValueMemberS); ok && device.Value != "" {
+		return forgetDevice(ctx, s.client, s.table, owner, device.Value, key)
 	}
 	return nil
 }

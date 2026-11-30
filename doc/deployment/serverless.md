@@ -53,7 +53,8 @@ Nothing to take down, and `prod` can simply stay up.
 - **DynamoDB, one table.** The partition key is the user, `USER#<sha256 of the email>`; the sort
   key says what the item is: `META` for the user, `TASK#<id>`, `DRAFT#<id>`, `ATT#<id>`, and
   `SESSION#<key>` for each of the website's and the apps' sessions, so that deleting the account
-  ends them. A
+  ends them, and `DEVICE#<installation id>` for each phone an app registered for push
+  notifications ([Devices](#devices)). A
   board is one `Query` on `TASK#`, and a draft, which is no task yet, never matches it. Task
   stays the aggregate the [domain model](../domain-model.md) says it is. The sessions and the
   website's sign-ins under way have partitions of their own, `SESSION#<key>` and `SIGNIN#<key>`
@@ -272,6 +273,29 @@ alike. A sign-in that fails at the callback (a second tab's, a callback used twi
 cancelled at the provider) goes back to the app, signed out, rather than to Quarkus's blank 401.
 Signing in or out also expires any `q_session` and `q_auth` cookie left from the Quarkus
 backend.
+
+## Devices
+
+A device (#277) is a phone an app registered for push notifications with
+`PUT /api/devices/{installationId}`, by the installation id the app generated once. Gunnar's
+decision: a device lasts as long as the app session that registered it.
+
+- **The item** is `DEVICE#<installation id>` in the user's partition, with `platform`, `token`,
+  `language`, `session`, the key of its app session, and `expiresAt`, the session's end, so TTL
+  takes the two together. Deleting the account deletes it with everything else in the partition.
+- **The session names its one device**, as `device` on the session item. Registering is one
+  transaction (`store.Devices.Register`): the device is written, the session is set to name it on
+  the condition that it lasts and still names the device it was read with, and the one it named
+  before is deleted, if it still belongs to the session. A lost race is read and tried again.
+- **Signing out deletes the device** with the session (`Sessions.DeleteSession`), on the
+  condition that the device still names that session: registering the same installation id from
+  a new session, after signing in again on the same phone, moves the device to it, and the old
+  session's end must not take it along.
+- **Only an app session registers one**, found by its bearer token (`auth.Service.AppSessionKey`);
+  a provider's ID token or the website's cookie is a 401, as for signing the app out. The body is
+  read strictly: a key the contract does not name is a 400.
+- **Reading them** for a push is `Devices.Registered`, one `Query` on `DEVICE#`, leaving out those
+  past their `expiresAt`, since TTL deletes late.
 
 ## Deleting an account
 
@@ -539,10 +563,11 @@ both environments alike. The functions, the API and the table bill per request; 
 [cost.md](cost.md#now), the alarms most of it.
 
 - **The table**, `<project>-<env>-data`, on demand. TTL on `expiresAt` deletes ended sessions,
-  sign-ins under way and session links; the stream carries what a deleted item held, for the
-  `streams` function; point-in-time recovery is on in prod, for [restoring](#restoring-the-table),
-  at fractions of a cent a GB-month, and off in qa (`table_point_in_time_recovery`, #553); and
-  deletion protection keeps a destroy from taking people's data with it.
+  sign-ins under way, session links and devices; the stream carries what a deleted item held,
+  for the `streams` function; point-in-time recovery is on in prod, for
+  [restoring](#restoring-the-table), at fractions of a cent a GB-month, and off in qa
+  (`table_point_in_time_recovery`, #553); and deletion protection keeps a destroy from taking
+  people's data with it.
 - **The `api` function**, arm64, 512 MB ([measured](#what-the-spike-measured)), with a timeout
   of 28 seconds, under the HTTP API's own 30. Its role reaches its own table, its part of the
   attachment bucket, the Google client secret and its log group, nothing else.

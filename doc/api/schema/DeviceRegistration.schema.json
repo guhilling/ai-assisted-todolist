@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "DeviceRegistration.schema.json",
+  "type": "object",
+  "description": "The phone an app runs on, as it registers itself for push notifications (#277).",
+  "additionalProperties": false,
+  "required": [
+    "platform",
+    "token",
+    "language"
+  ],
+  "properties": {
+    "platform": {
+      "type": "string",
+      "description": "Which push service reaches the device: Apple's (APNs) for `IOS`, Firebase Cloud Messaging for `ANDROID`.",
+      "examples": [
+        "IOS"
+      ],
+      "enum": [
+        "IOS",
+        "ANDROID"
+      ]
+    },
+    "token": {
+      "type": "string",
+      "description": "The device's push token: the APNs device token in hex, or the FCM registration token, of one character at least. A new one replaces the one registered before.",
+      "examples": [
+        "9f2c4a7e1b3d5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8"
+      ],
+      "pattern": "^[A-Za-z0-9:_-]+$",
+      "maxLength": 4096
+    },
+    "language": {
+      "type": "string",
+      "description": "The language the device's push notifications are written in: the app's own.",
+      "examples": [
+        "de"
+      ],
+      "enum": [
+        "de",
+        "en"
+      ]
+    }
+  }
+}

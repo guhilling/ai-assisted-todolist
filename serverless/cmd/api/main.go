@@ -95,6 +95,8 @@ func main() {
 	accounts := store.NewAccounts(client, table)
 	server := &api.Server{Tasks: tasks, Writes: writes, Attachments: writes, Files: bucket, SignIn: signIn, Apps: signIn,
 		Accounts: accounts, Emails: accounts, Version: version, MinimumAppVersion: minimumApp,
+		// An app's device is registered with its app session (#277).
+		Devices: store.NewDevices(client, table), AppSessionKeys: signIn,
 		// The caller is the email their account is keyed by (#622), then settled under it.
 		Caller: api.Settled(api.Keyed(func(r *http.Request) (string, bool) {
 			id, ok := signIn.Identify(r)

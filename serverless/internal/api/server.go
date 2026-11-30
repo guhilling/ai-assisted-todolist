@@ -65,6 +65,10 @@ type Server struct {
 	SignIn SignIn
 	// Apps starts and ends the apps' sessions (#281); nil answers both routes 401.
 	Apps AppSessions
+	// Devices is where the apps' devices are registered (#277), each with the app session
+	// AppSessionKeys finds for the request; nil answers the route 401.
+	Devices        Devices
+	AppSessionKeys AppSessionKeys
 	// Now is the clock a new task's due date is judged by; time.Now when nil.
 	Now func() time.Time
 	// Version is the release this build was made as, MinimumAppVersion the oldest app it serves.
