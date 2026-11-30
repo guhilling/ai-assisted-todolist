@@ -151,25 +151,14 @@ func (w *Writes) next(ctx context.Context, email, last string) (int64, error) {
 // keepTime is set (#497): then the stored ones stay. found is false when the user has no such
 // task, and nothing is written.
 func (w *Writes) Replace(ctx context.Context, email string, t board.Task, keepTime bool) (board.Task, bool, error) {
-	in := w.replacement(email, t, keepTime)
-	in.ReturnValues = types.ReturnValueAllNew
-	out, err := w.client.UpdateItem(ctx, in)
-	if notThere(err) {
-		return board.Task{}, false, nil
-	}
-	if err != nil {
-		return board.Task{}, false, fmt.Errorf("replace the task: %w", err)
-	}
-	var stored taskItem
-	if err := attributevalue.UnmarshalMap(out.Attributes, &stored); err != nil {
-		return board.Task{}, false, fmt.Errorf("read the replaced task: %w", err)
-	}
-	return stored.task(), true, nil
+	written, _, found, err := w.ReplaceFrom(ctx, email, t, keepTime)
+	return written, found, err
 }
 
 // ReplaceFrom is Replace, which also says the state the task was in before, so that a push tells
-// done and reopened from any other change (#277). The same one write: it returns the task as it
-// was, and the task as written is t with the kept time and zone.
+// done and reopened from any other change (#277). One conditional UpdateItem, returning the task as
+// it was (ALL_OLD): the task as written is t with the kept time and zone, so Replace answers with
+// it too, and the API's answer is the same whether a push is sent or not.
 func (w *Writes) ReplaceFrom(ctx context.Context, email string, t board.Task, keepTime bool) (board.Task, board.State, bool, error) {
 	in := w.replacement(email, t, keepTime)
 	in.ReturnValues = types.ReturnValueAllOld
