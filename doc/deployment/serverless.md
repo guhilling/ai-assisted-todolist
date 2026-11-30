@@ -344,8 +344,9 @@ the owner's devices but the one that made it (#277,
   `api.ChangeWrites` is what they are to the API, and without them a replace or a delete pushes
   nothing rather than the wrong kind.
 - **The API invokes `push` asynchronously** (`internal/notify`), with Lambda's `Invoke` and
-  `InvocationType` `Event`, bounded at two seconds: Lambda answers 202 once the event is queued,
-  and the request does not wait for Apple or Google. The function is named by the API's setting
+  `InvocationType` `Event`, in one attempt of at most a second, without the SDK's retries: Lambda
+  answers 202 once the event is queued, and the request does not wait for Apple or Google, nor
+  for seconds of retries with their back-off, since a change not pushed is only a push the fewer. The function is named by the API's setting
   `TASKFEST_PUSH_FUNCTION`; unset, as locally and in the tests, nothing is invoked. A failure to
   invoke is logged and never fails the change, which is made, and which a retry would make twice.
 - **The event** is the owner's partition key, never the email, the task's id, the kind (`ADDED`,

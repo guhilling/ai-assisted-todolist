@@ -19,9 +19,10 @@ import (
 	"github.com/guhilling/ai-assisted-todolist/serverless/internal/store"
 )
 
-// timeout bounds one invocation, its retries included: the request waits for it, and queueing an
-// event takes Lambda milliseconds.
-const timeout = 2 * time.Second
+// timeout bounds the one attempt at an invocation: the written change's answer waits for it, and
+// queueing an event takes Lambda milliseconds. It is not tried again, by the SDK or anyone: a
+// change that is not pushed is a push the fewer, and its answer must not wait seconds for it.
+const timeout = time.Second
 
 // API is the one Lambda call this package makes.
 type API interface {
@@ -41,8 +42,8 @@ func New(client API, function string) *Notifier {
 }
 
 // Notify queues the push event for c, a change to a task of the account keyed by email, which the
-// event names by its partition key alone. Lambda answers 202 once the event is queued; anything
-// else is an error.
+// event names by its partition key alone, in one attempt of at most a second. Lambda answers 202
+// once the event is queued; anything else is an error.
 func (n *Notifier) Notify(ctx context.Context, email string, c push.Change) error {
 	payload, err := json.Marshal(push.Event{Owner: store.OwnerKey(email), Change: c})
 	if err != nil {
@@ -52,7 +53,7 @@ func (n *Notifier) Notify(ctx context.Context, email string, c push.Change) erro
 	defer cancel()
 	out, err := n.client.Invoke(ctx, &lambda.InvokeInput{
 		FunctionName: aws.String(n.function), InvocationType: types.InvocationTypeEvent, Payload: payload,
-	})
+	}, func(o *lambda.Options) { o.RetryMaxAttempts = 1 })
 	if err != nil {
 		return fmt.Errorf("invoke the push function: %w", err)
 	}
