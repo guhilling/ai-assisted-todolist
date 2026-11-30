@@ -123,9 +123,12 @@ func (c *Client) Send(ctx context.Context, token string, m push.Message) error {
 		resp.StatusCode == http.StatusBadRequest && answer.Reason == "BadDeviceToken":
 		return fmt.Errorf("APNs answered %d %s: %w", resp.StatusCode, answer.Reason, push.ErrGone)
 	case resp.StatusCode == http.StatusForbidden:
-		// ExpiredProviderToken or InvalidProviderToken: the next push signs a new one.
+		// ExpiredProviderToken or InvalidProviderToken: the next push signs a new one, unless one
+		// was signed since this push took the one refused.
 		c.mu.Lock()
-		c.token = ""
+		if c.token == auth {
+			c.token = ""
+		}
 		c.mu.Unlock()
 	}
 	return fmt.Errorf("APNs answered %d %s", resp.StatusCode, answer.Reason)
