@@ -317,30 +317,25 @@ func (f *failingDeletes) DeleteItem(ctx context.Context, in *dynamodb.DeleteItem
 	return f.ItemAPI.DeleteItem(ctx, in, opts...)
 }
 
-func TestASignOutThatFailedHalfWayIsFinishedByTryingAgain(t *testing.T) {
+func TestASignOutThatFailedHalfWayLeavesNothingThatIsPushedTo(t *testing.T) {
 	for _, prefix := range []string{"DEVICE#", "INSTALLATION", "SESSION#"} {
 		client, table := localTable(t)
 		ctx := context.Background()
 		me := "taskfest-test-one@example.com"
 		startApp(t, NewSessions(client, table), "phone", me, time.Now())
-		register(t, NewDevices(client, table), "phone", phoneOf(firstPhone, "a1"))
+		devices := NewDevices(client, table)
+		register(t, devices, "phone", phoneOf(firstPhone, "a1"))
 		sessions := NewSessions(&failingDeletes{ItemAPI: client, prefix: prefix}, table)
 
 		if err := sessions.DeleteSession(ctx, "phone"); err == nil {
-			t.Fatalf("%s: the failed delete went unreported", prefix)
-		}
-		if err := sessions.DeleteSession(ctx, "phone"); err != nil {
-			t.Fatalf("%s: trying again: %v", prefix, err)
+			t.Errorf("%s: the failed delete went unreported", prefix)
 		}
 
-		if left := partition(t, client, table, me); len(left) != 0 {
-			t.Errorf("%s: left in the account: %v", prefix, left)
-		}
-		if installationIndex(t, client, table, firstPhone) != nil {
-			t.Errorf("%s: the installation's index outlived the sign-out", prefix)
-		}
 		if _, ok, _ := sessions.GetSession(ctx, "phone"); ok {
 			t.Errorf("%s: the session outlived the sign-out", prefix)
+		}
+		if got := registered(t, devices, me); len(got) != 0 {
+			t.Errorf("%s: a push would still go to %+v", prefix, got)
 		}
 	}
 }

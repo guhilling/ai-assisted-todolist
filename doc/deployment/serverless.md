@@ -299,8 +299,9 @@ decision: a device lasts as long as the app session that registered it.
 - **Signing out deletes the device** and its index with the session (`Sessions.DeleteSession`),
   each on the condition that it still names that session: registering the same installation id
   from a new session, after signing in again on the same phone, moves the device to it, and the
-  old session's end must not take it along. The session item goes last, so a sign-out that failed
-  half-way still finds what is left on the next try, and every step is safe to repeat.
+  old session's end must not take it along. The session item goes first, since deleting it is what
+  signs out (Gunnar's decision on #695); should the device's delete fail after it, what is left
+  gets no push (below) and expires by TTL with the session's end.
 - **Deleting the account deletes its devices** with everything else in the partition, but a
   device follows its session: one of a session signed in after the deletion stays, as the
   session does, and the replay does not count it as left over (`followsSessionSince`). An
@@ -309,8 +310,11 @@ decision: a device lasts as long as the app session that registered it.
 - **Only an app session registers one**, found by its bearer token (`auth.Service.AppSessionKey`);
   a provider's ID token or the website's cookie is a 401, as for signing the app out. The body is
   read strictly: a key the contract does not name, or anything after the object, is a 400.
-- **Reading them** for a push is `Devices.Registered`, one `Query` on `DEVICE#`, leaving out those
-  past their `expiresAt`, since TTL deletes late.
+- **A device is pushed to only while its session item exists.** Reading them for a push is
+  `Devices.Registered`: one strongly consistent `Query` on `DEVICE#`, leaving out those past
+  their `expiresAt`, since TTL deletes late, then one strongly consistent `BatchGetItem` of their
+  sessions, leaving out those whose session item is gone or has ended. A sign-out that failed
+  after deleting the session can so leave a device behind, but never one that gets a push.
 
 ## Deleting an account
 
