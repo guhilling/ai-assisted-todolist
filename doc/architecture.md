@@ -20,7 +20,7 @@ The deployable components, the apps, and one external dependency:
 | Mobile apps | iOS and Android, one Expo (React Native, TypeScript) codebase; released to TestFlight and Play's internal testing, not deployed | `mobile/` |
 | Backend | Go on AWS Lambda behind API Gateway's HTTP API, also the OIDC client | `serverless/` |
 | Database | One DynamoDB table; DynamoDB Local in the tests and the end-to-end stack | — |
-| Identity provider | Google in production; a Keycloak container in development and tests | `keycloak/` |
+| Identity provider | Google, and Apple in prod; a Keycloak container in development and tests | `keycloak/` |
 | Object storage | S3 for task attachments, one bucket per environment, the Go backend's files under `serverless/`; LocalStack in the Go tests, through Testcontainers, and SeaweedFS in the end-to-end stack | — |
 
 ## How a request travels
