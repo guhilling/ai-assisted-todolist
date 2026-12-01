@@ -184,7 +184,9 @@ Google provider can only trust a role that exists:
    key in the secret would stop every start of the function, Android's pushes with it, which is
    why the key goes in first.
 5. **A redeploy of the release that runs** (`deploy-serverless.yml`), since only a deploy brings
-   new settings to the `live` aliases ([serverless.md](serverless.md#deploying-a-release)). The
+   new settings to the `live` aliases ([serverless.md](serverless.md#deploying-a-release)). It
+   must be a release with `push.zip`, the first after v1.8.4: the deploy leaves push alone for an
+   older one, so its settings would never reach push's `live` alias. The
    deploy checks the API alone, so a push function that cannot start shows only in its own log:
    change a task in the app on one phone, signed in on another, and look for the push, or for
    `the push settings are wrong` or `reading the secrets failed` in
@@ -193,12 +195,12 @@ Google provider can only trust a role that exists:
 **Switching off** is the same backwards, a platform at a time or both:
 
 1. `ios_offered = false`, `android_offered = false` or both, applied.
-2. A redeploy of the release that runs, as in step 5, which brings the settings without them to
-   the `live` aliases. Between the two, the version that serves still has the old settings while
-   the roles already lack the leave: with both platforms off, the API logs an `AccessDenied` for
-   each change it hands to push, which is harmless, since a push never fails a change; with
-   iPhones off, a cold start of push fails on the APNs key it may no longer read, Android's
-   pushes with it. So redeploy straight after the apply.
+2. A redeploy of the release that runs, as in step 5 and from a release with `push.zip` as there,
+   which brings the settings without them to the `live` aliases. Between the two, the version that
+   serves still has the old settings while the roles already lack the leave: with both platforms
+   off, the API logs an `AccessDenied` for each change it hands to push, which is harmless, since a
+   push never fails a change; with iPhones off, a cold start of push fails on the APNs key it may no
+   longer read, Android's pushes with it. So redeploy straight after the apply.
 
 **Never clear `apns_key_id` while a deployed version still names the secret**: it deletes the
 secret and the role's read of it, and every cold start of push fails until a deploy. Switch iPhones

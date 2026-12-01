@@ -100,20 +100,20 @@ up and reached. TaskFest sends it the Go backend's logs from the environments th
 `monitoring_endpoint` in `terraform.tfvars`: qa, and prod since #631.
 
 **How they get there** (`monitoring.tf`). A CloudWatch Logs subscription filter on each of the Go
-backend's log groups -- the other four functions' and the HTTP API's access log -- hands every batch of
-lines to the function `taskfest-<env>-logship`, which posts them to the server's VictoriaLogs
+backend's log groups -- the other five functions' and the HTTP API's access log -- hands every batch
+of lines to the function `taskfest-<env>-logship`, which posts them to the server's VictoriaLogs
 (`/insert/jsonline`) over HTTPS, with basic auth as the user `taskfest-<env>`. CloudWatch keeps
 every line as before, so nothing is lost when the server is away: Lambda retries a failed batch
 twice and then drops it. logship's own log is not sent.
 
 **What a line becomes** (`serverless/internal/logship`). Each carries `project` (`taskfest`), `env`
-and `source` -- `api`, `api-access`, `streams`, `orphans`, `replay` -- which are its stream. A JSON
-line keeps its fields, its `msg` becoming the message; the access log's path becomes a `route` with
-its ids as `{id}`, beside `method`, `status` and `latencyMs`; Lambda's `REPORT` line becomes
-`durationMs`, `billedDurationMs`, `maxMemoryUsedMB`, after a cold start `initDurationMs`, and for an
-invocation that did not end well its `invocationStatus`, such as `timeout`. The
-lines that only mark an invocation's start and end are left out. This is where the dashboards'
-latency and error figures come from: the Go backend has no metrics endpoint.
+and `source` -- `api`, `api-access`, `streams`, `orphans`, `replay`, `push` -- which are its stream.
+A JSON line keeps its fields, its `msg` becoming the message; the access log's path becomes a
+`route` with its ids as `{id}`, beside `method`, `status` and `latencyMs`; Lambda's `REPORT` line
+becomes `durationMs`, `billedDurationMs`, `maxMemoryUsedMB`, after a cold start `initDurationMs`,
+and for an invocation that did not end well its `invocationStatus`, such as `timeout`. The lines
+that only mark an invocation's start and end are left out. This is where the dashboards' latency and
+error figures come from: the Go backend has no metrics endpoint.
 
 **What leaves AWS:** the sign-in line's `user`, the OIDC subject, is personal data, which is why
 the privacy texts name Hetzner for the environments that send; the ids of the tasks and attachments
