@@ -77,6 +77,8 @@ const PLATFORMS: Record<string, DeviceRegistration['platform']> = { ios: 'IOS', 
  * @param send the registration's request (`registerDevice` in `api.ts`)
  * @param language the app's own, which the backend writes the pushes in
  * @param channelName the Android channel's name, in the app's language
+ * @param logToken whether to log the token once, as it is first known: a development build's
+ *   (`__DEV__`), for a tester to send a push to (doc/mobile/push.md); never a release build's
  */
 export function createPush(
   api: PushApi,
@@ -84,6 +86,7 @@ export function createPush(
   send: SendRegistration,
   language: Language,
   channelName: string,
+  logToken = false,
 ): Push {
   /** What was last registered, or is being: the session's token and the push token. */
   let registered: string | null = null
@@ -96,22 +99,30 @@ export function createPush(
 
   const keyOf = (caller: Caller, token: PushToken) => `${caller.token} ${String(token.data)}`
 
+  /** Takes a token as the one known, whoever handed it over, signed in or not. */
+  const know = (token: PushToken) => {
+    if (logToken && !latest) {
+      console.info('Push token (development build only):', token.data)
+    }
+    latest = token
+  }
+
   const tokenNow = async () => {
     if (!latest) {
       const answer = api.getDevicePushTokenAsync()
       asking = answer.catch(() => undefined)
       try {
-        latest = await answer
+        know(await answer)
       } finally {
         asking = null
       }
     }
-    return latest
+    return latest as PushToken
   }
 
   const registerNow = async (caller: Caller, handed?: PushToken) => {
     if (handed) {
-      latest = handed
+      know(handed)
       // Registered already: nothing to ask the platform.
       if (registered === keyOf(caller, handed)) {
         return
@@ -157,8 +168,11 @@ export function createPush(
     // Only a token that is new: the platform hands the one it was just asked for to the listener
     // too, on iOS and Android alike, and that one is being registered already.
     onTokenChange(listener) {
+      // Known at once, so a sign-in later in the run registers it, though none was signed in to
+      // register it now.
       const passOn = (token: PushToken) => {
         if (token.data !== latest?.data) {
+          know(token)
           listener(token)
         }
       }

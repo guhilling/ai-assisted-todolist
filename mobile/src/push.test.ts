@@ -349,3 +349,51 @@ describe('what registering asks of the platform (#277)', () => {
     expect(api.getDevicePushTokenAsync).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('the token, in a development build (#277)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('is logged once, as the platform first hands it over, for a tester to send a push to', async () => {
+    jest.spyOn(console, 'info').mockImplementation(() => undefined)
+    const { api } = platform()
+    const push = createPush(api, async () => INSTALLATION, jest.fn().mockResolvedValue(undefined), 'en', CHANNEL_NAME, true)
+
+    await push.register(caller)
+    await push.register({ ...caller, token: 'taskfest_app_ada_again' })
+
+    expect(console.info).toHaveBeenCalledTimes(1)
+    expect(console.info).toHaveBeenCalledWith('Push token (development build only):', 'a1b2c3')
+  })
+
+  it('is never logged otherwise', async () => {
+    jest.spyOn(console, 'info').mockImplementation(() => undefined)
+    const { api } = platform()
+    const { push } = pushWith(api)
+
+    await push.register(caller)
+
+    expect(console.info).not.toHaveBeenCalled()
+  })
+})
+
+describe('a token handed over while signed out (#277)', () => {
+  it('is the one sent once signed in again in the same run', async () => {
+    const { api, listeners } = platform()
+    const { push, send } = pushWith(api)
+    let signedIn = true
+    push.onTokenChange((token) => signedIn && void push.register(caller, token))
+
+    await push.register(caller)
+    signedIn = false
+    listeners.token.forEach((listener) => listener({ type: 'ios', data: 'rolled' }))
+    signedIn = true
+    await push.register({ ...caller, token: 'taskfest_app_ada_again' })
+
+    expect(send).toHaveBeenLastCalledWith({ ...caller, token: 'taskfest_app_ada_again' }, INSTALLATION, {
+      platform: 'IOS',
+      token: 'rolled',
+      language: 'en',
+    })
+    expect(api.getDevicePushTokenAsync).toHaveBeenCalledTimes(1)
+  })
+})

@@ -465,6 +465,8 @@ const dependencies: Dependencies = {
     (caller, installationId, registration) => registerDevice({ ...caller, appVersion }, installationId, registration),
     language,
     catalogues[language].reminders.changesChannel,
+    // The token in the log for a tester, in a development build only (doc/mobile/push.md).
+    __DEV__,
   ),
   fetchMinimumAppVersion: () => fetchMinimumAppVersion(variant.apiBaseUrl, appVersion),
   // Hermes keeps the zone it started in until told otherwise (#526).

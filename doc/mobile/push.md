@@ -101,14 +101,21 @@ file.
 A real push needs a qa or prod build on a phone signed in on two devices: a change on one shows on
 the other. Without the backend:
 
+- **The token**: a development build (`__DEV__`, as `npx expo run:ios` or `run:android` makes
+  one) logs its native push token once, as it first gets it -- once notifications are allowed and
+  it registers: `Push token (development build only): <token>`. It shows in the terminal Metro
+  runs in, and in the device's log: Xcode's console or Console.app for iOS, `adb logcat` for
+  Android. A release build never logs it (`logToken` in `mobile/src/push.ts`).
+
 - **iOS simulator**, with a qa build run locally (`APP_VARIANT=qa npx expo run:ios`): `xcrun simctl
   push booted de.hilling.taskfest.qa push.apns` delivers a file such as
   `{"aps": {"alert": {"title": "TaskFest QA", "body": "Added: Buy milk"}, "sound": "default"},
   "taskId": "7"}`. In the foreground the board reloads and nothing shows; in the background it
   shows, and a tap opens the board. The simulator's token, if it gets one, is no use to the
   backend.
-- **Android emulator**, with a Google Play image and the file in place: a test message from the
-  Firebase console to the token in the device log.
+- **Android emulator**, with a Google Play image, a qa build run locally (`APP_VARIANT=qa npx expo
+  run:android`) and `mobile/google-services.qa.json` in place: a test message from the Firebase
+  console's Messaging, sent to the token the build logged.
 
 ## Code and tests
 
