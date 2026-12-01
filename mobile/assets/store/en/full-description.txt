@@ -13,6 +13,7 @@ Attach
 Remember
 • A reminder around 08:00 on days tasks are due, and one at a task's own time
 • A reminder says how many tasks are due, never which, so your lock screen gives nothing away
+• A task changed on the website or on another of your devices arrives as a notification that names it; reminders still say only how many
 • Reminders are scheduled on your phone and sent by nobody
 
 Collect

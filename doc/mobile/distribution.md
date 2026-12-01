@@ -62,6 +62,8 @@ coarse; the `numbers` job, which runs before any job enters the environment, acc
 | `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | `app-stores` secret | its password |
 | `ANDROID_UPLOAD_KEY_ALIAS` | `app-stores` secret | `upload` |
 | `ANDROID_UPLOAD_KEY_PASSWORD` | `app-stores` secret | the key's password |
+| `TASKFEST_QA_GOOGLE_SERVICES_JSON` | `app-stores` secret | qa's Firebase `google-services.json`, whole ([push.md](push.md)) |
+| `TASKFEST_PROD_GOOGLE_SERVICES_JSON` | `app-stores` secret | prod's, likewise |
 | `GOOGLE_WORKLOAD_IDENTITY_PROVIDER` | repository variable | `projects/<number>/locations/global/workloadIdentityPools/github/providers/github` |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT` | repository variable | the service account's email |
 | `TASKFEST_QA_COGNITO_ISSUER` | repository variable | qa's tofu output `test_accounts_issuer` |
@@ -212,8 +214,9 @@ then:
   signed ad hoc first, the app and the share extension each with the entitlements the project
   generates for it, App Group included (#356), and the export's `.ipa` is checked for the App Group
   before anything is uploaded (`.github/scripts/sign-with-app-group.sh`,
-  `.github/scripts/check-share-extension.py`). `expo-notifications`' push entitlement is left out
-  on purpose: the App IDs have no push, and push (#277) adds it.
+  `.github/scripts/check-share-extension.py`). `expo-notifications`' push entitlement,
+  `aps-environment`, is signed in as `production` since the App IDs have push (#277,
+  [push.md](push.md#ios-the-entitlement)).
 - **Play's draft state**, above: whether the internal release went out or waits as a draft.
 
 **When Apple's agreement has changed**, every iOS upload fails at the export, first with

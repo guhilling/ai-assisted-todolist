@@ -82,19 +82,23 @@ to the foreground puts it right.
 ## Asking for permission
 
 Not at the start. The first time the board shows an open task due today or later, a note above it
-asks **"Get reminders for tasks that are due?"**, with **Turn on** and **Not now**. A line under it
-says what comes and what may happen next (#336, #478): *At 08:00 on days tasks are due, and at a
-task's time if it has one: how many tasks are due, not which. If your phone asks next, allow it.* Without it, the system's
-question after **Turn on** came out of nowhere, on Android at least. "If", because Android 12 and
-older never ask; and it does not name the app, since the phone's question names the installed
-variant (*TaskFest QA*).
+asks **"Get notified about due and changed tasks?"**, with **Turn on** and **Not now**. It is the
+offer of the pushes too (#277): iOS and Android have one notification permission per app, so one
+answer covers both ([push.md](push.md#one-offer-for-reminders-and-pushes)), and on the builds with
+push it comes though nothing is due. A line under it says what comes and what may happen next
+(#336, #478, #277): *At 08:00 on days tasks are due, and at a task's time if it has one: how many,
+not which. And when a task changes on another of your devices: which one. If your phone asks next,
+allow it.* Without it, the system's question after **Turn on** came out of nowhere, on Android at
+least. "If", because Android 12 and older never ask; and it does not name the app, since the
+phone's question names the installed variant (*TaskFest QA*).
 
 - **Turn on** brings up the system's own question where there is one — iOS, which asks only once,
   and Android 13 and later; allowed, the reminders are scheduled at once.
 - **Either answer is remembered on the phone**, and the note is not shown again: Not now, and Turn
   on whatever the system's question then got — Android would let the app ask a second time after
   a first refusal, and the app does not. Should the phone fail to keep the answer, the note comes
-  again at the next start; Turn on still brings up the system's question.
+  again at the next start; Turn on still brings up the system's question. A Not now from before
+  the offer covered the pushes is the one exception: that offer is made once more (#277).
 - Whether the app may still ask is read from expo-notifications' `canAskAgain`, not its `status`:
   on Android 13 and later notifications are off until allowed, so expo reports `denied` before
   anyone was asked.
@@ -102,8 +106,8 @@ variant (*TaskFest QA*).
   before. Turning them on later is the system settings' job.
 
 On Android the reminders have their own channel, **Due tasks**, so they can be switched off there
-without touching anything else, and the status bar shows the mark's single-colour form
-(`mobile/assets/notification-icon.png`).
+without touching anything else -- the pushes' is **Changed tasks** -- and the status bar shows the
+mark's single-colour form (`mobile/assets/notification-icon.png`).
 
 ### On time, on Android
 
