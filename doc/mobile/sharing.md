@@ -177,7 +177,9 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
   found no app there and handed Maestro the home screen's elements instead, logging *No foreground
   app found returning springboard app hierarchy*, so the Safari flow waited in vain for the toolbar
   on its screenshot (#699): four of five runs of #698 failed on the share flows, on a change that
-  did not touch the app. `driver-failed.sh` counts that as the driver's when a command failed at
-  most 10 s after the runner last said so, and the flow runs once more; a green run of `main` had
-  said so too, and got over it. Still tried by hand, on TestFlight: text shared on an iPhone, and a
+  did not touch the app. `driver-failed.sh` counts that as the driver's when the check for Safari's
+  toolbar, before anything is shared, failed at most 30 s after the runner last said so, and the
+  flow runs once more. A green run of `main` had said so too, and got over it; and an app that
+  crashed after a share leaves the home screen in front as well, so any other check still fails at
+  once. Still tried by hand, on TestFlight: text shared on an iPhone, and a
   share taken on to the board signed in.

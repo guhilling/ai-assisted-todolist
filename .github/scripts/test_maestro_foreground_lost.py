@@ -103,6 +103,31 @@ class ForegroundLostTest(unittest.TestCase):
         self.assertEqual(self.run_on(self.lost(**{
             RUNNER_LOG: None, "maestro.log": CHECK_FAILED + SPRINGBOARD})), 1)
 
+    def test_the_home_screen_when_the_app_did_not_come_up_is_the_flows(self):
+        # An app that crashed on its start after the share leaves the home screen in front, and the
+        # runner says so then too: run again, the crash would be hidden. Only the check for
+        # Safari's toolbar, before anything is shared, counts.
+        sign_in = CHECK_FAILED.replace('"(View Bookmarks.*|More|Page Menu)"',
+                                       '"Sign in with Keycloak"')
+        self.assertEqual(self.run_on(self.lost(**{"maestro.log": sign_in})), 1)
+
+    def test_an_earlier_failed_command_the_flow_got_over_is_not_the_toolbars(self):
+        optional = (
+            "01:31:50.900 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: "
+            "Tap on \"Open\" FAILED\n"
+        )
+        self.assertEqual(self.run_on(self.lost(**{"maestro.log": optional})), 1)
+
+    def test_the_home_screen_up_to_30_s_before_the_failed_check(self):
+        at = lambda time: SPRINGBOARD.replace("01:31:50.692927", time)
+        self.assertEqual(self.run_on(self.lost(**{RUNNER_LOG: at("01:31:24.579000")})), 0)
+        self.assertEqual(self.run_on(self.lost(**{RUNNER_LOG: at("01:31:22.579000")})), 1)
+
+    def test_the_home_screen_just_before_midnight(self):
+        before = SPRINGBOARD.replace("01:31:50.692927", "23:59:50.000000")
+        after = CHECK_FAILED.replace("01:31:53.579", "00:00:03.000")
+        self.assertEqual(self.run_on(self.lost(**{RUNNER_LOG: before, "maestro.log": after})), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

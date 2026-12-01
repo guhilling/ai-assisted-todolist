@@ -91,7 +91,7 @@ for flow in share-photo share-link; do
          ${runner_logs[@]+"${runner_logs[@]}"}; then
       break
     fi
-    echo "::warning title=Maestro's driver failed::$flow is run once more (#401)."
+    echo "::warning title=Maestro's driver failed::$flow is run once more (#401, #699)."
   done
   (( flow_status == 0 )) || status=1
   # How the simulator ended, and its log for the share: Photos or Safari, the share sheet, the
