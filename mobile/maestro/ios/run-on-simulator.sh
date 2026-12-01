@@ -58,8 +58,9 @@ simulator_log "$started" "$out/warm-up-simulator.log"
 status=0
 for flow in share-photo share-link; do
   started=$(date -u +%s)
-  # Run once more when Maestro's own driver failed rather than the flow (#401), or Photos stalled
-  # before TaskFest's extension started (#533); driver-failed.sh and share-stalled.sh say which.
+  # Run once more when Maestro's own driver failed rather than the flow (#401, #699), or Photos
+  # stalled before TaskFest's extension started (#533); driver-failed.sh and share-stalled.sh say
+  # which.
   # Each run keeps its own console output and debug output in the artifact.
   for run in 1 2; do
     # Each share finds the app closed, as after a restart: the extension has to open it. Photos and
@@ -90,7 +91,7 @@ for flow in share-photo share-link; do
          ${runner_logs[@]+"${runner_logs[@]}"}; then
       break
     fi
-    echo "::warning title=Maestro's driver failed::$flow is run once more (#401)."
+    echo "::warning title=Maestro's driver failed::$flow is run once more (#401, #699)."
   done
   (( flow_status == 0 )) || status=1
   # How the simulator ended, and its log for the share: Photos or Safari, the share sheet, the
