@@ -15,6 +15,7 @@ import googleSignInLight from '../../frontend/src/assets/google-sign-in-light.pn
 export type {
   AccountDeletionRequest,
   AttachmentResponse as Attachment,
+  DeviceRegistration,
   TaskCreateRequest as TaskInput,
   TaskImportance,
   TaskResponse as Task,

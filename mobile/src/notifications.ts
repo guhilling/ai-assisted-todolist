@@ -32,7 +32,8 @@ export type ReminderScheduler = {
   replace(reminders: Reminder[]): Promise<void>
   /**
    * Whether the app's offer to turn them on was answered -- "Not now", or "Turn on" and the
-   * platform's question -- after which it is not made again.
+   * platform's question -- after which it is not made again. Since it covers the pushes too (#277),
+   * a "Not now" to the reminders alone no longer counts: that offer is made once more.
    */
   answered(): Promise<boolean>
   /** "Not now". */
@@ -92,6 +93,16 @@ export function calendarOf(at: Date, wallClock: string | undefined): WallClock |
 const CHANNEL = 'reminders'
 
 /**
+ * What a "Not now" wrote while the offer was the reminders' alone. Since it covers the pushes too
+ * (#277), it offers something new, so whoever declined then is asked once more; a "Not now" now
+ * writes {@link DECLINED}, and is final again.
+ */
+const DECLINED_REMINDERS_ONLY = 'declined'
+
+/** What a "Not now" to the offer of reminders and pushes writes (#277). */
+const DECLINED = 'declined with push'
+
+/**
  * The reminders with expo-notifications: local notifications, scheduled for a moment -- 08:00 on
  * the day, as the phone's clock had it when scheduled -- and replaced whole each time, so one never
  * outlives the task it was for. Without permission nothing is scheduled, and the app works on
@@ -103,7 +114,7 @@ const CHANNEL = 'reminders'
  * `forget` is called: on Android, exact alarms allowed meanwhile apply only to reminders scheduled
  * after that (#665).
  *
- * @param answeredFlag a file whose existence records that the offer was answered
+ * @param answeredFlag a file recording that the offer was answered, and how
  * @param channelName the Android channel's name, in the user's language
  */
 export function createReminderScheduler(
@@ -166,11 +177,11 @@ export function createReminderScheduler(
     },
 
     async answered() {
-      return answeredFlag.exists
+      return answeredFlag.exists && (await answeredFlag.text()) !== DECLINED_REMINDERS_ONLY
     },
 
     async decline() {
-      await answeredFlag.write('declined')
+      await answeredFlag.write(DECLINED)
     },
 
     // After the replacement on its way, which would otherwise count its reminders as scheduled.
