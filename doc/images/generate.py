@@ -28,8 +28,13 @@ HERE = pathlib.Path(__file__).parent
 
 @dataclass(frozen=True)
 class Palette:
-    """One colour scheme. `accent` is reserved for the single claim each diagram makes; `aws` and
-    `external` mark, in the architecture, what runs as an AWS service and what is someone else's."""
+    """One colour scheme, every colour from the palette Gunnar's sites and apps share
+    (guhilling/conventions, `palette/README.md`; a new one only after asking him, #701). `accent`
+    is ours and the claim each diagram makes; `aws` and `external` mark what runs as an AWS
+    service and what is someone else's, or in the workflow what runs on AWS and the checks. Those
+    three are the colour of lines and words on the page; a box of one of them is filled with its
+    `_fill` and edged in its `_edge`, the same colour darker, with `on_fill` text, the same in both
+    schemes."""
 
     name: str
     bg: str
@@ -38,41 +43,45 @@ class Palette:
     text: str
     muted: str
     accent: str
-    accent_soft: str
     aws: str
-    aws_soft: str
     external: str
-    external_soft: str
+    # The boxes: light-blue and logo-blue, logo-dot and logo-dot-dark, logo-green and
+    # logo-green-dark, with near-black text.
+    accent_fill: str = "#a6d8f5"
+    accent_edge: str = "#0067a6"
+    aws_fill: str = "#f28b4b"
+    aws_edge: str = "#be510e"
+    external_fill: str = "#7eae2a"
+    external_edge: str = "#58791d"
+    on_fill: str = "#111111"
 
 
+# white, light-grey, mid-grey, near-black, grey; logo-blue, logo-dot, logo-green-dark (lines and
+# words on the page).
 LIGHT = Palette(
     name="light",
     bg="#ffffff",
-    surface="#f6f8fa",
-    border="#d5dbe1",
-    text="#1a1f24",
-    muted="#5b6672",
-    accent="#1a73e8",
-    accent_soft="#e8f0fe",
-    aws="#e8913a",
-    aws_soft="#fff1e3",
-    external="#34a853",
-    external_soft="#e6f4ea",
+    surface="#f2f2f2",
+    border="#a9a9a9",
+    text="#111111",
+    muted="#656565",
+    accent="#0067a6",
+    aws="#f28b4b",
+    external="#58791d",
 )
 
+# near-black, dark-grey, grey, light-grey, mid-grey; light-blue, logo-dot, logo-green (lines and
+# words on the page).
 DARK = Palette(
     name="dark",
-    bg="#14181c",
-    surface="#1e242a",
-    border="#39424b",
-    text="#e6eaee",
-    muted="#9aa5b1",
-    accent="#8ab4f8",
-    accent_soft="#1f2b3d",
-    aws="#f6ad55",
-    aws_soft="#3a2a17",
-    external="#81c995",
-    external_soft="#1c3326",
+    bg="#111111",
+    surface="#2d2d2d",
+    border="#656565",
+    text="#f2f2f2",
+    muted="#a9a9a9",
+    accent="#a6d8f5",
+    aws="#f28b4b",
+    external="#7eae2a",
 )
 
 FONT = (
@@ -88,10 +97,11 @@ def esc(text: str) -> str:
 def box(x, y, w, h, lines, p: Palette, *, accent=False, tint=None, dashed=False, radius=10):
     """A labelled rectangle. `lines` is a list; the first is the name, the rest are detail.
     `tint` colours it as one of a kind: "aws" or "external"."""
-    fill = p.accent_soft if accent else p.surface
-    stroke = p.accent if accent else p.border
-    if tint:
-        fill, stroke = getattr(p, f"{tint}_soft"), getattr(p, tint)
+    kind = tint or ("accent" if accent else None)
+    fill, stroke = (getattr(p, f"{kind}_fill"), getattr(p, f"{kind}_edge")) if kind else (
+        p.surface, p.border)
+    # On a coloured fill both lines are near-black: the grey would be too faint on it.
+    name_colour, detail_colour = (p.on_fill, p.on_fill) if kind else (p.text, p.muted)
     dash = ' stroke-dasharray="5 4"' if dashed else ""
     out = [
         f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{radius}" '
@@ -102,7 +112,7 @@ def box(x, y, w, h, lines, p: Palette, *, accent=False, tint=None, dashed=False,
     total = 19 * (len(lines) - 1)
     first = y + h / 2 - total / 2 + 5
     for i, line in enumerate(lines):
-        colour = p.text if i == 0 else p.muted
+        colour = name_colour if i == 0 else detail_colour
         weight = "600" if i == 0 else "400"
         size = 13 if i == 0 else 11.5
         out.append(
@@ -189,7 +199,8 @@ def architecture(p: Palette) -> str:
         # The iOS and the Android app work alike, so they are one box with another behind it.
         box(right_x + gap, 38, left_w, 64, [], p, accent=True),
         box(right_x, 50, left_w, 64, ["iOS and Android apps", "one Expo codebase"], p, accent=True),
-        box(side_x, 50, side_w, 64, ["Identity provider", "Google"], p, tint="external"),
+        box(side_x, 50, side_w, 64, ["Identity providers", "Google \u00b7 Apple, in prod"], p,
+            tint="external"),
         # The apps sign in themselves; the browser is only ever redirected there.
         arrow([(right_x + left_w + gap, 82), (side_x, 82)], p),
         label((right_x + left_w + gap + side_x) / 2, 74, "sign in", p),
@@ -205,8 +216,8 @@ def architecture(p: Palette) -> str:
         label(lc + 10, 152, "the browser never holds a token", p, anchor="start", accent=True,
               size=12),
         arrow([(rc, 114), (rc, 170)], p),
-        label(rc + gap, 136, "ID token", p, anchor="start", size=11),
-        label(rc + gap, 151, "as Bearer", p, anchor="start", size=11),
+        label(rc + gap, 136, "their app", p, anchor="start", size=11),
+        label(rc + gap, 151, "session's token", p, anchor="start", size=11),
         arrow([(main_x + main_w, 202), (side_x, 202)], p),
 
         box(main_x, 300, main_w, 64, ["API Gateway, HTTP API", "with CloudFront's secret header"], p,
@@ -215,7 +226,7 @@ def architecture(p: Palette) -> str:
 
         box(main_x, 420, main_w, 80,
             ["api \u00b7 Go on Lambda", "every route; the OIDC client, which",
-             "exchanges the code with Google itself"], p, accent=True),
+             "exchanges the code with the provider itself"], p, accent=True),
         *down(mc, 364, 420, "invokes its alias live"),
 
         box(main_x, 560, left_w, 64, ["S3", "attachments \u00b7 serverless/"], p, tint="aws"),
@@ -260,8 +271,11 @@ def architecture(p: Palette) -> str:
             p, tint="aws"),
         box(side_x, 860, side_w, 64, ["CloudWatch dashboard", "taskfest-<env>-go-backend"], p,
             tint="aws"),
-        *down(lc, 764, 860, "log lines"),
-        *down(rc, 764, 860, "metrics"),
+        # Labelled below the rule, which would strike them through at the arrows' middle.
+        *down(lc, 764, 860, None),
+        label(lc + gap, 842, "log lines", p, anchor="start", size=11),
+        *down(rc, 764, 860, None),
+        label(rc + gap, 842, "metrics", p, anchor="start", size=11),
         arrow([(right_x + left_w, 892), (side_x, 892)], p),
         label((right_x + left_w + side_x) / 2, 884, "draws", p, size=11),
 
@@ -289,12 +303,13 @@ def architecture(p: Palette) -> str:
     ]
     aria = (
         "TaskFest on the Go backend, top to bottom. The browser and the iOS and Android apps sign "
-        "in with Google: the browser is redirected there, the apps sign in themselves. Both talk "
+        "in with Google, and in prod also with Apple: the browser is redirected there, the apps "
+        "sign in themselves. Both talk "
         "only to CloudFront, which serves the site's files from S3 and passes /api to API "
         "Gateway's HTTP API with a secret header. The HTTP API invokes the "
         "api function, Go on Lambda, which serves every route and is the OIDC client: it "
-        "exchanges the code with Google itself, and the browser holds a session cookie, never a "
-        "token, while the apps send their ID token as a Bearer token. The api function reads and "
+        "exchanges the code with the provider itself, and the browser holds a session cookie, "
+        "never a token, while the apps send the token of the app session they got at sign-in. The api function reads and "
         "writes one DynamoDB table and signs links to the attachment bucket, so files go both "
         "ways straight between the clients and S3. It hands each change to a task, "
         "asynchronously, to the push function, Go on Lambda, which reads the table and sends "
@@ -443,8 +458,9 @@ def identities(p: Palette) -> str:
 
 
 def workflow(p: Palette) -> str:
-    """What every change passes through, and what a release leaves to watch."""
-    w, h = 1090, 520
+    """What every change passes through, and what a release leaves to watch. Coloured by who does
+    it (#701): blue what is done by hand, green the checks, orange what lands on AWS."""
+    w, h = 1090, 556
     row_y, box_h = 172, 56
     gates = [
         "gofmt, go vet, oxlint",
@@ -461,10 +477,10 @@ def workflow(p: Palette) -> str:
     pill_top = panel_y + 52
 
     parts = [
-        box(20, row_y, 150, box_h, ["Ask, don't guess"], p),
-        box(210, row_y, 150, box_h, ["Failing test first"], p),
-        box(400, row_y, 170, box_h, ["Change + docs", "in one commit"], p),
-        box(950, row_y, 110, box_h, ["main"], p, accent=True),
+        box(20, row_y, 150, box_h, ["Ask, don't guess"], p, accent=True),
+        box(210, row_y, 150, box_h, ["Failing test first"], p, accent=True),
+        box(400, row_y, 170, box_h, ["Change + docs", "in one commit"], p, accent=True),
+        box(950, row_y, 110, box_h, ["main"], p),
 
         arrow([(170, 200), (210, 200)], p),
         arrow([(360, 200), (400, 200)], p),
@@ -472,7 +488,7 @@ def workflow(p: Palette) -> str:
         # The gates are one thing a change passes through, so they get one container and
         # one arrow in. Arrowing into the middle pill would say it faced only that check.
         f'<rect x="{panel_x}" y="{panel_y}" width="{panel_w}" height="{panel_h}" rx="12" '
-        f'fill="none" stroke="{p.border}" stroke-width="1.5"/>',
+        f'fill="none" stroke="{p.external}" stroke-width="1.5"/>',
         label(panel_x + panel_w / 2, panel_y + 26, "Every check must pass", p, size=12),
 
         arrow([(570, 200), (panel_x, 200)], p),
@@ -485,7 +501,7 @@ def workflow(p: Palette) -> str:
 
     for i, name in enumerate(gates):
         y = pill_top + i * (gate_h + gap)
-        parts.append(box(pill_x, y, pill_w, gate_h, [name], p, radius=8))
+        parts.append(box(pill_x, y, pill_w, gate_h, [name], p, tint="external", radius=8))
 
     parts += [
         # The loop closes: nobody starts the next change by hand.
@@ -495,13 +511,21 @@ def workflow(p: Palette) -> str:
         # A release, from main: deployed to qa, tested there from outside, and recorded. The
         # newest run's videos are what the documentation site shows of the running app.
         arrow([(1040, 228), (1040, 440)], p),
-        box(950, 440, 110, 52, ["git tag", "a release"], p),
+        box(950, 440, 110, 52, ["git tag", "a release"], p, accent=True),
         arrow([(950, 466), (910, 466)], p),
-        box(750, 440, 160, 52, ["Deploy to qa"], p),
+        box(750, 440, 160, 52, ["Deploy to qa"], p, tint="aws"),
         arrow([(750, 466), (710, 466)], p),
-        box(510, 440, 200, 52, ["Live tests on qa", "website and app, recorded"], p),
+        box(510, 440, 200, 52, ["Live tests on qa", "website and app, recorded"], p,
+            tint="external"),
         arrow([(510, 466), (470, 466)], p),
         box(270, 440, 200, 52, ["Videos", "on the documentation site"], p),
+
+        # What the colours say, since this diagram, unlike the architecture, is read without one.
+        f'<text x="20" y="536" font-size="11.5" fill="{p.muted}">'
+        # The words in grey, the squares in the boxes' colours.
+        f'<tspan fill="{p.accent_fill}">\u25a0</tspan> by hand   '
+        f'<tspan fill="{p.external_fill}">\u25a0</tspan> checks   '
+        f'<tspan fill="{p.aws_fill}">\u25a0</tspan> on AWS</text>',
     ]
     aria = (
         "Every change starts from a question rather than a guess, then a failing test, then "
