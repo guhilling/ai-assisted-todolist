@@ -173,5 +173,11 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
   share: the photo's flow then fails on that by name, before TaskFest's extension has started, and
   `run-on-simulator.sh` runs it once more, as after a driver failure, when `share-stalled.sh` finds
   that in the final failure. The extension not opening the app, in either flow, and *TaskFest Dev*
-  not offered still fail at once. Still tried by hand, on TestFlight: text shared on an iPhone, and
-  a share taken on to the board signed in.
+  not offered still fail at once. Maestro's XCTest runner also, while Safari was in the foreground,
+  found no app there and handed Maestro the home screen's elements instead, logging *No foreground
+  app found returning springboard app hierarchy*, so the Safari flow waited in vain for the toolbar
+  on its screenshot (#699): four of five runs of #698 failed on the share flows, on a change that
+  did not touch the app. `driver-failed.sh` counts that as the driver's when a command failed at
+  most 10 s after the runner last said so, and the flow runs once more; a green run of `main` had
+  said so too, and got over it. Still tried by hand, on TestFlight: text shared on an iPhone, and a
+  share taken on to the board signed in.
