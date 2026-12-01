@@ -53,8 +53,8 @@ rather than a token. One origin for the app and its API, so the SPA needs no API
 in AWS that origin is CloudFront, locally and in the end-to-end stack it is httpd, and in
 development Vite. Blue is this project's code, orange an AWS service, green someone else's. The iOS
 and Android apps, drawn as one because they work alike, cannot carry the cookie: they sign in with
-the identity provider themselves and send the ID token as a Bearer token, through the same
-CloudFront. The one cross-origin path is a file attached to a task: the browser and the apps upload
+the identity provider themselves, trade its ID token once for an app session, and send that
+session's token with every request, through the same CloudFront. The one cross-origin path is a file attached to a task: the browser and the apps upload
 and download it straight to and from S3, through links the backend signs. Below the line, how it is
 watched: CloudWatch's metrics and logs, alarms that mail, and in qa every log line on a shared
 monitoring server with Perses dashboards.

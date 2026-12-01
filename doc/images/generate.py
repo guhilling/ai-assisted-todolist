@@ -56,8 +56,8 @@ class Palette:
     on_fill: str = "#111111"
 
 
-# white, light-grey, mid-grey, near-black, grey; logo-blue, logo-dot, logo-green-dark (lines and
-# words on the page).
+# white, light-grey, mid-grey, near-black, grey; logo-blue, logo-dot-dark, logo-green-dark (lines
+# and words on the page: the darker orange and green, as the light ones fail contrast on white).
 LIGHT = Palette(
     name="light",
     bg="#ffffff",
@@ -66,7 +66,7 @@ LIGHT = Palette(
     text="#111111",
     muted="#656565",
     accent="#0067a6",
-    aws="#f28b4b",
+    aws="#be510e",
     external="#58791d",
 )
 
@@ -459,7 +459,7 @@ def identities(p: Palette) -> str:
 
 def workflow(p: Palette) -> str:
     """What every change passes through, and what a release leaves to watch. Coloured by who does
-    it (#701): blue what is done by hand, green the checks, orange what lands on AWS."""
+    it (#701): blue what we do, Gunnar and Claude, green the checks, orange what lands on AWS."""
     w, h = 1090, 556
     row_y, box_h = 172, 56
     gates = [
@@ -520,13 +520,17 @@ def workflow(p: Palette) -> str:
         arrow([(510, 466), (470, 466)], p),
         box(270, 440, 200, 52, ["Videos", "on the documentation site"], p),
 
-        # What the colours say, since this diagram, unlike the architecture, is read without one.
-        f'<text x="20" y="536" font-size="11.5" fill="{p.muted}">'
-        # The words in grey, the squares in the boxes' colours.
-        f'<tspan fill="{p.accent_fill}">\u25a0</tspan> by hand   '
-        f'<tspan fill="{p.external_fill}">\u25a0</tspan> checks   '
-        f'<tspan fill="{p.aws_fill}">\u25a0</tspan> on AWS</text>',
     ]
+    # What the colours say, since this diagram, unlike the architecture, is read without a
+    # paragraph that does: a small box of each, edged like the boxes, so it shows on white too.
+    for x, kind, text in ((20, "accent", "by us"), (82, "external", "checks"),
+                          (158, "aws", "on AWS")):
+        parts += [
+            f'<rect x="{x}" y="526" width="12" height="12" rx="3" '
+            f'fill="{getattr(p, f"{kind}_fill")}" stroke="{getattr(p, f"{kind}_edge")}" '
+            f'stroke-width="1.5"/>',
+            label(x + 18, 536, text, p, anchor="start"),
+        ]
     aria = (
         "Every change starts from a question rather than a guess, then a failing test, then "
         "the change and its documentation in one commit. A pull request must pass gofmt, go vet "
