@@ -93,8 +93,10 @@ jobs:
         include:
           - variant: qa
             package: de.hilling.taskfest.qa
+            google-services: TASKFEST_QA_GOOGLE_SERVICES_JSON
           - variant: prod
             package: de.hilling.taskfest
+            google-services: TASKFEST_PROD_GOOGLE_SERVICES_JSON
     env:
       APP_VARIANT: ${{ matrix.variant }}
       TASKFEST_VERSION: ${{ needs.numbers.outputs.version }}
@@ -117,6 +119,22 @@ jobs:
           UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
           WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
         run: bash .github/scripts/check-mobile-release-settings.sh android ${{ matrix.variant }}
+      - name: Firebase's configuration, for push
+        # Push (#277): FCM reaches the app through the Firebase app of the variant's package, which
+        # app.config.ts names as android.googleServicesFile once this file is there. Written from the
+        # environment's secret, outside git (mobile/.gitignore), never printed; checked here, before
+        # the build, like the settings above (doc/mobile/push.md).
+        working-directory: mobile
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets[matrix.google-services] }}
+        run: |
+          if [[ -z "$GOOGLE_SERVICES_JSON" ]]; then
+            echo "::error::Not set for the android $APP_VARIANT build: the secret ${{ matrix.google-services }} of the GitHub environment app-stores (doc/mobile/push.md)."
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > "google-services.$APP_VARIANT.json"
+          python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "google-services.$APP_VARIANT.json" 2>/dev/null \
+            || { echo "::error::${{ matrix.google-services }} is no JSON."; exit 1; }
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
