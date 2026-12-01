@@ -263,3 +263,29 @@ describe('the offer to bring reminders on time, on Android (#665)', () => {
     expect(console.warn).toHaveBeenCalledWith('The answered offer of exact alarms could not be kept', expect.any(Error))
   })
 })
+
+describe('the offer, once it covers the pushes too (#277)', () => {
+  it('is made once more to whoever declined the reminders’ offer alone', async () => {
+    const file = memoryFile()
+    // What a "Not now" wrote before the offer covered the pushes.
+    await file.write('declined')
+
+    await expect(createReminderScheduler(platform(notAsked), file, CHANNEL).answered()).resolves.toBe(false)
+  })
+
+  it('is not made again once that is declined', async () => {
+    const file = memoryFile()
+    await file.write('declined')
+    await createReminderScheduler(platform(notAsked), file, CHANNEL).decline()
+
+    await expect(createReminderScheduler(platform(notAsked), file, CHANNEL).answered()).resolves.toBe(true)
+  })
+
+  it('is not made again to whoever turned the reminders on before, whatever the phone said', async () => {
+    const file = memoryFile()
+    // What Turn on wrote, before as now.
+    await file.write('answered')
+
+    await expect(createReminderScheduler(platform(notAsked), file, CHANNEL).answered()).resolves.toBe(true)
+  })
+})

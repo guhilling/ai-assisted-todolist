@@ -13,6 +13,7 @@ Anhängen
 Erinnern
 • Eine Erinnerung gegen 8:00 Uhr an Tagen, an denen Aufgaben fällig sind, und eine zur Uhrzeit einer Aufgabe
 • Eine Erinnerung sagt, wie viele Aufgaben fällig sind, nie welche: Dein Sperrbildschirm verrät nichts
+• Eine Aufgabe, die du auf der Website oder einem anderen deiner Geräte änderst, kommt als Benachrichtigung, die sie nennt; Erinnerungen sagen weiterhin nur, wie viele
 • Erinnerungen plant dein Telefon selbst, niemand schickt sie dir
 
 Sammeln

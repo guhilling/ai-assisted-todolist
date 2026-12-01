@@ -6,22 +6,19 @@
 #
 #   sign-with-app-group.sh <App.app> <the app's entitlements> <the extension's entitlements>
 #
-# Each with its own entitlements, as the project generates them, with one left out: push's
-# aps-environment, which the notifications plugin writes into the app's, though the app sends no
-# push and its App ID has no push (#277 adds it). Anything else a plugin adds stays, and the export
-# fails if the App ID does not allow it, rather than leaving it out unnoticed. Nested code first,
-# since a signature covers what is inside. Mobile CI runs this on its simulator build, so a release
-# finds it working.
+# Each with its own entitlements, exactly as the project generates them: push's aps-environment
+# included, "production" on qa and prod, whose App IDs have push (#277), and absent from the dev
+# build, which has none (app.config.ts). Anything a plugin adds stays, and the export fails if the
+# App ID does not allow it, rather than leaving it out unnoticed. Nested code first, since a
+# signature covers what is inside. Mobile CI runs this on its simulator build of dev, so a release
+# finds the App Group's signing working; the push entitlement, which dev does not have, is first
+# signed by a release build of qa or prod, as Firebase's file is first built into one on Android
+# (doc/mobile/push.md).
 set -euo pipefail
 
 app="$1"
 app_entitlements="$2"
 extension_entitlements="$3"
-
-without_push=$(mktemp)
-trap 'rm -f "$without_push"' EXIT
-cp "$app_entitlements" "$without_push"
-plutil -remove aps-environment "$without_push" >/dev/null 2>&1 || true
 
 if [[ -d "$app/Frameworks" ]]; then
   find "$app/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -exec codesign --force --sign - {} \;
@@ -29,5 +26,5 @@ fi
 for extension in "$app"/PlugIns/*.appex; do
   codesign --force --sign - --entitlements "$extension_entitlements" "$extension"
 done
-codesign --force --sign - --entitlements "$without_push" "$app"
+codesign --force --sign - --entitlements "$app_entitlements" "$app"
 codesign --verify --deep --strict "$app"

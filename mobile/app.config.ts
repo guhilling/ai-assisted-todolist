@@ -1,9 +1,12 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import type { ConfigContext, ExpoConfig } from 'expo/config'
 import { withShareExtensionName } from './plugins/withShareExtensionName.ts'
 import { withShareLabel } from './plugins/withShareLabel.ts'
 import { withTimeZoneReceiver } from './plugins/withTimeZoneReceiver.ts'
 import { withoutAppleSignIn } from './plugins/withoutAppleSignIn.ts'
 import { fontFiles } from './src/fonts.ts'
+import { PUSH_CHANNEL } from './src/push.ts'
 import { releaseOf } from './src/release.ts'
 import { SHARE_ACTIVATION_RULE } from './src/shareExtension.ts'
 import { googleUrlScheme, variantOf } from './src/variants.ts'
@@ -14,10 +17,15 @@ import { googleUrlScheme, variantOf } from './src/variants.ts'
  * `ios/` and `android/` are generated from this by `expo prebuild` and never committed
  * (doc/decisions/mobile-app.md), so everything native about the app is said here.
  */
-export default ({ config }: ConfigContext): ExpoConfig => {
+export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
   const variant = variantOf(process.env.APP_VARIANT, process.env)
   const dev = variant.bundleId.endsWith('.dev')
   const release = releaseOf(process.env)
+  // Firebase's configuration for push on Android (#277): written by the release build from the
+  // environment's secret, never committed. Without it -- CI's builds, a local one -- the app builds
+  // all the same, and its registration for push fails quietly.
+  const googleServices = `./google-services.${process.env.APP_VARIANT ?? 'dev'}.json`
+  const withFirebase = !!variant.push && existsSync(join(projectRoot ?? process.cwd(), googleServices))
   const app: ExpoConfig = {
     ...config,
     name: variant.name,
@@ -52,6 +60,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         monochromeImage: './assets/android-icon-monochrome.png',
       },
       predictiveBackGestureEnabled: false,
+      ...(withFirebase ? { googleServicesFile: googleServices } : {}),
       // Reminders on time for whoever allows it in the system settings, from Android 14 on: without
       // it Android may bring one an hour late, and later in Doze (#665; doc/mobile/reminders.md).
       permissions: ['android.permission.SCHEDULE_EXACT_ALARM'],
@@ -70,8 +79,20 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           fonts: fontFiles,
         },
       ],
-      // The due-day reminders (#273): Android shows the mark's single-colour form in the status bar.
-      ['expo-notifications', { icon: './assets/notification-icon.png', color: '#7fae1c' }],
+      // The due-day reminders (#273) and the pushes (#277): Android shows the mark's single-colour
+      // form in the status bar. The plugin adds the push entitlement, aps-environment, unless told
+      // not to: qa and prod get it as "production", which TestFlight and the App Store need, and
+      // FCM's default channel, the pushes' own; dev gets neither, as it has no push.
+      [
+        'expo-notifications',
+        {
+          icon: './assets/notification-icon.png',
+          color: '#7fae1c',
+          ...(variant.push
+            ? { enableRemoteNotifications: true, mode: 'production', defaultChannel: PUSH_CHANNEL }
+            : { enableRemoteNotifications: false }),
+        },
+      ],
       [
         'expo-build-properties',
         // Only the dev build talks plain HTTP, to the end-to-end stack on localhost. R8 stays off,

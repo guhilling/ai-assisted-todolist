@@ -52,8 +52,9 @@ export const en = {
   },
   /**
    * The mobile app's reminders: the 08:00 summary (#273) and the one at a task's time (#478), the
-   * offer to turn them on with the line explaining it (#336), the one to bring them on time on
-   * Android (#665), and the name Android shows for them in its settings.
+   * offer to turn them on with the line explaining it (#336) -- which covers the pushes too (#277),
+   * as iOS and Android have one notification permission per app -- the one to bring them on time
+   * on Android (#665), and the names Android shows for the reminders and the pushes in its settings.
    */
   reminders: {
     dueToday: (count: number) => (count === 1 ? '1 task due today' : `${count} tasks due today`),
@@ -63,13 +64,14 @@ export const en = {
      */
     dueAt: (count: number, time: string) =>
       count === 1 ? `A task is due at ${time}` : `${count} tasks are due at ${time}`,
-    offer: 'Get reminders for tasks that are due?',
+    offer: 'Get notified about due and changed tasks?',
     /**
      * Under the offer, so the phone's own question that may follow Turn on is expected (#336). "If":
      * Android 12 and older never ask; and the app is not named, since the phone names the variant.
+     * A reminder says how many, a push which task (#277).
      */
     explain:
-      "At 08:00 on days tasks are due, and at a task's time if it has one: how many tasks are due, not which. If your phone asks next, allow it.",
+      "At 08:00 on days tasks are due, and at a task's time if it has one: how many, not which. And when a task changes on another of your devices: which one. If your phone asks next, allow it.",
     turnOn: 'Turn on',
     notNow: 'Not now',
     /**
@@ -81,6 +83,8 @@ export const en = {
       'Without the permission to set alarms and reminders, Android may bring them up to an hour late, and later while the phone lies unused. Allow it in the setting that opens next.',
     openSettings: 'Open settings',
     channel: 'Due tasks',
+    /** Android's channel for the pushes (#277), beside the reminders' own. */
+    changesChannel: 'Changed tasks',
   },
   /** The mobile app's, when the backend no longer serves its release (#268). */
   update: {
@@ -348,9 +352,9 @@ export const de: Messages = {
     dueToday: (count: number) => (count === 1 ? '1 Aufgabe heute fällig' : `${count} Aufgaben heute fällig`),
     dueAt: (count: number, time: string) =>
       count === 1 ? `Eine Aufgabe ist um ${time} fällig` : `${count} Aufgaben sind um ${time} fällig`,
-    offer: 'Erinnerungen an fällige Aufgaben?',
+    offer: 'Benachrichtigungen zu fälligen und geänderten Aufgaben?',
     explain:
-      'Um 8:00 an Tagen, an denen Aufgaben fällig sind, und zur Uhrzeit einer Aufgabe, wenn sie eine hat: wie viele Aufgaben fällig sind, nicht welche. Fragt dein Telefon gleich danach, erlaube sie.',
+      'Um 8:00 an Tagen, an denen Aufgaben fällig sind, und zur Uhrzeit einer Aufgabe, wenn sie eine hat: wie viele, nicht welche. Und wenn sich eine Aufgabe auf einem anderen deiner Geräte ändert: welche. Fragt dein Telefon gleich danach, erlaube es.',
     turnOn: 'Einschalten',
     notNow: 'Nicht jetzt',
     late: 'Erinnerungen kommen vielleicht zu spät',
@@ -358,6 +362,7 @@ export const de: Messages = {
       'Ohne die Erlaubnis, Wecker und Erinnerungen zu stellen, kann Android sie bis zu einer Stunde später bringen, und noch später, wenn das Telefon unbenutzt liegt. Erlaube es in der Einstellung, die sich gleich öffnet.',
     openSettings: 'Einstellungen öffnen',
     channel: 'Fällige Aufgaben',
+    changesChannel: 'Geänderte Aufgaben',
   },
   update: {
     required: 'Diese Version der App ist zu alt für TaskFest. Aktualisiere sie, um weiterzumachen.',

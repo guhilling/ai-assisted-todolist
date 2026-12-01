@@ -1,5 +1,6 @@
 import * as AppleAuthentication from 'expo-apple-authentication'
 import Constants from 'expo-constants'
+import * as Crypto from 'expo-crypto'
 import { Directory, File, Paths } from 'expo-file-system'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as DocumentPicker from 'expo-document-picker'
@@ -24,6 +25,7 @@ import {
   endAppSession,
   fetchMinimumAppVersion,
   fetchTasks,
+  registerDevice,
   removeAttachment,
   addLink,
   restoreTask,
@@ -43,6 +45,7 @@ import { createKeptBoardStore } from './keptBoard'
 import { createPreviewStore, type PreviewFolder } from './previews'
 import { calendarOf, createExactAlarmOffer, createReminderScheduler, type NotificationsApi } from './notifications'
 import { providerFor } from './provider'
+import { createPush, foregroundBehaviour, installationIdFrom, type PushApi } from './push'
 import { resetTimeZoneCache } from '../modules/time-zone-cache'
 import { createSessionStore } from './staySignedIn'
 import { TaskFestApp, type Dependencies } from './TaskFestApp'
@@ -67,14 +70,10 @@ const appVersion = Constants.expoConfig?.version ?? '0.0.0'
 /** The phone's language, chosen once: the app and the reminders' channel speak it. */
 const language = chooseLanguage(null, getLocales().map((locale) => locale.languageTag))
 
-// A reminder arriving while the app is open is shown as it would be outside it.
+// A reminder arriving while the app is open is shown as it would be outside it; a push is not
+// shown at all, as the board reloads instead (#277).
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
+  handleNotification: async (notification) => foregroundBehaviour(notification),
 })
 
 /**
@@ -125,6 +124,19 @@ const exactAlarms =
 // reminders scheduled after that (#665; doc/mobile/reminders.md).
 if (Platform.OS === 'android') {
   AppState.addEventListener('change', (next) => next === 'active' && reminders.forget())
+}
+
+/**
+ * expo-notifications, adapted to what push needs (#277): written out like `notifications` above, so
+ * the compiler checks every call against the library's own types.
+ */
+const pushApi: PushApi = {
+  getPermissionsAsync: () => Notifications.getPermissionsAsync(),
+  getDevicePushTokenAsync: () => Notifications.getDevicePushTokenAsync(),
+  addPushTokenListener: (listener) => Notifications.addPushTokenListener(listener),
+  addNotificationReceivedListener: (listener) => Notifications.addNotificationReceivedListener(listener),
+  addNotificationResponseReceivedListener: (listener) => Notifications.addNotificationResponseReceivedListener(listener),
+  createChannel: notifications.createChannel,
 }
 
 /** Where Android keeps the files it opens (#274): the cache, emptied when the session ends. */
@@ -444,6 +456,18 @@ const dependencies: Dependencies = {
   },
   reminders,
   exactAlarms,
+  // Used by TaskFestApp only where the variant has push, qa and prod (#277): made here in every
+  // build, it does nothing until then.
+  push: createPush(
+    pushApi,
+    // In the keychain, beside the app session: push.ts says why.
+    installationIdFrom(SecureStore, Crypto.randomUUID),
+    (caller, installationId, registration) => registerDevice({ ...caller, appVersion }, installationId, registration),
+    language,
+    catalogues[language].reminders.changesChannel,
+    // The token in the log for a tester, in a development build only (doc/mobile/push.md).
+    __DEV__,
+  ),
   fetchMinimumAppVersion: () => fetchMinimumAppVersion(variant.apiBaseUrl, appVersion),
   // Hermes keeps the zone it started in until told otherwise (#526).
   resetTimeZone: resetTimeZoneCache,

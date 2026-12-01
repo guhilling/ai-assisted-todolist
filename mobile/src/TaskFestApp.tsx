@@ -20,6 +20,7 @@ import type { KeptBoardStore } from './keptBoard'
 import { noPreviews, type PreviewStore } from './previews'
 import { AboutLink, LegalLinks } from './LegalLinks'
 import type { ExactAlarmOffer, ReminderScheduler } from './notifications'
+import type { Push, PushToken } from './push'
 import { remindersFor } from './reminders'
 import { hasEnded, type Session } from './session'
 import { appSessionFrom, currentSession, type SessionStore, type Tokens, type Trade } from './staySignedIn'
@@ -118,6 +119,11 @@ export type Dependencies = {
   reminders: ReminderScheduler
   /** The offer to bring them on time with exact alarms, on Android (#665); none, and it is never made. */
   exactAlarms?: ExactAlarmOffer
+  /**
+   * Push (#277): registering the phone with the backend, and hearing of a push that arrived or was
+   * tapped. Used only where the variant has push; none, and there is none.
+   */
+  push?: Push
   /** Whether the board's colours were explained on this phone already (#335); none, and they never are. */
   legend?: { seen(): Promise<boolean>; dismiss(): Promise<void> }
   /**
@@ -137,6 +143,12 @@ export type Dependencies = {
   appVersion: string
   now(): number
 }
+
+/**
+ * How close together a tapped push and the return to the foreground it brings count as one (#277):
+ * the phone tells of both, in either order, within moments.
+ */
+const TAP_PAIR_MS = 2000
 
 /** How long a link to a file is used again: minutes, where the backend signs it for an hour. */
 const LINK_KEPT_MS = 5 * 60 * 1000
@@ -265,10 +277,13 @@ export function TaskFestApp({
     previews = noPreviews,
     reminders,
     exactAlarms,
+    push: pushIfAny,
     legend,
     incoming,
     resetTimeZone,
   } = dependencies
+  /** Push, where the variant has it (#277) -- decided here alone: dev has none, whatever it is handed. */
+  const push = variant.push ? pushIfAny : undefined
   const messages = catalogues[language]
   const darkMode = useColorScheme() === 'dark'
   const theme = darkMode ? dark : light
@@ -582,6 +597,24 @@ export function TaskFestApp({
     }
   }, [exactAlarms, reminders, sinceSignIn])
 
+  /**
+   * Registers this phone for the session's pushes (#277), with the token handed in or the
+   * platform's. Never waited for, and never in the way: a phone not registered gets no pushes.
+   */
+  const registerForPush = useCallback(
+    (session: Session, token?: PushToken) => {
+      if (!push) {
+        return
+      }
+      const caller = { baseUrl: variant.apiBaseUrl, token: session.token }
+      const registering = token ? push.register(caller, token) : push.register(caller)
+      registering.catch((failure: unknown) => {
+        console.warn('This phone could not be registered for push', failure)
+      })
+    },
+    [push, variant.apiBaseUrl],
+  )
+
   /** A load that did not work: a board shown stays, marked as possibly out of date. */
   const loadFailed = useCallback(
     () => setState((current) => (current.kind === 'board' ? { ...current, kept: 'failed' } : { kind: 'failed' })),
@@ -618,6 +651,9 @@ export function TaskFestApp({
           keep()
           void offerIfAsked()
           void offerExactIfWanted()
+          // At every load, which sends only what the backend does not know yet: a new session's
+          // registration, after every sign-in, or a new token (#277).
+          registerForPush(session)
         }
       } catch (failure) {
         // A later load decides: it has the same session, and its answer is the newer one.
@@ -631,7 +667,7 @@ export function TaskFestApp({
         }
       }
     },
-    [fetchTasks, keep, loadFailed, now, offerExactIfWanted, offerIfAsked, signOut, sinceLoad, sinceSignIn, variant.apiBaseUrl],
+    [fetchTasks, keep, loadFailed, now, offerExactIfWanted, offerIfAsked, registerForPush, signOut, sinceLoad, sinceSignIn, variant.apiBaseUrl],
   )
 
   /** Takes what another app shared, if anything, to show once the board can take it (#355). */
@@ -744,6 +780,66 @@ export function TaskFestApp({
   /** How often the start has been tried: "try again" raises it, and the effect below runs anew. */
   const [attempt, setAttempt] = useState(0)
 
+  /**
+   * Whether a push arrived or was tapped while something held the start over back (#277): it is
+   * owed, and comes once the form or sheet is closed or the change answered -- or with whatever
+   * start over comes first, such as the return from a file opened in another app.
+   */
+  const owedByPush = useRef(false)
+  /**
+   * Starts over, when nothing holds it back: no form or account sheet open, no sign-in, no file
+   * being opened and no change on its way. Coming back to the foreground does, and so does a push
+   * (#277). Hands back whether it did.
+   */
+  const startOverIfFree = useCallback(() => {
+    if (sheetOpen.current || signingIn.current || opening.current || inFlight.current > 0) {
+      return false
+    }
+    owedByPush.current = false
+    // A board that could not be loaded says it is being loaded again, as "Try again" does.
+    setState((current) => (current.kind === 'board' && current.kept ? { ...current, kept: 'loading' } : current))
+    setAttempt((count) => count + 1)
+    return true
+  }, [])
+
+  /** Starts over if a push is owed one and nothing holds it back any more. */
+  const settleOwed = useCallback(() => {
+    if (owedByPush.current) {
+      startOverIfFree()
+    }
+  }, [startOverIfFree])
+  useEffect(() => {
+    // After the effect above that keeps sheetOpen, which runs first.
+    if (form === null && account === null) {
+      settleOwed()
+    }
+  }, [form, account, settleOwed])
+
+  /**
+   * The last start over that a return to the foreground or a tapped push made, and when (#277). A
+   * push tapped in the background brings the app back to the foreground, and the phone tells of
+   * both, in either order: one start over is enough for the pair, so the second of the two within
+   * {@link TAP_PAIR_MS} of the first is left out. A tap long after -- on Android's notification
+   * shade, pulled over the open app -- starts over on its own, and so does every return to the
+   * foreground without a tap.
+   */
+  const lastStartOver = useRef<{ tap: boolean; at: number } | null>(null)
+  const startOverFor = useCallback(
+    (tap: boolean) => {
+      const last = lastStartOver.current
+      if (last && last.tap !== tap && now() - last.at < TAP_PAIR_MS) {
+        lastStartOver.current = null
+        return
+      }
+      if (startOverIfFree()) {
+        lastStartOver.current = { tap, at: now() }
+      } else if (tap) {
+        owedByPush.current = true
+      }
+    },
+    [now, startOverIfFree],
+  )
+
   // Back in the foreground, the app starts over: the backend may no longer serve this release,
   // and the board may have changed meanwhile. Not while a form or the account sheet is open or a
   // change is on its way, though: the sheet would lose what was typed -- and the account sheet's
@@ -765,14 +861,37 @@ export function TaskFestApp({
         takeShare.current()
       }
       // Not while a file is open in another app, or being opened: coming back from it is no reason.
-      if (next === 'active' && !sheetOpen.current && !signingIn.current && !opening.current && inFlight.current === 0) {
-        // A board that could not be loaded says it is being loaded again, as "Try again" does.
-        setState((current) => (current.kind === 'board' && current.kept ? { ...current, kept: 'loading' } : current))
-        setAttempt((count) => count + 1)
+      if (next === 'active') {
+        startOverFor(false)
       }
     })
     return () => subscription.remove()
-  }, [])
+  }, [startOverFor])
+
+  // A push (#277) says a task changed on another device: arrived while the app is in the
+  // foreground, where it shows nothing (`foregroundBehaviour`), or tapped, the board loads anew --
+  // and the reminders follow it. Not over a form or a change on its way, as on coming back to the
+  // foreground: then it is owed, and comes once they are done. A new token is registered as it
+  // comes.
+  useEffect(() => {
+    if (!push) {
+      return
+    }
+    const stops = [
+      push.onArrival(() => {
+        if (!startOverIfFree()) {
+          owedByPush.current = true
+        }
+      }),
+      push.onOpened(() => startOverFor(true)),
+      push.onTokenChange((token) => {
+        sessionNow()
+          .then((session) => session && registerForPush(session, token))
+          .catch(() => undefined)
+      }),
+    ]
+    return () => stops.forEach((stop) => stop())
+  }, [push, registerForPush, sessionNow, startOverFor, startOverIfFree])
 
   useEffect(() => {
     /** From the kept session to the board, or to the sign-in. */
@@ -840,12 +959,20 @@ export function TaskFestApp({
     setAttempt((count) => count + 1)
   }
 
-  /** Asks the platform for the reminders' permission, and schedules them once it is given. */
+  /**
+   * Asks the platform for the notifications' permission, and schedules the reminders and registers
+   * for push once it is given (#273, #277).
+   */
   const turnOnReminders = async () => {
     setOfferReminders(false)
     if (await reminders.ask().catch(() => false)) {
       keep()
       void offerExactIfWanted()
+      // The same permission brings the pushes (#277).
+      const session = await sessionNow().catch(() => null)
+      if (session) {
+        registerForPush(session)
+      }
     }
   }
 
@@ -1101,6 +1228,10 @@ export function TaskFestApp({
       return await change()
     } finally {
       inFlight.current -= 1
+      // A push held back by the change is owed its start over now (#277).
+      if (inFlight.current === 0) {
+        settleOwed()
+      }
     }
   }
 
@@ -1904,7 +2035,8 @@ export function TaskFestApp({
               onRetry={reload}
               files={files ? { link: previewLink, onOpen: (task, attachment) => void openFile(task, attachment) } : undefined}
               offer={
-                offerReminders && !state.kept && remindable
+                // With push, there is always something to offer: changes made on other devices (#277).
+                offerReminders && !state.kept && (remindable || !!push)
                   ? { onTurnOn: () => void turnOnReminders(), onNotNow: declineReminders }
                   : undefined
               }

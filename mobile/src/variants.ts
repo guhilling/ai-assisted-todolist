@@ -41,6 +41,12 @@ export type Variant = {
    * the entitlement it adds fails the signing of an App ID without it. Absent elsewhere.
    */
   apple?: true
+  /**
+   * Push notifications (#277): the backend sends to APNs and FCM when a task changes on another of
+   * the user's devices. qa and prod only; the dev build talks to a backend on localhost, which sends
+   * none, and has neither Firebase's configuration nor the push entitlement. Absent elsewhere.
+   */
+  push?: true
 }
 
 /** The variant names `APP_VARIANT` accepts. */
@@ -59,8 +65,19 @@ function variant(
   signIn: SignIn | null,
   google: GoogleSignIn | null = null,
   apple = false,
+  push = false,
 ): Variant {
-  return { name, shareName, bundleId, scheme: bundleId, apiBaseUrl, signIn, google, ...(apple ? { apple: true as const } : {}) }
+  return {
+    name,
+    shareName,
+    bundleId,
+    scheme: bundleId,
+    apiBaseUrl,
+    signIn,
+    google,
+    ...(apple ? { apple: true as const } : {}),
+    ...(push ? { push: true as const } : {}),
+  }
 }
 
 /**
@@ -124,6 +141,7 @@ export function variantOf(name: string | undefined, env: BuildEnvironment): Vari
         qaSignIn(env),
         googleSignIn(env, 'QA'),
         appleSignIn(env, 'QA'),
+        true,
       )
     case 'prod':
       return variant(
@@ -134,6 +152,7 @@ export function variantOf(name: string | undefined, env: BuildEnvironment): Vari
         null,
         googleSignIn(env, 'PROD'),
         appleSignIn(env, 'PROD'),
+        true,
       )
     default:
       throw new Error(`APP_VARIANT is ${name}; it must be dev, qa or prod.`)
@@ -147,12 +166,23 @@ export function variantOf(name: string | undefined, env: BuildEnvironment): Vari
  * fields it is made of.
  */
 export function variantFromConfig(
-  variant: Omit<Variant, 'signIn' | 'google' | 'apple'> & { signIn?: object | null; google?: object | null; apple?: unknown },
+  variant: Omit<Variant, 'signIn' | 'google' | 'apple' | 'push'> & {
+    signIn?: object | null
+    google?: object | null
+    apple?: unknown
+    push?: unknown
+  },
 ): Variant {
   const signIn = variant.signIn && 'issuer' in variant.signIn ? (variant.signIn as SignIn) : null
   const google = variant.google && 'webClientId' in variant.google ? (variant.google as GoogleSignIn) : null
-  const { apple, ...rest } = variant
-  return { ...rest, signIn, google, ...(apple === true ? { apple: true as const } : {}) }
+  const { apple, push, ...rest } = variant
+  return {
+    ...rest,
+    signIn,
+    google,
+    ...(apple === true ? { apple: true as const } : {}),
+    ...(push === true ? { push: true as const } : {}),
+  }
 }
 
 /** Every variant as a build without extra environment would make it. */

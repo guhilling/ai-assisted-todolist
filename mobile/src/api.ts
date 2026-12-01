@@ -15,6 +15,7 @@ import {
   type AccountDeletionRequest,
   type Attachment,
   type AttachmentRefusal,
+  type DeviceRegistration,
   type Task,
   type TaskInput,
   type TaskState,
@@ -375,6 +376,20 @@ export async function endAppSession(caller: Caller, fetchImpl: typeof fetch = fe
   await send(caller, 'DELETE', '/api/auth/app-session', fetchImpl)
 }
 
+/**
+ * Registers this phone for push (#277), or updates its token or language: under the installation's
+ * id, for the app session the caller's token names, which the device then lasts as long as. The
+ * backend answers 204, with nothing to read.
+ */
+export async function registerDevice(
+  caller: Caller,
+  installationId: string,
+  registration: DeviceRegistration,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  await send(caller, 'PUT', `/api/devices/${installationId}`, fetchImpl, registration)
+}
+
 /** Removes a file from its task, for good: unlike a task, a removed file has no undo. */
 export async function removeAttachment(
   caller: Caller,
@@ -387,7 +402,7 @@ export async function removeAttachment(
 
 /**
  * One request, signed in when there is a token, and the one place requests are made and their
- * failures read: the answer's body, none for a DELETE, within `ms` or a `TimedOutError`.
+ * failures read: the answer's body, none for a DELETE or a 204, within `ms` or a `TimedOutError`.
  */
 async function send(
   caller: Omit<Caller, 'token'> & { token?: string },
@@ -428,6 +443,6 @@ async function send(
     if (!response.ok) {
       throw new RequestFailedError(response.status)
     }
-    return method === 'DELETE' ? undefined : response.json()
+    return method === 'DELETE' || response.status === 204 ? undefined : response.json()
   }, ms)
 }

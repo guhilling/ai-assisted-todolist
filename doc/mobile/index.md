@@ -11,7 +11,8 @@ at a task's time, and signs out or deletes the account, with the legal pages one
 #271, #272, #273, #275, #274, #478).
 Another app's Share opens a new task with what was shared (#355, #356).
 Every final release goes to testers through TestFlight and Play internal testing (#276).
-Push is the further story of #264.
+A change to a task on one device reaches the user's others as a push, in the qa and prod builds
+(#277).
 
 - [Development](development.md) — the variants, running the app, the tests and CI
 - [Sign-in](sign-in.md) — how the app signs in, and how long it stays signed in
@@ -20,5 +21,7 @@ Push is the further story of #264.
 - [Sharing into the app](sharing.md) — another app's Share: what it offers, and what a share becomes
 - [The account](account.md) — signing out, deleting the account, and the legal pages
 - [Due-day reminders](reminders.md) — the 08:00 reminder, and asking for its permission
+- [Push](push.md) — changes from the user's other devices: registering, the shared offer, a push
+  arriving or tapped
 - [Distribution to testers](distribution.md) — what a release uploads, and the accounts and keys behind it
 - [Public store release](public-release.md) — what Play and the App Store ask before the app is public, with the answers

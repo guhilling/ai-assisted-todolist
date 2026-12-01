@@ -7,7 +7,7 @@ import { variants } from './variants'
 jest.mock('./DueDatePicker', () => ({ DueDatePicker: () => null }))
 
 const { NOW, session, water, rent, scheduler, dependencies } = reminding
-const OFFER = 'Get reminders for tasks that are due?'
+const OFFER = 'Get notified about due and changed tasks?'
 
 const at8 = (day: number) => new Date(2026, 9, day, 8, 0)
 
@@ -158,7 +158,7 @@ describe('what the offer says before the phone asks (#336)', () => {
     expect(await screen.findByText(OFFER)).toBeOnTheScreen()
     expect(
       screen.getByText(
-        "At 08:00 on days tasks are due, and at a task's time if it has one: how many tasks are due, not which. If your phone asks next, allow it.",
+        "At 08:00 on days tasks are due, and at a task's time if it has one: how many, not which. And when a task changes on another of your devices: which one. If your phone asks next, allow it.",
       ),
     ).toBeOnTheScreen()
     expect(reminders.ask).not.toHaveBeenCalled()
@@ -169,7 +169,7 @@ describe('what the offer says before the phone asks (#336)', () => {
     await render(<TaskFestApp variant={variants.dev} language="de" dependencies={dependencies({ reminders })} />)
 
     expect(
-      await screen.findByText('Um 8:00 an Tagen, an denen Aufgaben fällig sind, und zur Uhrzeit einer Aufgabe, wenn sie eine hat: wie viele Aufgaben fällig sind, nicht welche. Fragt dein Telefon gleich danach, erlaube sie.'),
+      await screen.findByText('Um 8:00 an Tagen, an denen Aufgaben fällig sind, und zur Uhrzeit einer Aufgabe, wenn sie eine hat: wie viele, nicht welche. Und wenn sich eine Aufgabe auf einem anderen deiner Geräte ändert: welche. Fragt dein Telefon gleich danach, erlaube es.'),
     ).toBeOnTheScreen()
     expect(reminders.ask).not.toHaveBeenCalled()
   })
