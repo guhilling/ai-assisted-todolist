@@ -169,9 +169,9 @@ jobs:
           name: frontend-build
           path: taskfest-frontend-${{ steps.version.outputs.version }}.tar.gz
 
-  # The Go backend's five functions (#555, #508), built once from the tag and attached to the release,
-  # as the frontend build is: deploy-serverless.yml deploys these zips, never a rebuild, which is
-  # what makes a rollback "deploy the previous release". The version is the tag's, which
+  # The Go backend's six functions (#555, #508, #277), built once from the tag and attached to the
+  # release, as the frontend build is: deploy-serverless.yml deploys these zips, never a rebuild,
+  # which is what makes a rollback "deploy the previous release". The version is the tag's, which
   # GET /api/version reports.
   serverless:
     name: Build the Go backend
@@ -210,7 +210,7 @@ jobs:
         run: |
           serverless/build.sh
           mkdir serverless-build
-          for c in api streams orphans replay logship; do
+          for c in api streams orphans replay logship push; do
             cp "serverless/dist/$c.zip" "serverless-build/taskfest-serverless-$TASKFEST_VERSION-$c.zip"
           done
           ls -la serverless-build

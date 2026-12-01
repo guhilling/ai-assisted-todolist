@@ -83,6 +83,77 @@ variable "apple_sign_in" {
   }
 }
 
+variable "push_notifications" {
+  description = <<-EOT
+    Push notifications to the apps (#277, push.tf): what the `push` function sends with, none of it
+    a secret. For iPhones, APNs: the id of the environment's key (.p8) and the Apple team's id. A
+    key id creates the secret the key goes into, by hand (sign-in.tf has Apple's sign-in key made
+    the same way). For Android, FCM through Workload Identity Federation: the Firebase project's
+    id, the Google project's number, the workload identity pool's and its AWS provider's ids, and
+    the email of the service account that may send. Each platform's ids come all or none.
+
+    `ios_offered` and `android_offered` send to each platform, and either lets the API hand its
+    changes to the function. iPhones only once the APNs key is in, since an empty secret stops the
+    function's every start; apart, so that it can never stop Android. The function exists either
+    way, without settings, sending nothing. doc/deployment/names-and-certificates.md has the steps,
+    on and off.
+  EOT
+  type = object({
+    apns_key_id            = string
+    apns_team_id           = string
+    fcm_project_id         = string
+    google_project_number  = string
+    google_pool_id         = string
+    google_provider_id     = string
+    google_service_account = string
+    ios_offered            = bool
+    android_offered        = bool
+  })
+  default = {
+    apns_key_id            = ""
+    apns_team_id           = ""
+    fcm_project_id         = ""
+    google_project_number  = ""
+    google_pool_id         = ""
+    google_provider_id     = ""
+    google_service_account = ""
+    ios_offered            = false
+    android_offered        = false
+  }
+
+  validation {
+    condition     = (var.push_notifications.apns_key_id == "") == (var.push_notifications.apns_team_id == "")
+    error_message = "push_notifications needs APNs' key id and team id both, or neither."
+  }
+
+  validation {
+    condition = length(toset([for id in [
+      var.push_notifications.fcm_project_id,
+      var.push_notifications.google_project_number,
+      var.push_notifications.google_pool_id,
+      var.push_notifications.google_provider_id,
+      var.push_notifications.google_service_account,
+    ] : id == ""])) == 1
+    error_message = "push_notifications needs FCM's project id, the Google project number, pool id, provider id and service account all, or none."
+  }
+
+  # The number, not the id: Google's STS names a provider by its project's number.
+  validation {
+    condition     = var.push_notifications.google_project_number == "" || can(regex("^[0-9]+$", var.push_notifications.google_project_number))
+    error_message = "push_notifications.google_project_number is the Google project's number, digits only, not its id."
+  }
+
+  validation {
+    condition     = !var.push_notifications.ios_offered || var.push_notifications.apns_key_id != ""
+    error_message = "Offering push to iPhones needs APNs' key id and team id."
+  }
+
+  validation {
+    condition     = !var.push_notifications.android_offered || var.push_notifications.fcm_project_id != ""
+    error_message = "Offering push to Android needs FCM's project id and the Google ids."
+  }
+}
+
 variable "google_client_id" {
   description = <<-EOT
     The Google OAuth client this environment signs in with, from the Google console. Not a

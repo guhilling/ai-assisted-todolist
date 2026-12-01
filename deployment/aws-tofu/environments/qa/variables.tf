@@ -48,6 +48,32 @@ variable "apple_sign_in" {
   default = { services_id = "", key_id = "", team_id = "", offered = false }
 }
 
+variable "push_notifications" {
+  description = "Push notifications (#277): the APNs and FCM ids, and whether each platform is offered. Off while empty."
+  type = object({
+    apns_key_id            = string
+    apns_team_id           = string
+    fcm_project_id         = string
+    google_project_number  = string
+    google_pool_id         = string
+    google_provider_id     = string
+    google_service_account = string
+    ios_offered            = bool
+    android_offered        = bool
+  })
+  default = {
+    apns_key_id            = ""
+    apns_team_id           = ""
+    fcm_project_id         = ""
+    google_project_number  = ""
+    google_pool_id         = ""
+    google_provider_id     = ""
+    google_service_account = ""
+    ios_offered            = false
+    android_offered        = false
+  }
+}
+
 variable "google_client_id" {
   description = "The Google OAuth client id; empty keeps sign-in off. The secret is not here -- see sign-in.tf."
   type        = string

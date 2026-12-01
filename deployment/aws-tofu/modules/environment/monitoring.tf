@@ -20,14 +20,12 @@ locals {
     TASKFEST_MONITORING_PASSWORD_PARAMETER = local.monitoring ? local.monitoring_password : ""
   }
 
-  # What is sent: every log the Go backend writes, by the source name logship gives it.
-  shipped_logs = local.monitoring ? {
+  # What is sent: every log the Go backend writes, by the source name logship gives it, which is
+  # the job's key for each job but logship itself.
+  shipped_logs = local.monitoring ? merge({
     api        = aws_cloudwatch_log_group.api_function
     api-access = aws_cloudwatch_log_group.api_access
-    streams    = aws_cloudwatch_log_group.job["streams"]
-    orphans    = aws_cloudwatch_log_group.job["orphans"]
-    replay     = aws_cloudwatch_log_group.job["replay"]
-  } : {}
+  }, { for job, group in aws_cloudwatch_log_group.job : job => group if job != "logship" }) : {}
 }
 
 # Read without decrypting, so a parameter not yet created fails the plan rather than every batch.

@@ -2,10 +2,10 @@
 
 The Go backend (#547), ported from Quarkus: `cmd/api` serves every route of the contract, on
 Lambda or as a plain HTTP server; `cmd/streams`, `cmd/orphans` and `cmd/replay` are its
-background functions, and `cmd/logship` sends the logs to the monitoring server (#508). `build.sh`
-packages all five for Lambda; `serverless.tf` and `serverless-jobs.tf` in
-`deployment/aws-tofu/modules/environment/` create the functions (#554). `cmd/push`, which sends a
-change to a task to its owner's other devices (#277), joins them once its infrastructure is there.
+background functions, `cmd/logship` sends the logs to the monitoring server (#508), and `cmd/push`
+sends a change to a task to its owner's other devices (#277). `build.sh` packages all six for
+Lambda; `serverless.tf`, `serverless-jobs.tf` and `push.tf` in
+`deployment/aws-tofu/modules/environment/` create the functions (#554).
 [doc/deployment/serverless.md](../doc/deployment/serverless.md) has the design and how to run it.
 
 Gunnar does not write or read Go by choice, so the code has to be reviewable by what it does:

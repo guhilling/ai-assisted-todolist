@@ -223,6 +223,18 @@ def architecture(p: Palette) -> str:
             tint="aws"),
         *down(lc, 500, 560, "signs links"),
         *down(rc, 500, 560, "reads, writes"),
+
+        # Push (#277): the API hands each change to push, which reads the table and sends.
+        box(side_x, 420, side_w, 80,
+            ["push · Go on Lambda", "a change to a task, to the owner's", "other devices"], p,
+            accent=True),
+        arrow([(main_x + main_w, 460), (side_x, 460)], p),
+        label((main_x + main_w + side_x) / 2, 452, "async", p, size=11),
+        arrow([(side_x + 30, 500), (side_x + 30, 592), (right_x + left_w, 592)], p),
+        label(right_x + left_w + 8, 584, "reads", p, anchor="start", size=11),
+        box(side_x + 80, 560, side_w - 80, 64, ["APNs · FCM", "to the iPhones and Androids"], p,
+            tint="external"),
+        *down(side_x + 80 + (side_w - 80) / 2, 500, 560, "sends"),
         # Attachments (#204): the content goes both ways straight between the clients and S3.
         arrow([(main_x, 98), (20, 98), (20, 600), (main_x, 600)], p, accent=True, both=True),
         label(main_x, 646, "files, both ways: presigned PUT and GET, straight", p, anchor="start",
@@ -254,7 +266,8 @@ def architecture(p: Palette) -> str:
         label((right_x + left_w + side_x) / 2, 884, "draws", p, size=11),
 
         box(main_x, 980, left_w, 64, ["logship", "Go on Lambda \u00b7 qa"], p, accent=True),
-        box(right_x, 980, left_w, 64, ["10 alarms", "9 on metrics, 1 on a log line"], p, tint="aws"),
+        box(right_x, 980, left_w, 64, ["11 alarms", "10 on metrics, 1 on a log line"], p,
+            tint="aws"),
         *down(lc - 50, 924, 980, None),
         label(lc - 38, 956, "subscription", p, anchor="start", size=11),
         arrow([(rc, 924), (rc, 980)], p),
@@ -283,10 +296,13 @@ def architecture(p: Palette) -> str:
         "exchanges the code with Google itself, and the browser holds a session cookie, never a "
         "token, while the apps send their ID token as a Bearer token. The api function reads and "
         "writes one DynamoDB table and signs links to the attachment bucket, so files go both "
-        "ways straight between the clients and S3. The table's stream feeds the streams "
+        "ways straight between the clients and S3. It hands each change to a task, "
+        "asynchronously, to the push function, Go on Lambda, which reads the table and sends "
+        "the change through Apple's APNs and Google's FCM to the owner's other phones. The "
+        "table's stream feeds the streams "
         "function, and EventBridge Scheduler runs orphans and replay. Every function and the "
         "HTTP API report metrics to CloudWatch, which a CloudWatch dashboard draws, and write "
-        "their log lines to CloudWatch Logs. Ten alarms, nine on the metrics and one on the "
+        "their log lines to CloudWatch Logs. Eleven alarms, ten on the metrics and one on the "
         "orphan clean-up's log line through a metric filter, notify an SNS topic, which mails "
         "Gunnar. In qa, a subscription filter also hands every log line to logship, which sends "
         "it over HTTPS with basic auth to VictoriaLogs and Perses on a shared Hetzner VM, which "

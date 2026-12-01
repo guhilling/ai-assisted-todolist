@@ -16,7 +16,7 @@ IPv4 address. So environments were taken down when idle, and `env.sh up` and `do
 chore that was easy to forget: qa once ran four days unnoticed.
 
 Serverless bills per request instead. At TaskFest's traffic, an environment that is **always up**
-costs about **$1.70 a month** at list price ([cost.md](cost.md#now)):
+costs about **$1.80 a month** at list price ([cost.md](cost.md#now)):
 
 | | Price in eu-central-1 | At demo traffic |
 | --- | --- | --- |
@@ -46,12 +46,12 @@ Nothing to take down, and `prod` can simply stay up.
                                                           └──> S3 (attachments)
 ```
 
-- **Five functions** (#554, #508): `api` serves every route behind the HTTP API; `streams` follows
-  the table's stream and deletes the files of attachments that go; `orphans` and `replay` run on a
-  schedule; `logship` sends the logs on to the monitoring server, where an environment names one
-  ([observability.md](observability.md#the-monitoring-server)). [The infrastructure](#the-infrastructure) says what each is given.
-  A sixth, `push`, sends a change to a task to its owner's other devices ([Push](#push), #277); its
-  code is in, and it is built and deployed from #277's step 4 on, which creates it in AWS.
+- **Six functions** (#554, #508, #277): `api` serves every route behind the HTTP API; `streams`
+  follows the table's stream and deletes the files of attachments that go; `orphans` and `replay`
+  run on a schedule; `logship` sends the logs on to the monitoring server, where an environment
+  names one ([observability.md](observability.md#the-monitoring-server)); `push` sends a change to
+  a task to its owner's other devices ([Push](#push)). [The infrastructure](#the-infrastructure)
+  says what each is given.
 - **DynamoDB, one table.** The partition key is the user, `USER#<sha256 of the email>`; the sort
   key says what the item is: `META` for the user, `TASK#<id>`, `DRAFT#<id>`, `ATT#<id>`, and
   `SESSION#<key>` for each of the website's and the apps' sessions, so that deleting the account
@@ -414,10 +414,13 @@ the owner's devices but the one that made it (#277,
   (`//iam.googleapis.com/projects/<n>/locations/global/workloadIdentityPools/<pool>/providers/<p>`),
   and `TASKFEST_GOOGLE_SERVICE_ACCOUNT`, the service account's email. A platform with only some
   of its settings fails the start rather than being skipped without a word.
-- **Not built or deployed yet.** `build.sh`, the release and `deploy-serverless.py` know five
-  functions; `push` joins them with #277's step 4, which creates it, its role and its settings,
-  and lets the API's role invoke it. Until then `TASKFEST_PUSH_FUNCTION` is unset everywhere,
-  and the API invokes nothing.
+- **Its infrastructure** is `push.tf` and one of the jobs in `serverless-jobs.tf`, below
+  ([The infrastructure](#the-infrastructure)). The function exists in both environments, so the
+  deploy always finds it, but sends nothing until `push_notifications.ios_offered` or
+  `android_offered`, each platform's switch: until then it has no platform's settings, and the
+  API has no `TASKFEST_PUSH_FUNCTION` and invokes nothing. What Apple and Google need is made by
+  hand, per environment, and so is switching off
+  ([names-and-certificates.md](names-and-certificates.md#push-notifications-277)).
 
 ## Deleting an account
 
@@ -692,7 +695,8 @@ both environments alike. The functions, the API and the table bill per request; 
   people's data with it.
 - **The `api` function**, arm64, 512 MB ([measured](#what-the-spike-measured)), with a timeout
   of 28 seconds, under the HTTP API's own 30. Its role reaches its own table, its part of the
-  attachment bucket, the Google client secret and its log group, nothing else.
+  attachment bucket, the sign-in secrets, its log group and, once push is offered, the `push`
+  function's alias, nothing else.
 - **The HTTP API** sends every request to it. Its address is public, so CloudFront adds a header
   with a secret, `X-Origin-Verify`, and the function refuses any request without it with a 403
   (`lambdahttp.FromOrigin`); OpenTofu generates the secret. A Secrets Manager secret would cost
@@ -725,13 +729,28 @@ does:
   container files orphans on its first run and raised the alarm, and `replay` would have pruned the
   containers' deletion records, so #577 had switched both off for a day.
 - The Go orphan clean-up's alert line feeds the orphan alarm's metric through a metric filter.
+- `push` (#277, `push.tf`) is invoked by the API alone, asynchronously, on its alias `live`, and
+  given 60 seconds: each request to APNs, FCM or Google's token exchange is bounded at ten, and
+  eight devices are sent to at a time. Its role reads the table (`GetItem`, `Query`,
+  `BatchGetItem`) and deletes a device its push service no longer knows (`DeleteItem`, which
+  authorises the transaction's deletes), reads the APNs key `taskfest-<env>-apns-key` once its
+  key id is given, and writes its log, which goes to the monitoring server with the others. FCM
+  needs no AWS permission: Google's STS checks the role's own signed `GetCallerIdentity`. Its
+  settings come from `push_notifications`: per platform, only once `ios_offered` or
+  `android_offered`, and the APNs key's read only with iPhones, so a key not yet in can never stop
+  Android; either flag gives the API's role `lambda:InvokeFunction` on the alias and sets
+  `TASKFEST_PUSH_FUNCTION` to its ARN. Lambda tries an event that fails twice more, its default,
+  but drops one older than five minutes, not the default six hours: a push is news only while the
+  change is, and a phone told hours late that a task was added is worse than told nothing. Its
+  errors have an alarm, `push-errors`, and its runs and errors are on the dashboard.
 
 **The alarms**, each $0.10 a month, mail through the existing topic on entering ALARM and on leaving
 it: the API function's errors and throttles, the HTTP API's server errors, at least five in one
 five-minute period (#558, Gunnar's threshold), the HTTP API's request count, at least 20,000 in an
 hour (#607), the stream function more than ten minutes behind (it reports a failed record rather
-than failing, so its errors would never show one), the scheduled functions' errors, and the table's
-throttled reads and writes. That is nine per environment, and the orphan alarm the tenth.
+than failing, so its errors would never show one), the scheduled functions' errors, `push`'s
+errors (#277), and the table's throttled reads and writes. That is ten per environment, and the
+orphan alarm the eleventh.
 
 **The dashboard** `taskfest-<env>-go-backend` (#558, `serverless-dashboard.tf`) shows the requests
 and their answers, the time they take, the API function's time, errors and throttles, the jobs'
@@ -756,7 +775,7 @@ The plan it shows says what will change before anything happens.
 
 **A release deploys the code** (#555), as it deploys the site:
 
-- **`release.yml` builds the five functions once**, from the tag, with the version `GET /api/version`
+- **`release.yml` builds the six functions once**, from the tag, with the version `GET /api/version`
   reports, and attaches them to the release as `taskfest-serverless-<version>-<function>.zip`.
 - **`deploy-serverless.yml` deploys them**, to qa after every final release, and to prod by hand
   through its protected environment, as the containers were. `deploy-serverless.py` uploads each
@@ -777,8 +796,12 @@ The plan it shows says what will change before anything happens.
   `aws lambda update-alias --function-name <name> --name live --function-version <version>`, with
   the administrator, puts it where the log says it was. **A rollback** is `deploy-serverless.yml`
   with the previous release's tag.
-- **The deploy role** may upload, publish, invoke and move the aliases of these five functions, and
-  nothing else of them: no setting, no permission.
+- **The deploy role** may upload, publish, invoke and move the aliases of these six functions, and
+  nothing else of them: no setting, no permission. A release from before a function existed,
+  `logship` after v1.6.1 and `push` after v1.8.4, leaves it where it is, so a rollback to one
+  still deploys; any later release must have it. **So `push`'s apply, which creates it and lets
+  the deploy role reach it, comes in both environments before the first release with it is
+  deployed**, or that deploy fails before it moves any alias.
 - **A change of the functions' settings by OpenTofu reaches what serves only through a deploy.** A
   published version keeps the settings it was published with, and the aliases name versions, so an
   apply changes the unpublished code's settings alone. After an apply that changes them -- a
@@ -796,7 +819,7 @@ before it, with the administrator, as #578's did:
 
 ```sh
 for env in qa prod; do
-  for c in api streams orphans replay logship; do
+  for c in api streams orphans replay logship push; do
     AWS_PROFILE=<admin profile> aws lambda update-function-code --region eu-central-1 \
       --function-name "taskfest-$env-$c" --zip-file "fileb://serverless/dist/$c.zip" >/dev/null
   done
