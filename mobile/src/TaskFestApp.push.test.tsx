@@ -193,3 +193,74 @@ describe('the offer of notifications, with push (#277)', () => {
     ).toBeOnTheScreen()
   })
 })
+
+describe('a push held back, and a push tapped from the background (#277)', () => {
+  it('reloads the board once the form held back a push that arrived over it', async () => {
+    const { push, arrive } = pushing()
+    const { deps, user } = await start({ push })
+
+    await user.press(screen.getByRole('button', { name: 'Add a task' }))
+    await arrive()
+    expect(deps.fetchTasks).toHaveBeenCalledTimes(1)
+    await user.press(screen.getByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() => expect(deps.fetchTasks).toHaveBeenCalledTimes(2))
+  })
+
+  it('reloads the board once a change on its way held back a push', async () => {
+    const { push, arrive } = pushing()
+    let answer: (task: unknown) => void = () => undefined
+    const update = jest.fn(() => new Promise((resolve) => (answer = resolve)))
+    const { deps, user } = await start({
+      push,
+      changes: { create: jest.fn(), update: update as never, remove: jest.fn(), restore: jest.fn() },
+    })
+
+    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await arrive()
+    expect(deps.fetchTasks).toHaveBeenCalledTimes(1)
+    await act(async () => answer({ ...water, state: 'DONE' }))
+
+    await waitFor(() => expect(deps.fetchTasks).toHaveBeenCalledTimes(2))
+  })
+
+  it('reloads once, not twice, when a tap brings the app back to the foreground', async () => {
+    const comeBack = foreground()
+    const { push, tap } = pushing()
+    const { deps } = await start({ push })
+
+    await comeBack()
+    await tap()
+
+    await waitFor(() => expect(deps.fetchTasks).toHaveBeenCalledTimes(2))
+    await act(async () => undefined)
+    expect(deps.fetchTasks).toHaveBeenCalledTimes(2)
+  })
+
+  it('reloads once, whichever of the two the phone says first', async () => {
+    const comeBack = foreground()
+    const { push, tap } = pushing()
+    const { deps } = await start({ push })
+
+    await tap()
+    await comeBack()
+
+    await waitFor(() => expect(deps.fetchTasks).toHaveBeenCalledTimes(2))
+    await act(async () => undefined)
+    expect(deps.fetchTasks).toHaveBeenCalledTimes(2)
+  })
+
+  it('reloads for a tap long after the app came back, as on Android’s shade over the open app', async () => {
+    const comeBack = foreground()
+    const { push, tap } = pushing()
+    let clock = reminding.NOW
+    const { deps } = await start({ push, now: () => clock })
+
+    await comeBack()
+    await waitFor(() => expect(deps.fetchTasks).toHaveBeenCalledTimes(2))
+    clock += 60_000
+    await tap()
+
+    await waitFor(() => expect(deps.fetchTasks).toHaveBeenCalledTimes(3))
+  })
+})

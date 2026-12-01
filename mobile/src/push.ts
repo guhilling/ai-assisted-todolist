@@ -52,11 +52,14 @@ export type SendRegistration = (caller: Caller, installationId: string, registra
 export type Push = {
   /**
    * Registers this phone for the session's pushes, if notifications are allowed: with the token
-   * handed in, or the platform's. Sent once per session and token, and never throws: a phone that
-   * cannot be registered gets no pushes, and the app works on.
+   * handed in, or the one known -- asked of the platform once per run. Sent once per session and
+   * token, and never throws: a phone that cannot be registered gets no pushes, and the app works on.
    */
   register(caller: Caller, token?: PushToken): Promise<void>
-  /** Calls back with every new token, until the function handed back is called. */
+  /**
+   * Calls back with every new token, until the function handed back is called: not with the one the
+   * platform hands over again when asked for it.
+   */
   onTokenChange(listener: (token: PushToken) => void): () => void
   /** Calls back when a push arrives while the app is in the foreground, until let go. */
   onArrival(listener: () => void): () => void
@@ -84,19 +87,50 @@ export function createPush(
 ): Push {
   /** What was last registered, or is being: the session's token and the push token. */
   let registered: string | null = null
+  /** The token last known: asked for once per run, then the listener's -- a new one replaces it. */
+  let latest: PushToken | null = null
+  /** The platform being asked for the token: it hands the same one to the listener meanwhile. */
+  let asking: Promise<unknown> | null = null
+  /** Whether Android's channel was made in this run: once is enough. */
+  let channelMade = false
+
+  const keyOf = (caller: Caller, token: PushToken) => `${caller.token} ${String(token.data)}`
+
+  const tokenNow = async () => {
+    if (!latest) {
+      const answer = api.getDevicePushTokenAsync()
+      asking = answer.catch(() => undefined)
+      try {
+        latest = await answer
+      } finally {
+        asking = null
+      }
+    }
+    return latest
+  }
 
   const registerNow = async (caller: Caller, handed?: PushToken) => {
+    if (handed) {
+      latest = handed
+      // Registered already: nothing to ask the platform.
+      if (registered === keyOf(caller, handed)) {
+        return
+      }
+    }
     if (!(await api.getPermissionsAsync()).granted) {
       return
     }
     // Android shows a push only on a channel that exists, and asks nothing before one does.
-    await api.createChannel(PUSH_CHANNEL, channelName)
-    const token = handed ?? (await api.getDevicePushTokenAsync())
+    if (!channelMade) {
+      await api.createChannel(PUSH_CHANNEL, channelName)
+      channelMade = true
+    }
+    const token = handed ?? (await tokenNow())
     const platform = PLATFORMS[token.type]
     if (!platform || typeof token.data !== 'string') {
       throw new Error(`A ${token.type} push token is none the backend sends to.`)
     }
-    const key = `${caller.token} ${token.data}`
+    const key = keyOf(caller, token)
     if (registered === key) {
       return
     }
@@ -120,8 +154,21 @@ export function createPush(
       }
     },
 
+    // Only a token that is new: the platform hands the one it was just asked for to the listener
+    // too, on iOS and Android alike, and that one is being registered already.
     onTokenChange(listener) {
-      const subscription = api.addPushTokenListener(listener)
+      const passOn = (token: PushToken) => {
+        if (token.data !== latest?.data) {
+          listener(token)
+        }
+      }
+      const subscription = api.addPushTokenListener((token) => {
+        if (asking) {
+          void asking.then(() => passOn(token))
+        } else {
+          passOn(token)
+        }
+      })
       return () => subscription.remove()
     },
 

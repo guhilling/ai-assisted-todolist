@@ -456,17 +456,16 @@ const dependencies: Dependencies = {
   },
   reminders,
   exactAlarms,
-  // qa and prod only: the dev build has no push, and makes none of it (#277).
-  push: variant.push
-    ? createPush(
-        pushApi,
-        // In the keychain, beside the app session: push.ts says why.
-        installationIdFrom(SecureStore, Crypto.randomUUID),
-        (caller, installationId, registration) => registerDevice({ ...caller, appVersion }, installationId, registration),
-        language,
-        catalogues[language].reminders.changesChannel,
-      )
-    : undefined,
+  // Used by TaskFestApp only where the variant has push, qa and prod (#277): made here in every
+  // build, it does nothing until then.
+  push: createPush(
+    pushApi,
+    // In the keychain, beside the app session: push.ts says why.
+    installationIdFrom(SecureStore, Crypto.randomUUID),
+    (caller, installationId, registration) => registerDevice({ ...caller, appVersion }, installationId, registration),
+    language,
+    catalogues[language].reminders.changesChannel,
+  ),
   fetchMinimumAppVersion: () => fetchMinimumAppVersion(variant.apiBaseUrl, appVersion),
   // Hermes keeps the zone it started in until told otherwise (#526).
   resetTimeZone: resetTimeZoneCache,

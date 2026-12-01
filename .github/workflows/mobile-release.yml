@@ -133,8 +133,14 @@ jobs:
             exit 1
           fi
           printf '%s' "$GOOGLE_SERVICES_JSON" > "google-services.$APP_VARIANT.json"
-          python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "google-services.$APP_VARIANT.json" 2>/dev/null \
-            || { echo "::error::${{ matrix.google-services }} is no JSON."; exit 1; }
+          # The variant's own: a file with a client for this package, or Gradle fails far later.
+          python3 -c '
+          import json, sys
+          clients = json.load(open(sys.argv[1]))["client"]
+          names = {c["client_info"]["android_client_info"]["package_name"] for c in clients}
+          sys.exit(sys.argv[2] not in names)
+          ' "google-services.$APP_VARIANT.json" "${{ matrix.package }}" 2>/dev/null \
+            || { echo "::error::The secret ${{ matrix.google-services }} of the GitHub environment app-stores is no google-services.json with a client for ${{ matrix.package }}."; exit 1; }
       - uses: actions/setup-node@v7
         with:
           node-version: '24'

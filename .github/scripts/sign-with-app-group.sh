@@ -10,8 +10,10 @@
 # included, "production" on qa and prod, whose App IDs have push (#277), and absent from the dev
 # build, which has none (app.config.ts). Anything a plugin adds stays, and the export fails if the
 # App ID does not allow it, rather than leaving it out unnoticed. Nested code first, since a
-# signature covers what is inside. Mobile CI runs this on its simulator build, so a release finds
-# it working.
+# signature covers what is inside. Mobile CI runs this on its simulator build of dev, so a release
+# finds the App Group's signing working; the push entitlement, which dev does not have, is first
+# signed by a release build of qa or prod, as Firebase's file is first built into one on Android
+# (doc/mobile/push.md).
 set -euo pipefail
 
 app="$1"

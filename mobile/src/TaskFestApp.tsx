@@ -144,6 +144,12 @@ export type Dependencies = {
   now(): number
 }
 
+/**
+ * How close together a tapped push and the return to the foreground it brings count as one (#277):
+ * the phone tells of both, in either order, within moments.
+ */
+const TAP_PAIR_MS = 2000
+
 /** How long a link to a file is used again: minutes, where the backend signs it for an hour. */
 const LINK_KEPT_MS = 5 * 60 * 1000
 
@@ -276,7 +282,7 @@ export function TaskFestApp({
     incoming,
     resetTimeZone,
   } = dependencies
-  /** Push, where the variant has it (#277): the dev build has none, whatever it is handed. */
+  /** Push, where the variant has it (#277) -- decided here alone: dev has none, whatever it is handed. */
   const push = variant.push ? pushIfAny : undefined
   const messages = catalogues[language]
   const darkMode = useColorScheme() === 'dark'
@@ -774,25 +780,72 @@ export function TaskFestApp({
   /** How often the start has been tried: "try again" raises it, and the effect below runs anew. */
   const [attempt, setAttempt] = useState(0)
 
+  /**
+   * Whether a push arrived or was tapped while something held the start over back (#277): it is
+   * owed, and comes once the form or sheet is closed or the change answered -- or with whatever
+   * start over comes first, such as the return from a file opened in another app.
+   */
+  const owedByPush = useRef(false)
+  /**
+   * Starts over, when nothing holds it back: no form or account sheet open, no sign-in, no file
+   * being opened and no change on its way. Coming back to the foreground does, and so does a push
+   * (#277). Hands back whether it did.
+   */
+  const startOverIfFree = useCallback(() => {
+    if (sheetOpen.current || signingIn.current || opening.current || inFlight.current > 0) {
+      return false
+    }
+    owedByPush.current = false
+    // A board that could not be loaded says it is being loaded again, as "Try again" does.
+    setState((current) => (current.kind === 'board' && current.kept ? { ...current, kept: 'loading' } : current))
+    setAttempt((count) => count + 1)
+    return true
+  }, [])
+
+  /** Starts over if a push is owed one and nothing holds it back any more. */
+  const settleOwed = useCallback(() => {
+    if (owedByPush.current) {
+      startOverIfFree()
+    }
+  }, [startOverIfFree])
+  useEffect(() => {
+    // After the effect above that keeps sheetOpen, which runs first.
+    if (form === null && account === null) {
+      settleOwed()
+    }
+  }, [form, account, settleOwed])
+
+  /**
+   * The last start over that a return to the foreground or a tapped push made, and when (#277). A
+   * push tapped in the background brings the app back to the foreground, and the phone tells of
+   * both, in either order: one start over is enough for the pair, so the second of the two within
+   * {@link TAP_PAIR_MS} of the first is left out. A tap long after -- on Android's notification
+   * shade, pulled over the open app -- starts over on its own, and so does every return to the
+   * foreground without a tap.
+   */
+  const lastStartOver = useRef<{ tap: boolean; at: number } | null>(null)
+  const startOverFor = useCallback(
+    (tap: boolean) => {
+      const last = lastStartOver.current
+      if (last && last.tap !== tap && now() - last.at < TAP_PAIR_MS) {
+        lastStartOver.current = null
+        return
+      }
+      if (startOverIfFree()) {
+        lastStartOver.current = { tap, at: now() }
+      } else if (tap) {
+        owedByPush.current = true
+      }
+    },
+    [now, startOverIfFree],
+  )
+
   // Back in the foreground, the app starts over: the backend may no longer serve this release,
   // and the board may have changed meanwhile. Not while a form or the account sheet is open or a
   // change is on its way, though: the sheet would lose what was typed -- and the account sheet's
   // own legal links leave the app -- and the board could miss the change. Nor while signing in:
   // the browser coming back is a return to the foreground, and starting over then finds no session
   // yet and could forget the one the sign-in is about to save.
-  /**
-   * Starts over, when nothing holds it back: no form or account sheet open, no sign-in, no file
-   * being opened and no change on its way. Coming back to the foreground does, and so does a push
-   * (#277).
-   */
-  const startOverIfFree = useCallback(() => {
-    if (!sheetOpen.current && !signingIn.current && !opening.current && inFlight.current === 0) {
-      // A board that could not be loaded says it is being loaded again, as "Try again" does.
-      setState((current) => (current.kind === 'board' && current.kept ? { ...current, kept: 'loading' } : current))
-      setAttempt((count) => count + 1)
-    }
-  }, [])
-
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) => {
       if (next === 'active') {
@@ -809,23 +862,28 @@ export function TaskFestApp({
       }
       // Not while a file is open in another app, or being opened: coming back from it is no reason.
       if (next === 'active') {
-        startOverIfFree()
+        startOverFor(false)
       }
     })
     return () => subscription.remove()
-  }, [startOverIfFree])
+  }, [startOverFor])
 
   // A push (#277) says a task changed on another device: arrived while the app is in the
   // foreground, where it shows nothing (`foregroundBehaviour`), or tapped, the board loads anew --
   // and the reminders follow it. Not over a form or a change on its way, as on coming back to the
-  // foreground; the next load brings the change. A new token is registered as it comes.
+  // foreground: then it is owed, and comes once they are done. A new token is registered as it
+  // comes.
   useEffect(() => {
     if (!push) {
       return
     }
     const stops = [
-      push.onArrival(startOverIfFree),
-      push.onOpened(startOverIfFree),
+      push.onArrival(() => {
+        if (!startOverIfFree()) {
+          owedByPush.current = true
+        }
+      }),
+      push.onOpened(() => startOverFor(true)),
       push.onTokenChange((token) => {
         sessionNow()
           .then((session) => session && registerForPush(session, token))
@@ -833,7 +891,7 @@ export function TaskFestApp({
       }),
     ]
     return () => stops.forEach((stop) => stop())
-  }, [push, registerForPush, sessionNow, startOverIfFree])
+  }, [push, registerForPush, sessionNow, startOverFor, startOverIfFree])
 
   useEffect(() => {
     /** From the kept session to the board, or to the sign-in. */
@@ -1170,6 +1228,10 @@ export function TaskFestApp({
       return await change()
     } finally {
       inFlight.current -= 1
+      // A push held back by the change is owed its start over now (#277).
+      if (inFlight.current === 0) {
+        settleOwed()
+      }
     }
   }
 

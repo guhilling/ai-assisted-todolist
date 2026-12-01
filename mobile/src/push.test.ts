@@ -257,3 +257,95 @@ describe('the installation’s id (#277)', () => {
     await expect(id()).resolves.toBe(INSTALLATION)
   })
 })
+
+describe('what registering asks of the platform (#277)', () => {
+  it('makes Android’s channel once per run', async () => {
+    const { api } = platform()
+    const { push } = pushWith(api)
+
+    await push.register(caller)
+    await push.register({ ...caller, token: 'taskfest_app_ada_again' })
+
+    expect(api.createChannel).toHaveBeenCalledTimes(1)
+  })
+
+  it('makes it again next time when the platform would not', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { api } = platform()
+    api.createChannel.mockRejectedValueOnce(new Error('no'))
+    const { push, send } = pushWith(api)
+
+    await push.register(caller)
+    await push.register(caller)
+
+    expect(api.createChannel).toHaveBeenCalledTimes(2)
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for the token once per run, and registers a new session with the one it has', async () => {
+    const { api } = platform()
+    const { push, send } = pushWith(api)
+
+    await push.register(caller)
+    await push.register(caller)
+    await push.register({ ...caller, token: 'taskfest_app_ada_again' })
+
+    expect(api.getDevicePushTokenAsync).toHaveBeenCalledTimes(1)
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(send).toHaveBeenLastCalledWith({ ...caller, token: 'taskfest_app_ada_again' }, INSTALLATION, expect.anything())
+  })
+
+  it('asks nothing more when the platform hands over the token it was just asked for', async () => {
+    const { api, listeners } = platform()
+    const { push, send } = pushWith(api)
+    const onToken = jest.fn((token: PushToken) => void push.register(caller, token))
+    push.onTokenChange(onToken)
+
+    await push.register(caller)
+    // iOS and Android hand the token they were asked for to the token's listeners as well.
+    listeners.token.forEach((listener) => listener({ type: 'ios', data: 'a1b2c3' }))
+    await Promise.resolve()
+
+    expect(onToken).not.toHaveBeenCalled()
+    expect(api.getPermissionsAsync).toHaveBeenCalledTimes(1)
+    expect(api.createChannel).toHaveBeenCalledTimes(1)
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('passes on no token the platform hands over while it is being asked for that one', async () => {
+    const { api, listeners } = platform()
+    let hand: (token: PushToken) => void = () => undefined
+    api.getDevicePushTokenAsync.mockImplementation(() => new Promise((resolve) => (hand = resolve)))
+    const { push, send } = pushWith(api)
+    const onToken = jest.fn()
+    push.onTokenChange(onToken)
+
+    const registering = push.register(caller)
+    await waitFor(() => expect(api.getDevicePushTokenAsync).toHaveBeenCalled())
+    // The listener may hear of it before the answer arrives.
+    listeners.token.forEach((listener) => listener({ type: 'ios', data: 'a1b2c3' }))
+    hand({ type: 'ios', data: 'a1b2c3' })
+    await registering
+
+    expect(onToken).not.toHaveBeenCalled()
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('registers a new token from the listener, and uses it from then on', async () => {
+    const { api, listeners } = platform()
+    const { push, send } = pushWith(api)
+    push.onTokenChange((token) => void push.register(caller, token))
+
+    await push.register(caller)
+    listeners.token.forEach((listener) => listener({ type: 'ios', data: 'rolled' }))
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(2))
+    await push.register({ ...caller, token: 'taskfest_app_ada_again' })
+
+    expect(send).toHaveBeenLastCalledWith({ ...caller, token: 'taskfest_app_ada_again' }, INSTALLATION, {
+      platform: 'IOS',
+      token: 'rolled',
+      language: 'en',
+    })
+    expect(api.getDevicePushTokenAsync).toHaveBeenCalledTimes(1)
+  })
+})

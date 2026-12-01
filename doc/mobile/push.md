@@ -38,9 +38,12 @@ backend, so the app never unregisters. It registers:
 
 Nothing is registered while notifications are not allowed. Each registration is sent once per app
 session and token: a load that finds both as they were sends nothing, a new sign-in sends again,
-as the backend ties the device to the session. One that fails -- no connection, a backend from
-before #277 that answers 404, an Android build without Firebase, a simulator without APNs -- is
-logged and tried again at the next load. It never shows an error or holds up the board.
+as the backend ties the device to the session. The platform is asked for the token once per run,
+and the channel made once; after that the listener's tokens count, but not the one the platform
+hands it again whenever it is asked for one, which is being registered already. A registration
+that fails -- no connection, a backend from before #277 that answers 404, an Android build without
+Firebase, a simulator without APNs -- is logged and tried again at the next load. It never shows
+an error or holds up the board.
 
 **The installation id** is a UUID in lower case with its hyphens, made once with expo-crypto's
 `randomUUID` and kept in the keychain beside the app session. It is no secret; the keychain is
@@ -55,9 +58,12 @@ the app session does, so a reinstalled app registers as the same phone rather th
   (`foregroundBehaviour` and `isPush` in `mobile/src/push.ts`).
 - **Tapped**, a push opens the app on the board, which loads anew. There is no link to the task
   itself.
+- **A tap that brings the app back** is told of twice, as a tap and as the return to the
+  foreground, in either order: the board loads once for the pair, for whichever comes first within
+  two seconds. A tap later than that, on Android's shade pulled over the open app, loads it again.
 - Neither reloads over a form or the account sheet that is open, nor while a change is on its way,
-  just as coming back to the foreground does not ([account.md](account.md)). The next load brings
-  the change.
+  just as coming back to the foreground does not ([account.md](account.md)). The reload is owed
+  then, and comes once the form or sheet is closed or the change answered.
 
 ## Android: the channel
 
@@ -84,7 +90,8 @@ names. Each environment has its own
 of the `app-stores` environment: `TASKFEST_QA_GOOGLE_SERVICES_JSON` and
 `TASKFEST_PROD_GOOGLE_SERVICES_JSON` ([distribution.md](distribution.md)). The release's Android
 job writes the variant's to `mobile/google-services.<variant>.json` before it builds, and fails
-there, naming the secret, when it is empty. The file is git-ignored, and `mobile/app.config.ts`
+there, naming the secret, when it is empty, or no `google-services.json` with a client for the
+variant's package. The file is git-ignored, and `mobile/app.config.ts`
 names it as `android.googleServicesFile` only where the variant has push and the file is there: CI's
 builds and local ones build without it, and their registration fails quietly. iOS needs no such
 file.
