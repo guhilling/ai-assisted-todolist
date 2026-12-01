@@ -130,36 +130,43 @@ sie wird nicht an die Anwendung übertragen.
 ### Benachrichtigungen über geänderte Aufgaben
 
 Erlauben Sie in der TaskFest-App Benachrichtigungen, wird eine Änderung an einer Ihrer Aufgaben auf
-Ihren anderen Telefonen angezeigt, die bei Ihrem Konto angemeldet sind, etwa „Neu: Milch kaufen“;
-das Telefon, auf dem die Änderung gemacht wurde, erhält keine. Sie können sie jederzeit in den
-Einstellungen Ihres Telefons abschalten; unter Android schaltet der Kanal *Geänderte Aufgaben* nur
-diese ab und lässt die Erinnerungen an fällige Aufgaben bestehen.
+Ihren anderen Telefonen und Tablets angezeigt, die bei Ihrem Konto angemeldet sind, etwa „Neu:
+Milch kaufen“; das Gerät, auf dem die Änderung gemacht wurde, erhält keine. Sie können sie
+jederzeit in den Einstellungen Ihres Geräts abschalten; unter Android schaltet der Kanal
+*Geänderte Aufgaben* nur diese ab und lässt die Erinnerungen an fällige Aufgaben bestehen.
 
 - **Was die App anmeldet:** Sobald Benachrichtigungen erlaubt sind, sendet die App der Anwendung
-  eine Kennung, die sie für diese Installation erzeugt hat, die Plattform Ihres Telefons (iOS oder
-  Android), das Push-Token, das der Push-Dienst Ihres Telefons der App ausgestellt hat, und die
+  eine Kennung, die sie für diese Installation erzeugt hat, die Plattform Ihres Geräts (iOS oder
+  Android), das Push-Token, das der Push-Dienst Ihres Geräts der App ausgestellt hat, und die
   Sprache der App. Diese werden bei Ihrem Konto gespeichert, an die Sitzung der App gebunden und
   gelöscht, wenn diese Sitzung endet (siehe *Das Sitzungs-Cookie*), oder früher, wenn der
-  Push-Dienst das Token als nicht mehr gültig meldet. Die Kennung der Installation wird außerdem
-  auf Ihrem Telefon aufbewahrt, damit eine neu installierte App als dasselbe Telefon gilt.
+  Push-Dienst das Token als nicht mehr gültig meldet.
+- **Die Kennung der Installation** ist ein Zufallswert, den die App auf Ihrem Gerät aufbewahrt,
+  damit eine neu installierte App als dasselbe Gerät gilt, und an niemanden außer der Anwendung
+  sendet. Unter Android wird sie mit der App gelöscht; auf einem iPhone oder iPad bleibt sie im
+  Schlüsselbund des Geräts auch nach dem Löschen der App erhalten, bis das Gerät zurückgesetzt wird.
 - **Was eine Benachrichtigung enthält:** den Titel „TaskFest“, was geschehen ist, die Beschreibung
   der Aufgabe und ihre interne Nummer. Die Anwendung übergibt sie mit dem Push-Token an Apples
-  Push-Dienst (APNs) für ein iPhone oder an Googles Firebase Cloud Messaging (FCM) für ein
-  Android-Telefon, die sie zustellen. Je nach den Einstellungen Ihres Telefons ist die
+  Push-Dienst (APNs) für ein iPhone oder iPad oder an Googles Firebase Cloud Messaging (FCM) für
+  ein Android-Gerät, die sie zustellen. Je nach den Einstellungen Ihres Geräts ist die
   Benachrichtigung und mit ihr die Beschreibung der Aufgabe auf dem Sperrbildschirm zu sehen.
 - **Firebase unter Android:** Die Android-App enthält Firebase Cloud Messaging, das die
   Installation bei jedem Start der App bei Google anmeldet, auch bevor Sie Benachrichtigungen
-  erlauben. Es erzeugt eine Firebase-Installationskennung und sendet sie mit der Version der App
-  sowie Modell, Marke und Android-Version Ihres Telefons. Wie lange Google sie aufbewahrt, steht in
+  erlauben, und auch, wenn Sie es nie tun. Es erzeugt eine Firebase-Installationskennung und sendet
+  sie mit der Version der App sowie Modell, Marke und Android-Version Ihres Geräts. Wie lange
+  Google sie aufbewahrt, steht in
   [Privacy and Security in Firebase](https://firebase.google.com/support/privacy).
-- **Das Protokoll des Versands** enthält je Telefon die Kennung der Installation, die Plattform und
-  ob die Benachrichtigung zugestellt wurde; nie die Beschreibung der Aufgabe und nie das
-  Push-Token. Es wird aufbewahrt wie unter *Technische Protokolle* beschrieben.
+- **Das Protokoll des Versands** enthält je Änderung die interne Nummer der Aufgabe und was mit ihr
+  geschehen ist, und je Gerät die Kennung der Installation, die Plattform und ob der Push-Dienst
+  die Benachrichtigung angenommen hat, oder warum nicht; nie die Beschreibung der Aufgabe und nie
+  das Push-Token. Es wird aufbewahrt wie unter *Technische Protokolle* beschrieben.
 
 Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, die Zustellung der Benachrichtigungen, um die Sie mit
-Ihrer Erlaubnis gebeten haben. Das Aufbewahren der Kennung der Installation auf Ihrem Telefon und
+Ihrer Erlaubnis gebeten haben. Das Aufbewahren der Kennung der Installation auf Ihrem Gerät und
 das Auslesen des Push-Tokens sind für diesen Dienst unbedingt erforderlich (§ 25 Abs. 2 Nr. 2
-TDDDG).
+TDDDG). Die Anmeldung durch Firebase beim Start der App: Art. 6 Abs. 1 lit. f DSGVO, das
+berechtigte Interesse daran, dass die Android-App Benachrichtigungen zustellen kann, sobald Sie sie
+erlauben, und § 25 Abs. 2 Nr. 2 TDDDG, als Teil der App, die Sie installiert haben.
 
 ### Technische Protokolle
 

@@ -119,33 +119,40 @@ not sent to the application.
 ### Notifications of changed tasks
 
 If you allow notifications in the TaskFest app, a change to one of your tasks is announced on your
-other phones signed in to your account, for example "Added: Buy milk"; the phone that made the
-change gets none. You can switch them off in your phone's settings at any time; on Android, the
-channel *Changed tasks* switches off these alone and leaves the reminders of due tasks.
+other phones and tablets signed in to your account, for example "Added: Buy milk"; the device that
+made the change gets none. You can switch them off in your device's settings at any time; on
+Android, the channel *Changed tasks* switches off these alone and leaves the reminders of due
+tasks.
 
 - **What the app registers:** once notifications are allowed, the app sends the application an
-  identifier it created for this installation, your phone's platform (iOS or Android), the push
-  token your phone's push service issued to the app, and the app's language. They are stored with
+  identifier it created for this installation, your device's platform (iOS or Android), the push
+  token your device's push service issued to the app, and the app's language. They are stored with
   your account, tied to the app's session, and deleted when that session ends (see *The session
-  cookie*), or earlier when the push service reports the token as no longer valid. The installation
-  identifier is also kept on your phone, so that a reinstalled app counts as the same phone.
+  cookie*), or earlier when the push service reports the token as no longer valid.
+- **The installation identifier** is a random value, which the app keeps on your device so that a
+  reinstalled app counts as the same device, and sends nowhere but to the application. On Android
+  it is deleted with the app; on an iPhone or iPad it stays in the device's keychain even after the
+  app is deleted, until the device is reset.
 - **What a notification carries:** the title "TaskFest", what happened, the task's description and
   the task's internal number. The application hands it, with the push token, to Apple's push
-  service (APNs) for an iPhone, or to Google's Firebase Cloud Messaging (FCM) for an Android phone,
-  which deliver it. Depending on your phone's settings, the notification, and with it the task's
-  description, can be seen on the lock screen.
+  service (APNs) for an iPhone or iPad, or to Google's Firebase Cloud Messaging (FCM) for an
+  Android device, which deliver it. Depending on your device's settings, the notification, and with
+  it the task's description, can be seen on the lock screen.
 - **Firebase on Android:** the Android app contains Firebase Cloud Messaging, which registers the
-  installation with Google at every start of the app, even before you allow notifications. It
-  creates a Firebase installation identifier and sends it with the app's version and your phone's
-  model, brand and Android version. How long Google keeps it is described in
+  installation with Google at every start of the app, even before you allow notifications and if
+  you never do. It creates a Firebase installation identifier and sends it with the app's version
+  and your device's model, brand and Android version. How long Google keeps it is described in
   [Privacy and Security in Firebase](https://firebase.google.com/support/privacy).
-- **The log of sending** records, per phone, the installation identifier, the platform and whether
-  the notification was delivered; never the task's description and never the push token. It is
-  kept as described under *Technical logs*.
+- **The log of sending** records, for each change, the task's internal number and what happened
+  to it, and for each device the installation identifier, the platform and whether the push
+  service accepted the notification, or why not; never the task's description and never the push
+  token. It is kept as described under *Technical logs*.
 
 Legal basis: Art. 6(1)(b) GDPR, delivering the notifications you asked for by allowing them.
-Keeping the installation identifier on your phone and reading the push token are strictly
-necessary for this service (§ 25(2) no. 2 TDDDG).
+Keeping the installation identifier on your device and reading the push token are strictly
+necessary for this service (§ 25(2) no. 2 TDDDG). Firebase's registration at the app's start:
+Art. 6(1)(f) GDPR, the legitimate interest in the Android app being able to deliver notifications
+as soon as you allow them, and § 25(2) no. 2 TDDDG, as part of the app you installed.
 
 ### Technical logs
 

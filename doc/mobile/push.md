@@ -12,7 +12,8 @@ none, and has neither Firebase's configuration nor the push entitlement: nothing
 there (`push` in `mobile/src/variants.ts`).
 
 What this means for the user's data is in the privacy policy, *Notifications of changed tasks*
-([privacy.md](../privacy.md#notifications-of-changed-tasks)), and the Datenschutzerklärung.
+([privacy.md](../privacy.md#notifications-of-changed-tasks)), and the Datenschutzerklärung
+([datenschutz.md](../datenschutz.md#benachrichtigungen-uber-geanderte-aufgaben)).
 
 ## One offer for reminders and pushes
 

@@ -86,7 +86,7 @@ The web link must name the app or the company as the listing does, and work with
 What the app and its backend collect, as the privacy policy ([privacy.md](../privacy.md)) says
 it ([data safety](https://support.google.com/googleplay/android-developer/answer/10787469)).
 "Collected" is anything that leaves the phone, the backend included; data processed for the
-company by its processors (AWS, Hetzner) is not "shared".
+company by its processors (AWS, Hetzner, Google's Firebase Cloud Messaging) is not "shared".
 
 **For the whole app:** all data is encrypted in transit (HTTPS only); users can ask for
 their data to be deleted (*Delete account*, in the app and on the website).

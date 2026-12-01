@@ -310,8 +310,10 @@ decision: a device lasts as long as the app session that registered it.
 - **Deleting the account deletes its devices** with everything else in the partition, but a
   device follows its session: one of a session signed in after the deletion stays, as the
   session does, and the replay does not count it as left over (`followsSessionSince`). An
-  installation's index is not in the partition and is left to its TTL; a later registration of
-  the installation elsewhere finds the device it names gone and takes it over all the same.
+  installation's index is not in the partition, so the sweep deletes each device's after it, on
+  the condition that it still names the device's session, as signing out does: the privacy
+  policy says a deletion leaves only its record. A later registration of the installation
+  elsewhere finds the device it names gone and takes it over all the same.
 - **Only an app session registers one**, found by its bearer token (`auth.Service.AppSessionKey`);
   a provider's ID token or the website's cookie is a 401, as for signing the app out. The body is
   read strictly: a key the contract does not name, or anything after the object, is a 400.

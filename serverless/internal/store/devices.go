@@ -286,15 +286,25 @@ func deleteIfSession(table string, key map[string]types.AttributeValue, session 
 // half-way is finished by trying it again.
 func forgetDevice(ctx context.Context, client ItemAPI, table, owner, installationID, session string) error {
 	for _, key := range []map[string]types.AttributeValue{deviceKey(owner, installationID), installationKey(installationID)} {
-		del := deleteIfSession(table, key, session)
-		_, err := client.DeleteItem(ctx, &dynamodb.DeleteItemInput{
-			TableName: del.TableName, Key: del.Key, ConditionExpression: del.ConditionExpression,
-			ExpressionAttributeNames: del.ExpressionAttributeNames, ExpressionAttributeValues: del.ExpressionAttributeValues,
-		})
-		var kept *types.ConditionalCheckFailedException
-		if err != nil && !errors.As(err, &kept) {
-			return fmt.Errorf("delete the session's device: %w", err)
+		if err := deleteForSession(ctx, client, table, key, session); err != nil {
+			return err
 		}
+	}
+	return nil
+}
+
+// deleteForSession deletes the item at key, a device or an installation's index, on its own,
+// unless another session has registered the installation since (deleteIfSession), which keeps it
+// without an error. Safe to repeat.
+func deleteForSession(ctx context.Context, client ItemAPI, table string, key map[string]types.AttributeValue, session string) error {
+	del := deleteIfSession(table, key, session)
+	_, err := client.DeleteItem(ctx, &dynamodb.DeleteItemInput{
+		TableName: del.TableName, Key: del.Key, ConditionExpression: del.ConditionExpression,
+		ExpressionAttributeNames: del.ExpressionAttributeNames, ExpressionAttributeValues: del.ExpressionAttributeValues,
+	})
+	var kept *types.ConditionalCheckFailedException
+	if err != nil && !errors.As(err, &kept) {
+		return fmt.Errorf("delete the session's device: %w", err)
 	}
 	return nil
 }
