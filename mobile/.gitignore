@@ -46,3 +46,7 @@ yarn-error.*
 
 # test coverage reports (npm run test:coverage)
 coverage/
+
+# Firebase's configuration for push on Android (#277), per variant: the release build writes it
+# from the environment's secret (doc/mobile/push.md), and it is never committed
+/google-services.*.json
