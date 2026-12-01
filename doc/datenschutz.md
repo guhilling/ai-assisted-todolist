@@ -127,6 +127,40 @@ Tracking-Skripte.
 Die Sprache, die Sie in der Fußzeile wählen, merkt sich Ihr Browser in seinem lokalen Speicher;
 sie wird nicht an die Anwendung übertragen.
 
+### Benachrichtigungen über geänderte Aufgaben
+
+Erlauben Sie in der TaskFest-App Benachrichtigungen, wird eine Änderung an einer Ihrer Aufgaben auf
+Ihren anderen Telefonen angezeigt, die bei Ihrem Konto angemeldet sind, etwa „Neu: Milch kaufen“;
+das Telefon, auf dem die Änderung gemacht wurde, erhält keine. Sie können sie jederzeit in den
+Einstellungen Ihres Telefons abschalten; unter Android schaltet der Kanal *Geänderte Aufgaben* nur
+diese ab und lässt die Erinnerungen an fällige Aufgaben bestehen.
+
+- **Was die App anmeldet:** Sobald Benachrichtigungen erlaubt sind, sendet die App der Anwendung
+  eine Kennung, die sie für diese Installation erzeugt hat, die Plattform Ihres Telefons (iOS oder
+  Android), das Push-Token, das der Push-Dienst Ihres Telefons der App ausgestellt hat, und die
+  Sprache der App. Diese werden bei Ihrem Konto gespeichert, an die Sitzung der App gebunden und
+  gelöscht, wenn diese Sitzung endet (siehe *Das Sitzungs-Cookie*), oder früher, wenn der
+  Push-Dienst das Token als nicht mehr gültig meldet. Die Kennung der Installation wird außerdem
+  auf Ihrem Telefon aufbewahrt, damit eine neu installierte App als dasselbe Telefon gilt.
+- **Was eine Benachrichtigung enthält:** den Titel „TaskFest“, was geschehen ist, die Beschreibung
+  der Aufgabe und ihre interne Nummer. Die Anwendung übergibt sie mit dem Push-Token an Apples
+  Push-Dienst (APNs) für ein iPhone oder an Googles Firebase Cloud Messaging (FCM) für ein
+  Android-Telefon, die sie zustellen. Je nach den Einstellungen Ihres Telefons ist die
+  Benachrichtigung und mit ihr die Beschreibung der Aufgabe auf dem Sperrbildschirm zu sehen.
+- **Firebase unter Android:** Die Android-App enthält Firebase Cloud Messaging, das die
+  Installation bei jedem Start der App bei Google anmeldet, auch bevor Sie Benachrichtigungen
+  erlauben. Es erzeugt eine Firebase-Installationskennung und sendet sie mit der Version der App
+  sowie Modell, Marke und Android-Version Ihres Telefons. Wie lange Google sie aufbewahrt, steht in
+  [Privacy and Security in Firebase](https://firebase.google.com/support/privacy).
+- **Das Protokoll des Versands** enthält je Telefon die Kennung der Installation, die Plattform und
+  ob die Benachrichtigung zugestellt wurde; nie die Beschreibung der Aufgabe und nie das
+  Push-Token. Es wird aufbewahrt wie unter *Technische Protokolle* beschrieben.
+
+Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, die Zustellung der Benachrichtigungen, um die Sie mit
+Ihrer Erlaubnis gebeten haben. Das Aufbewahren der Kennung der Installation auf Ihrem Telefon und
+das Auslesen des Push-Tokens sind für diesen Dienst unbedingt erforderlich (§ 25 Abs. 2 Nr. 2
+TDDDG).
+
 ### Technische Protokolle
 
 Jede Anfrage durchläuft das Content Delivery Network und das API-Gateway von Amazon Web Services
@@ -172,9 +206,11 @@ einschließlich der Anforderungen an die eingeschränkte Nutzung („Limited Use
   weltweit.
 - **Hetzner** (Hetzner Online GmbH, Gunzenhausen) betreibt in Nürnberg den Monitoring-Server, der
   das Protokoll der Anwendung erhält.
-- **Google** (Google Ireland Ltd.) stellt die Anmeldung mit Google bereit und führt die Liste der
-  eingeladenen Tester für `taskfest-qa`.
-- **Apple** (Apple Distribution International Ltd., Irland) stellt die Anmeldung mit Apple bereit.
+- **Google** (Google Ireland Ltd.) stellt die Anmeldung mit Google bereit, führt die Liste der
+  eingeladenen Tester für `taskfest-qa` und stellt Benachrichtigungen an Android-Telefone zu
+  (Firebase Cloud Messaging).
+- **Apple** (Apple Distribution International Ltd., Irland) stellt die Anmeldung mit Apple bereit
+  und Benachrichtigungen an iPhones zu (Apple Push Notification service).
 - **Automattic** (Gravatar), wie oben beschrieben, nur wenn die Anmeldung kein Bild bereitstellt.
 - **GitHub** (GitHub Inc., USA) betreibt diese Dokumentationsseite und erhält die technischen
   Daten der Besuche.
@@ -194,10 +230,11 @@ eine Verarbeitung, die auf berechtigten Interessen beruht (Art. 15–21 DSGVO).
 
 **Um Ihr Konto zu löschen**, wählen Sie oben auf der Übersicht *Konto* → *Konto löschen*. Nach einer
 Bestätigung wird Ihr Konto sofort mit allem gelöscht, was es enthält: Ihre E-Mail-Adresse, alle Ihre
-Aufgaben und alle Ihre Dateien. Einzige Ausnahme ist eine Datei, die in diesem Moment noch
-hochgeladen wurde: Sie kann nach der Löschung ankommen und wird dann innerhalb von sieben Tagen
-gelöscht. Danach werden Sie abgemeldet. Melden Sie sich später wieder an, beginnt ein neues, leeres
-Konto -- ebenso, wenn Sie eine auf einem anderen Gerät noch offene Sitzung weiter nutzen, die sich
+Aufgaben, alle Ihre Dateien und die Anmeldungen Ihrer Telefone für Benachrichtigungen. Einzige
+Ausnahme ist eine Datei, die in diesem Moment noch hochgeladen wurde: Sie kann nach der Löschung
+ankommen und wird dann innerhalb von sieben Tagen gelöscht. Danach werden Sie abgemeldet.
+Melden Sie sich später wieder an, beginnt ein neues, leeres Konto -- ebenso, wenn Sie eine auf
+einem anderen Gerät noch offene Sitzung weiter nutzen, die sich
 von hier aus nicht beenden lässt. Sie können auch an die oben genannte Adresse schreiben.
 Unter `taskfest-qa` streicht die Löschung Ihres Kontos Sie nicht von der Liste der Tester: Dafür
 schreiben Sie an die oben genannte Adresse.
@@ -238,4 +275,4 @@ Prinzenstraße 5<br>
 Diese Erklärung ist Teil der Projektdokumentation und wird öffentlich im Repository geändert. Das
 Datum unten ist das der letzten inhaltlichen Änderung.
 
-Stand: 28. November 2026
+Stand: 1. Dezember 2026

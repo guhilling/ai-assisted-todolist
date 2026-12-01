@@ -11,6 +11,9 @@ Only the qa and prod builds have push. The dev build talks to a backend on `loca
 none, and has neither Firebase's configuration nor the push entitlement: nothing about push runs
 there (`push` in `mobile/src/variants.ts`).
 
+What this means for the user's data is in the privacy policy, *Notifications of changed tasks*
+([privacy.md](../privacy.md#notifications-of-changed-tasks)), and the Datenschutzerklärung.
+
 ## One offer for reminders and pushes
 
 iOS and Android have one notification permission per app, so the reminders' offer above the board
