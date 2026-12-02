@@ -110,11 +110,52 @@ keeps it on your device and sends it with every request. That session holds the 
 session, and is stored until it ends: when you sign out in the app or delete your account, and at
 the latest 30 days after you signed in. Here too, your sign-in tokens are not kept.
 
+A session that has expired, and what belongs to it, is no longer used from that moment; the
+database deletes it automatically, usually within a few days.
+
 There are **no** analytics, advertising or tracking cookies, and no analytics or tracking scripts
 of any kind.
 
 The language you choose in the footer is remembered by your browser, in its local storage; it is
 not sent to the application.
+
+### Notifications of changed tasks
+
+If you allow notifications in the TaskFest app, a change to one of your tasks is announced on your
+other phones and tablets signed in to your account, for example "Added: Buy milk"; the device that
+made the change gets none. You can switch them off in your device's settings at any time; on
+Android, the channel *Changed tasks* switches off these alone and leaves the reminders of due
+tasks.
+
+- **What the app registers:** once notifications are allowed, the app sends the application an
+  identifier it created for this installation, your device's platform (iOS or Android), the push
+  token your device's push service issued to the app, and the app's language. They are stored with
+  your account, tied to the app's session, and deleted when that session ends (see *The session
+  cookie*), or earlier when the push service reports the token as no longer valid.
+- **The installation identifier** is a random value, which the app keeps on your device so that a
+  reinstalled app counts as the same device, and sends nowhere but to the application. On Android
+  it is deleted with the app; on an iPhone or iPad it stays in the device's keychain even after the
+  app is deleted, until the device is reset.
+- **What a notification carries:** the title "TaskFest", what happened, the task's description and
+  the task's internal number. The application hands it, with the push token, to Apple's push
+  service (APNs) for an iPhone or iPad, or to Google's Firebase Cloud Messaging (FCM) for an
+  Android device, which deliver it. Depending on your device's settings, the notification, and with
+  it the task's description, can be seen on the lock screen.
+- **Firebase on Android:** the Android app contains Firebase Cloud Messaging. Once you have
+  allowed notifications, it registers the installation with Google when the app first asks for its
+  push token, and again whenever Firebase renews the token: it creates a Firebase installation
+  identifier and sends it with the app's version and your device's model, brand and Android
+  version. Before that, and if you never allow notifications, it does not contact Google. How long
+  Google keeps the identifier is described in
+  [Privacy and Security in Firebase](https://firebase.google.com/support/privacy).
+- **The log of sending** records, for each change, the task's internal number and what happened
+  to it, and for each device the installation identifier, the platform and whether the push
+  service accepted the notification, or why not; never the task's description and never the push
+  token. It is kept as described under *Technical logs*.
+
+Legal basis: Art. 6(1)(b) GDPR, delivering the notifications you asked for by allowing them.
+Keeping the installation identifier on your device, reading the push token and Firebase's
+registration are strictly necessary for this service (§ 25(2) no. 2 TDDDG).
 
 ### Technical logs
 
@@ -159,9 +200,11 @@ including the Limited Use requirements.
   its Frankfurt region. Its content delivery network serves requests from locations worldwide.
 - **Hetzner** (Hetzner Online GmbH, Gunzenhausen, Germany) hosts the monitoring server that
   receives the application log, in Nuremberg.
-- **Google** (Google Ireland Ltd.) provides the sign-in with Google, and keeps the list of
-  invited testers for `taskfest-qa`.
-- **Apple** (Apple Distribution International Ltd., Ireland) provides Sign in with Apple.
+- **Google** (Google Ireland Ltd.) provides the sign-in with Google, keeps the list of invited
+  testers for `taskfest-qa`, and delivers notifications to Android phones (Firebase Cloud
+  Messaging).
+- **Apple** (Apple Distribution International Ltd., Ireland) provides Sign in with Apple, and
+  delivers notifications to iPhones (Apple Push Notification service).
 - **Automattic** (Gravatar), as described above, only where the sign-in provides no picture.
 - **GitHub** (GitHub Inc., USA) hosts this documentation site and receives the technical data of
   visits to it.
@@ -180,8 +223,9 @@ based on legitimate interests (Art. 15–21 GDPR).
 
 **To delete your account**, use *Account* → *Delete account* at the top of the board. After a
 confirmation, your account is deleted at once with everything it holds: your email address, all your
-tasks and all your files. The one exception is a file that was still being uploaded at that moment:
-it can arrive after the deletion, and is then deleted within seven days. You are then signed out.
+tasks, all your files and your phones' registrations for notifications. The one exception is a
+file that was still being uploaded at that moment: it can arrive after the deletion, and is then
+deleted within seven days. You are then signed out.
 Signing in again later starts a new, empty account -- and so does using a session you left open on
 another device, which cannot be ended from here. You can also write to the contact address above.
 On `taskfest-qa`, deleting your account does not take you off the list of testers: to be taken
@@ -221,4 +265,4 @@ Prinzenstraße 5<br>
 This policy is part of the project's documentation and is changed in the open, in the
 repository. The date below is the date of the last change to its content.
 
-Last changed: 28 November 2026
+Last changed: 1 December 2026

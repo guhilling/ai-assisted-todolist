@@ -121,11 +121,55 @@ wie eine Sitzung auf der Website und wird gespeichert, bis sie endet: wenn Sie s
 abmelden oder Ihr Konto löschen, und spätestens 30 Tage nach der Anmeldung. Auch hier werden Ihre
 Anmelde-Token nicht aufbewahrt.
 
+Eine abgelaufene Sitzung und was zu ihr gehört, wird von diesem Moment an nicht mehr verwendet;
+die Datenbank löscht sie automatisch, meist innerhalb weniger Tage.
+
 Es gibt **keine** Analyse-, Werbe- oder Tracking-Cookies und keinerlei Analyse- oder
 Tracking-Skripte.
 
 Die Sprache, die Sie in der Fußzeile wählen, merkt sich Ihr Browser in seinem lokalen Speicher;
 sie wird nicht an die Anwendung übertragen.
+
+### Benachrichtigungen über geänderte Aufgaben
+
+Erlauben Sie in der TaskFest-App Benachrichtigungen, wird eine Änderung an einer Ihrer Aufgaben auf
+Ihren anderen Telefonen und Tablets angezeigt, die bei Ihrem Konto angemeldet sind, etwa „Neu:
+Milch kaufen“; das Gerät, auf dem die Änderung gemacht wurde, erhält keine. Sie können sie
+jederzeit in den Einstellungen Ihres Geräts abschalten; unter Android schaltet der Kanal
+*Geänderte Aufgaben* nur diese ab und lässt die Erinnerungen an fällige Aufgaben bestehen.
+
+- **Was die App anmeldet:** Sobald Benachrichtigungen erlaubt sind, sendet die App der Anwendung
+  eine Kennung, die sie für diese Installation erzeugt hat, die Plattform Ihres Geräts (iOS oder
+  Android), das Push-Token, das der Push-Dienst Ihres Geräts der App ausgestellt hat, und die
+  Sprache der App. Diese werden bei Ihrem Konto gespeichert, an die Sitzung der App gebunden und
+  gelöscht, wenn diese Sitzung endet (siehe *Das Sitzungs-Cookie*), oder früher, wenn der
+  Push-Dienst das Token als nicht mehr gültig meldet.
+- **Die Kennung der Installation** ist ein Zufallswert, den die App auf Ihrem Gerät aufbewahrt,
+  damit eine neu installierte App als dasselbe Gerät gilt, und an niemanden außer der Anwendung
+  sendet. Unter Android wird sie mit der App gelöscht; auf einem iPhone oder iPad bleibt sie im
+  Schlüsselbund des Geräts auch nach dem Löschen der App erhalten, bis das Gerät zurückgesetzt wird.
+- **Was eine Benachrichtigung enthält:** den Titel „TaskFest“, was geschehen ist, die Beschreibung
+  der Aufgabe und ihre interne Nummer. Die Anwendung übergibt sie mit dem Push-Token an Apples
+  Push-Dienst (APNs) für ein iPhone oder iPad oder an Googles Firebase Cloud Messaging (FCM) für
+  ein Android-Gerät, die sie zustellen. Je nach den Einstellungen Ihres Geräts ist die
+  Benachrichtigung und mit ihr die Beschreibung der Aufgabe auf dem Sperrbildschirm zu sehen.
+- **Firebase unter Android:** Die Android-App enthält Firebase Cloud Messaging. Sobald Sie
+  Benachrichtigungen erlaubt haben, meldet es die Installation bei Google an, wenn die App zum
+  ersten Mal ihr Push-Token abfragt, und erneut, wann immer Firebase das Token erneuert: Es erzeugt
+  eine Firebase-Installationskennung und sendet sie mit der Version der App sowie Modell, Marke
+  und Android-Version Ihres Geräts.
+  Vorher, und wenn Sie Benachrichtigungen nie erlauben, nimmt es keinen Kontakt zu Google auf. Wie
+  lange Google die Kennung aufbewahrt, steht in
+  [Privacy and Security in Firebase](https://firebase.google.com/support/privacy).
+- **Das Protokoll des Versands** enthält je Änderung die interne Nummer der Aufgabe und was mit ihr
+  geschehen ist, und je Gerät die Kennung der Installation, die Plattform und ob der Push-Dienst
+  die Benachrichtigung angenommen hat, oder warum nicht; nie die Beschreibung der Aufgabe und nie
+  das Push-Token. Es wird aufbewahrt wie unter *Technische Protokolle* beschrieben.
+
+Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, die Zustellung der Benachrichtigungen, um die Sie mit
+Ihrer Erlaubnis gebeten haben. Das Aufbewahren der Kennung der Installation auf Ihrem Gerät, das
+Auslesen des Push-Tokens und die Anmeldung durch Firebase sind für diesen Dienst unbedingt
+erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).
 
 ### Technische Protokolle
 
@@ -172,9 +216,11 @@ einschließlich der Anforderungen an die eingeschränkte Nutzung („Limited Use
   weltweit.
 - **Hetzner** (Hetzner Online GmbH, Gunzenhausen) betreibt in Nürnberg den Monitoring-Server, der
   das Protokoll der Anwendung erhält.
-- **Google** (Google Ireland Ltd.) stellt die Anmeldung mit Google bereit und führt die Liste der
-  eingeladenen Tester für `taskfest-qa`.
-- **Apple** (Apple Distribution International Ltd., Irland) stellt die Anmeldung mit Apple bereit.
+- **Google** (Google Ireland Ltd.) stellt die Anmeldung mit Google bereit, führt die Liste der
+  eingeladenen Tester für `taskfest-qa` und stellt Benachrichtigungen an Android-Telefone zu
+  (Firebase Cloud Messaging).
+- **Apple** (Apple Distribution International Ltd., Irland) stellt die Anmeldung mit Apple bereit
+  und Benachrichtigungen an iPhones zu (Apple Push Notification service).
 - **Automattic** (Gravatar), wie oben beschrieben, nur wenn die Anmeldung kein Bild bereitstellt.
 - **GitHub** (GitHub Inc., USA) betreibt diese Dokumentationsseite und erhält die technischen
   Daten der Besuche.
@@ -194,10 +240,11 @@ eine Verarbeitung, die auf berechtigten Interessen beruht (Art. 15–21 DSGVO).
 
 **Um Ihr Konto zu löschen**, wählen Sie oben auf der Übersicht *Konto* → *Konto löschen*. Nach einer
 Bestätigung wird Ihr Konto sofort mit allem gelöscht, was es enthält: Ihre E-Mail-Adresse, alle Ihre
-Aufgaben und alle Ihre Dateien. Einzige Ausnahme ist eine Datei, die in diesem Moment noch
-hochgeladen wurde: Sie kann nach der Löschung ankommen und wird dann innerhalb von sieben Tagen
-gelöscht. Danach werden Sie abgemeldet. Melden Sie sich später wieder an, beginnt ein neues, leeres
-Konto -- ebenso, wenn Sie eine auf einem anderen Gerät noch offene Sitzung weiter nutzen, die sich
+Aufgaben, alle Ihre Dateien und die Anmeldungen Ihrer Telefone für Benachrichtigungen. Einzige
+Ausnahme ist eine Datei, die in diesem Moment noch hochgeladen wurde: Sie kann nach der Löschung
+ankommen und wird dann innerhalb von sieben Tagen gelöscht. Danach werden Sie abgemeldet.
+Melden Sie sich später wieder an, beginnt ein neues, leeres Konto -- ebenso, wenn Sie eine auf
+einem anderen Gerät noch offene Sitzung weiter nutzen, die sich
 von hier aus nicht beenden lässt. Sie können auch an die oben genannte Adresse schreiben.
 Unter `taskfest-qa` streicht die Löschung Ihres Kontos Sie nicht von der Liste der Tester: Dafür
 schreiben Sie an die oben genannte Adresse.
@@ -238,4 +285,4 @@ Prinzenstraße 5<br>
 Diese Erklärung ist Teil der Projektdokumentation und wird öffentlich im Repository geändert. Das
 Datum unten ist das der letzten inhaltlichen Änderung.
 
-Stand: 28. November 2026
+Stand: 1. Dezember 2026

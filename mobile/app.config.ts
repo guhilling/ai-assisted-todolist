@@ -4,6 +4,7 @@ import type { ConfigContext, ExpoConfig } from 'expo/config'
 import { withShareExtensionName } from './plugins/withShareExtensionName.ts'
 import { withShareLabel } from './plugins/withShareLabel.ts'
 import { withTimeZoneReceiver } from './plugins/withTimeZoneReceiver.ts'
+import { withoutFirebaseAutoStart } from './plugins/withoutFirebaseAutoStart.ts'
 import { withoutAppleSignIn } from './plugins/withoutAppleSignIn.ts'
 import { fontFiles } from './src/fonts.ts'
 import { PUSH_CHANNEL } from './src/push.ts'
@@ -148,7 +149,11 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
   // What the share sheets offer the app as (#355, #356), applied here rather than listed in
   // plugins: the changes must follow expo-sharing's, as plugins/withShareExtensionName.ts says.
   // The reminders follow a change of time zone on Android (#479): a receiver of the app's own.
-  const built = withTimeZoneReceiver(withShareLabel(withShareExtensionName(app, variant.shareName), variant.shareName))
+  // Firebase registers with Google only once the app asks for the push token (#277), in every
+  // build: the dev build has no Firebase to start.
+  const built = withoutFirebaseAutoStart(
+    withTimeZoneReceiver(withShareLabel(withShareExtensionName(app, variant.shareName), variant.shareName)),
+  )
   // Without Apple, its entitlement goes again, after the plugin that adds it to every build (#281).
   return variant.apple ? built : withoutAppleSignIn(built)
 }

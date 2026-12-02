@@ -14,7 +14,7 @@ which the change that makes it public marks superseded, and `distribution.md` wi
 Going public in each store is Gunnar's decision, and so are the listing's texts and screenshots
 and the answers about data, which are statements of Hilling IT GmbH. This page lists what each
 store asks for. The answers below were proposed by Claude, from the privacy policy and the code.
-Gunnar confirmed them on 2026-11-22.
+Gunnar confirmed them on 2026-11-22, and those for push (#277) on 2026-12-02.
 
 ## What has to come first
 
@@ -85,7 +85,7 @@ The web link must name the app or the company as the listing does, and work with
 What the app and its backend collect, as the privacy policy ([privacy.md](../privacy.md)) says
 it ([data safety](https://support.google.com/googleplay/android-developer/answer/10787469)).
 "Collected" is anything that leaves the phone, the backend included; data processed for the
-company by its processors (AWS, Hetzner) is not "shared".
+company by its processors (AWS, Hetzner, Google's Firebase Cloud Messaging) is not "shared".
 
 **For the whole app:** all data is encrypted in transit (HTTPS only); users can ask for
 their data to be deleted (*Delete account*, in the app and on the website).
@@ -98,7 +98,8 @@ their data to be deleted (*Delete account*, in the app and on the website).
 | Personal info → Other info | Collected | Required | Account management | The address of the profile picture Google sends, kept with the session; the app does not show it |
 | Photos and videos → Photos | Collected | Optional | App functionality | Images attached to tasks |
 | Files and docs | Collected | Optional | App functionality | PDFs attached to tasks, and every file's name |
-| Other user-generated content | Collected | Required | App functionality | The tasks themselves |
+| Other user-generated content | Collected | Required | App functionality | The tasks themselves; a changed task's description also goes to FCM in its notification |
+| Device or other IDs | Collected | Optional | App functionality | Once notifications are allowed: the installation identifier and push token the app registers, and the Firebase installation ID that Firebase Cloud Messaging creates and sends when the app asks for the token; never before (`mobile/src/firebaseAutoStart.ts`) |
 | App info and performance → Diagnostics | Collected | Required | App functionality, analytics, fraud prevention and security | The technical log of each request, kept 90 days, and 30 at Hetzner: for running the app securely and finding the cause of errors, which Play counts as analytics |
 
 Not declared: **approximate location**, because the IP address in the technical log
@@ -107,7 +108,11 @@ interactions**, because the app records nothing of what a person does in it beyo
 in the technical log: no analytics tool, nor tracking of any kind. **Nothing is shared**: the
 Gravatar lookup by a hash of the address (privacy policy, *Profile pictures*) is made for the
 website's `GET /api/auth/me`, which the app never calls. Reminders are scheduled on the phone and
-never leave it.
+never leave it. **Firebase Cloud Messaging is Google processing for the company**, under Firebase's
+data processing terms, so what goes through it is collected, not shared. Firebase's user agent,
+which its SDK sends with the installation ID (the app's version, the phone's model, brand and
+Android version), is not declared: Firebase says it is never linked to a user or device identifier
+([Firebase's disclosure for Play](https://firebase.google.com/docs/android/play-data-disclosure)).
 
 ## Play: Store listing
 

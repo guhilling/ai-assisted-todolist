@@ -236,6 +236,79 @@ func TestDeletingAnAccountRemovesItsDevices(t *testing.T) {
 	}
 }
 
+func TestDeletingAnAccountRemovesItsInstallationsIndexesButNotOneAnotherAccountHasSince(t *testing.T) {
+	client, table := localTable(t)
+	ctx := context.Background()
+	sessions, devices := NewSessions(client, table), NewDevices(client, table)
+	me, them := "taskfest-test-one@example.com", "taskfest-test-two@example.com"
+	// My two phones; the second's index then names them, as a registration of theirs landing
+	// between the deletion's read of my device and its delete would leave it.
+	startApp(t, sessions, "mine", me, time.Now().Add(-time.Hour))
+	register(t, devices, "mine", phoneOf(firstPhone, "a1"))
+	startApp(t, sessions, "my second", me, time.Now().Add(-time.Hour))
+	register(t, devices, "my second", phoneOf(secondPhone, "a2"))
+	theirs := installationIndex(t, client, table, secondPhone)
+	theirs["owner"] = &types.AttributeValueMemberS{Value: OwnerKey(them)}
+	theirs["session"] = &types.AttributeValueMemberS{Value: "theirs"}
+	if _, err := client.PutItem(ctx, &dynamodb.PutItemInput{TableName: aws.String(table), Item: theirs}); err != nil {
+		t.Fatal(err)
+	}
+	accounts := NewAccounts(client, table)
+
+	if err := accounts.Mark(ctx, me); err != nil {
+		t.Fatal(err)
+	}
+	if err := accounts.Finish(ctx, me); err != nil {
+		t.Fatal(err)
+	}
+
+	if index := installationIndex(t, client, table, firstPhone); index != nil {
+		t.Errorf("my phone's index outlived my account: %v", index)
+	}
+	index := installationIndex(t, client, table, secondPhone)
+	if index == nil || index["owner"].(*types.AttributeValueMemberS).Value != OwnerKey(them) {
+		t.Errorf("their phone's index: %v; want it kept, theirs", index)
+	}
+}
+
+// failingIndexDelete is a table whose first delete of an installation's index fails, as a
+// DynamoDB that is briefly unavailable would.
+type failingIndexDelete struct {
+	AccountsAPI
+	failed bool
+}
+
+func (f *failingIndexDelete) DeleteItem(ctx context.Context, in *dynamodb.DeleteItemInput, opts ...func(*dynamodb.Options)) (*dynamodb.DeleteItemOutput, error) {
+	if sk, ok := in.Key["SK"].(*types.AttributeValueMemberS); ok && !f.failed && sk.Value == "INSTALLATION" {
+		f.failed = true
+		return nil, errors.New("the table is briefly unavailable")
+	}
+	return f.AccountsAPI.DeleteItem(ctx, in, opts...)
+}
+
+func TestADeletionWhoseIndexDeleteFailedDeletesTheIndexWhenFinished(t *testing.T) {
+	client, table := localTable(t)
+	ctx := context.Background()
+	sessions, devices := NewSessions(client, table), NewDevices(client, table)
+	me := "taskfest-test-one@example.com"
+	startApp(t, sessions, "mine", me, time.Now().Add(-time.Hour))
+	register(t, devices, "mine", phoneOf(firstPhone, "a1"))
+	if err := NewAccounts(client, table).Mark(ctx, me); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := NewAccounts(&failingIndexDelete{AccountsAPI: client}, table).Finish(ctx, me); err == nil {
+		t.Fatal("the failed delete went unreported")
+	}
+	if err := NewAccounts(client, table).Finish(ctx, me); err != nil {
+		t.Fatal(err)
+	}
+
+	if index := installationIndex(t, client, table, firstPhone); index != nil {
+		t.Errorf("the index outlived the finished deletion: %v", index)
+	}
+}
+
 // installationIndex is the item that says which account and session have the installation id,
 // or nil when none has.
 func installationIndex(t *testing.T, client *dynamodb.Client, table, installationID string) map[string]types.AttributeValue {

@@ -296,15 +296,15 @@ func (a *Accounts) finish(ctx context.Context, owner string, at int64) error {
 	return nil
 }
 
-// sweep deletes everything the account under owner holds but META, and the sessions it links
-// to, but those signed in after at and their devices, a page of the partition at a time, and
-// returns how many items of the partition it deleted.
+// sweep deletes everything the account under owner holds but META, the sessions it links to and
+// its devices' installation indexes, but those signed in after at and their devices, a page of
+// the partition at a time, and returns how many items of the partition it deleted.
 func (a *Accounts) sweep(ctx context.Context, owner string, at int64, took *tally) (int, error) {
 	in := &dynamodb.QueryInput{
 		TableName: aws.String(a.table), ConsistentRead: aws.Bool(true),
 		KeyConditionExpression:    aws.String("PK = :pk"),
-		ProjectionExpression:      aws.String("PK, SK, #created, objectKey"),
-		ExpressionAttributeNames:  map[string]string{"#created": linkCreated},
+		ProjectionExpression:      aws.String("PK, SK, #created, objectKey, #session"),
+		ExpressionAttributeNames:  map[string]string{"#created": linkCreated, "#session": "session"},
 		ExpressionAttributeValues: map[string]types.AttributeValue{":pk": &types.AttributeValueMemberS{Value: owner}},
 	}
 	deleted := 0
@@ -315,6 +315,7 @@ func (a *Accounts) sweep(ctx context.Context, owner string, at int64, took *tall
 		}
 		var keys []map[string]types.AttributeValue
 		var objects []string
+		indexes := map[string]string{}
 		for _, item := range out.Items {
 			sk, _ := item["SK"].(*types.AttributeValueMemberS)
 			if sk == nil || sk.Value == "META" {
@@ -333,6 +334,19 @@ func (a *Accounts) sweep(ctx context.Context, owner string, at int64, took *tall
 			}
 			if object, ok := item["objectKey"].(*types.AttributeValueMemberS); ok && object.Value != "" {
 				objects = append(objects, object.Value)
+			}
+			if installationID, isDevice := strings.CutPrefix(sk.Value, devicePrefix); isDevice {
+				session, _ := item["session"].(*types.AttributeValueMemberS)
+				if session != nil {
+					indexes[installationID] = session.Value
+				}
+			}
+		}
+		// The indexes go before their devices: a delete that fails leaves the device, by which the
+		// next attempt finds the index again, and deleting one twice is no error.
+		for installationID, session := range indexes {
+			if err := deleteForSession(ctx, a.client, a.table, installationKey(installationID), session); err != nil {
+				return 0, err
 			}
 		}
 		if err := a.deleteAll(ctx, keys); err != nil {
