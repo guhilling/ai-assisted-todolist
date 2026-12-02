@@ -114,13 +114,14 @@ back on after the permission, with `setAutoInitEnabled(true)`.
 
 ## Trying it
 
-**Tested in qa on 2026-12-02** (#277): an iPhone and an iPad signed in as one user, with v1.9.0,
-whose Android builds were made by hand from the tag (#707). Changes reached the other device both
-ways, and the device that made the change got none. Android's pushes wait for the backend's FCM
-settings
+**Tested in qa on 2026-12-02** (#277), with v1.9.0, whose Android builds were made by hand from the
+tag (#707): first an iPhone and an iPad signed in as one user, then an iPhone and an Android phone,
+once Google's side was made and the backend's FCM settings applied and redeployed
 ([names-and-certificates.md](../deployment/names-and-certificates.md#push-notifications-277), steps
-3 and 4); until then push logs `FCM is not configured: Android phones get no push` as it starts, and
-skips each Android phone.
+3 to 5). Changes reached the other device both ways, and the device that made the change got none.
+Push logged `a push was sent` with platform `ANDROID` and `failed: 0`, so the exchange of AWS's
+credentials for Google's token works. Without those settings push logs `FCM is not configured:
+Android phones get no push` as it starts, and skips each Android phone.
 
 A real push needs a qa or prod build on two devices signed in as one user: a change on one shows
 on the other. Without the backend:
