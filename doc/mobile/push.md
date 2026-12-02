@@ -102,14 +102,20 @@ file.
 
 **Firebase starts only when the app asks it to** (Gunnar's decision): by default, Firebase Cloud
 Messaging registers the installation with Google at every start, notifications allowed or not.
-`mobile/plugins/withoutFirebaseAutoStart.ts` sets `firebase_messaging_auto_init_enabled` to false
-in the manifest, and Analytics' collection beside it, as Firebase's guide says, so it registers
-when the app asks for the token, once notifications are allowed
-(`mobile/src/firebaseAutoStart.ts`). Firebase's docs do not say whether the token is still handed
-out with auto-start off; expo-notifications asks for it with `getToken`. If a qa build on a phone
-gets none, auto-start comes back on after the permission, with `setAutoInitEnabled(true)`.
+`mobile/plugins/withoutFirebaseAutoStart.ts` sets `firebase_messaging_auto_init_enabled` to false in
+the manifest, and Analytics' collection beside it, as Firebase's guide says, so it registers when
+the app asks for the token, once notifications are allowed (`mobile/src/firebaseAutoStart.ts`).
+Firebase's docs do not say whether the token is still handed out with auto-start off, as
+expo-notifications asks for it with `getToken`; it is: v1.9.0's qa build got its token on an Android
+phone and registered (2026-12-02, #277). Should a later Firebase stop handing it out, auto-start
+would come back on after the permission, with `setAutoInitEnabled(true)`.
 
 ## Trying it
+
+**Tested in qa on 2026-12-02** with v1.9.0 on an iPhone and an iPad signed in as one user: added,
+completed and reopened tasks reached the other device each way, and the device that made the change
+got nothing. An Android phone signed in beside them registered, and was skipped while FCM is not set
+up (`a device was skipped: its push service is not configured` in `/aws/lambda/taskfest-qa-push`).
 
 A real push needs a qa or prod build on a phone signed in on two devices: a change on one shows on
 the other. Without the backend:
