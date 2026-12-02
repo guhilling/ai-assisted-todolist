@@ -154,19 +154,23 @@ Google provider can only trust a role that exists:
         which makes `attribute.aws_role` the assumed role's ARN without its session name,
         `arn:aws:sts::<AWS account id>:assumed-role/taskfest-<env>-push`. The **attribute
         condition** admits that role alone, so nothing else in the AWS account can use the
-        provider:
+        provider; mind the closing quote, which the console's error names only as a "token
+        recognition error":
 
         ```
         attribute.aws_role == "arn:aws:sts::<AWS account id>:assumed-role/taskfest-<env>-push"
         ```
 
     - **A service account** that may send, *IAM & Admin* → *Service Accounts* → *Create service
-      account*, say `push`, so `push@<project id>.iam.gserviceaccount.com`, and on the project,
+      account*, `push-606` as in qa (an id has 6 to 30 characters, so `push` is refused), so
+      `push-606@<project id>.iam.gserviceaccount.com`, and on the project,
       *IAM & Admin* → *IAM* → *Grant access*, the role *Firebase Cloud Messaging API Admin*
       (`roles/firebasecloudmessaging.admin`). No key for it.
-    - **The role may act as it**: in the pool, *Grant access* → *Grant access using service account
-      impersonation*, the service account, *Only identities matching the filter*, attribute
-      `aws_role`, value the role's ARN as above. That grants *Workload Identity User*
+    - **The role may act as it**: open the pool by its name in *Workload Identity Federation*'s
+      list, then *Grant access* → *Grant access using service account impersonation*, the service
+      account, *Only identities matching the filter*, attribute `aws_role`, value the role's ARN
+      as above, without quotes. Dismiss the offer of a configuration file: the function makes its
+      own. That grants *Workload Identity User*
       (`roles/iam.workloadIdentityUser`) on the service account to
 
         ```
