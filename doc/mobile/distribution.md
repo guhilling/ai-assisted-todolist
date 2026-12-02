@@ -69,6 +69,13 @@ coarse; the `numbers` job, which runs before any job enters the environment, acc
 | `TASKFEST_QA_COGNITO_ISSUER` | repository variable | qa's tofu output `test_accounts_issuer` |
 | `TASKFEST_QA_APP_CLIENT_ID` | repository variable | qa's tofu output `test_accounts_app_client_id` |
 
+**Besides being set in `app-stores`, a new secret is named in two places**: under
+`workflow_call`'s `secrets` in `mobile-release.yml`, and in the `secrets` that `release.yml` hands
+it. A called workflow sees only
+those, its own environment's included, so one left out reads empty in a release, though a build
+started by hand finds it: every store credential in v1.1.0, Firebase's file in v1.9.0.
+`test_mobile_release_secrets.py` fails a pull request that leaves one out.
+
 `TASKFEST_QA_COGNITO_ISSUER` and `TASKFEST_QA_APP_CLIENT_ID` come from qa once #283 is applied (`tofu output` in `deployment/aws-tofu/environments/qa`).
 The qa build refuses to start without them, since it would offer no way to sign in; every build
 refuses to start without Google's client ids, for the same reason. Those are no settings here: the
