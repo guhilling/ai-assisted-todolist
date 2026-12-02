@@ -342,13 +342,15 @@ func (a *Accounts) sweep(ctx context.Context, owner string, at int64, took *tall
 				}
 			}
 		}
-		if err := a.deleteAll(ctx, keys); err != nil {
-			return 0, err
-		}
+		// The indexes go before their devices: a delete that fails leaves the device, by which the
+		// next attempt finds the index again, and deleting one twice is no error.
 		for installationID, session := range indexes {
 			if err := deleteForSession(ctx, a.client, a.table, installationKey(installationID), session); err != nil {
 				return 0, err
 			}
+		}
+		if err := a.deleteAll(ctx, keys); err != nil {
+			return 0, err
 		}
 		a.deleteFiles(ctx, objects)
 		if len(out.LastEvaluatedKey) == 0 {

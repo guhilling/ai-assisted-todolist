@@ -121,6 +121,9 @@ wie eine Sitzung auf der Website und wird gespeichert, bis sie endet: wenn Sie s
 abmelden oder Ihr Konto löschen, und spätestens 30 Tage nach der Anmeldung. Auch hier werden Ihre
 Anmelde-Token nicht aufbewahrt.
 
+Eine abgelaufene Sitzung und was zu ihr gehört, wird von diesem Moment an nicht mehr verwendet;
+die Datenbank löscht sie automatisch, meist innerhalb weniger Tage.
+
 Es gibt **keine** Analyse-, Werbe- oder Tracking-Cookies und keinerlei Analyse- oder
 Tracking-Skripte.
 
@@ -151,9 +154,10 @@ jederzeit in den Einstellungen Ihres Geräts abschalten; unter Android schaltet 
   ein Android-Gerät, die sie zustellen. Je nach den Einstellungen Ihres Geräts ist die
   Benachrichtigung und mit ihr die Beschreibung der Aufgabe auf dem Sperrbildschirm zu sehen.
 - **Firebase unter Android:** Die Android-App enthält Firebase Cloud Messaging. Sobald Sie
-  Benachrichtigungen erlaubt haben, meldet es die Installation bei Google an, wann immer die App
-  ihr Push-Token abfragt, bei jedem Start der App: Es erzeugt eine Firebase-Installationskennung
-  und sendet sie mit der Version der App sowie Modell, Marke und Android-Version Ihres Geräts.
+  Benachrichtigungen erlaubt haben, meldet es die Installation bei Google an, wenn die App zum
+  ersten Mal ihr Push-Token abfragt, und erneut, wann immer Firebase das Token erneuert: Es erzeugt
+  eine Firebase-Installationskennung und sendet sie mit der Version der App sowie Modell, Marke
+  und Android-Version Ihres Geräts.
   Vorher, und wenn Sie Benachrichtigungen nie erlauben, nimmt es keinen Kontakt zu Google auf. Wie
   lange Google die Kennung aufbewahrt, steht in
   [Privacy and Security in Firebase](https://firebase.google.com/support/privacy).

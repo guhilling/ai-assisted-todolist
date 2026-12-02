@@ -110,6 +110,9 @@ keeps it on your device and sends it with every request. That session holds the 
 session, and is stored until it ends: when you sign out in the app or delete your account, and at
 the latest 30 days after you signed in. Here too, your sign-in tokens are not kept.
 
+A session that has expired, and what belongs to it, is no longer used from that moment; the
+database deletes it automatically, usually within a few days.
+
 There are **no** analytics, advertising or tracking cookies, and no analytics or tracking scripts
 of any kind.
 
@@ -139,11 +142,12 @@ tasks.
   Android device, which deliver it. Depending on your device's settings, the notification, and with
   it the task's description, can be seen on the lock screen.
 - **Firebase on Android:** the Android app contains Firebase Cloud Messaging. Once you have
-  allowed notifications, it registers the installation with Google whenever the app asks for its
-  push token, at each start of the app: it creates a Firebase installation identifier and sends it
-  with the app's version and your device's model, brand and Android version. Before that, and if
-  you never allow notifications, it does not contact Google. How long Google keeps the identifier
-  is described in [Privacy and Security in Firebase](https://firebase.google.com/support/privacy).
+  allowed notifications, it registers the installation with Google when the app first asks for its
+  push token, and again whenever Firebase renews the token: it creates a Firebase installation
+  identifier and sends it with the app's version and your device's model, brand and Android
+  version. Before that, and if you never allow notifications, it does not contact Google. How long
+  Google keeps the identifier is described in
+  [Privacy and Security in Firebase](https://firebase.google.com/support/privacy).
 - **The log of sending** records, for each change, the task's internal number and what happened
   to it, and for each device the installation identifier, the platform and whether the push
   service accepted the notification, or why not; never the task's description and never the push
