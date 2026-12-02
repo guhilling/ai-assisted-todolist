@@ -50,6 +50,6 @@ push_notifications = {
   google_pool_id         = ""
   google_provider_id     = ""
   google_service_account = ""
-  ios_offered            = false
+  ios_offered            = true
   android_offered        = false
 }
