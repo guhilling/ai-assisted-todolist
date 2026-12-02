@@ -42,8 +42,8 @@ monitoring_endpoint = "https://monitoring.cloud.hilling.de"
 # the email of the service account that may send. ios_offered = true only once the key is in;
 # android_offered once Google's side is made. Each platform switches on and off on its own.
 push_notifications = {
-  apns_key_id            = ""
-  apns_team_id           = ""
+  apns_key_id            = "CN5CB2XF43"
+  apns_team_id           = "542L2847U2"
   fcm_project_id         = ""
   google_project_number  = ""
   google_pool_id         = ""
