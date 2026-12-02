@@ -183,14 +183,17 @@ Google provider can only trust a role that exists:
    can go first: iPhones after steps 1 and 2, Android after step 3. `ios_offered = true` with no
    key in the secret would stop every start of the function, Android's pushes with it, which is
    why the key goes in first.
-5. **A redeploy of the release that runs** (`deploy-serverless.yml`), since only a deploy brings
-   new settings to the `live` aliases ([serverless.md](serverless.md#deploying-a-release)). It
-   must be a release with `push.zip`, the first after v1.8.4: the deploy leaves push alone for an
-   older one, so its settings would never reach push's `live` alias. The
-   deploy checks the API alone, so a push function that cannot start shows only in its own log:
-   change a task in the app on one phone, signed in on another, and look for the push, or for
-   `the push settings are wrong` or `reading the secrets failed` in
-   `/aws/lambda/taskfest-<env>-push`; the alarm `taskfest-<env>-push-errors` mails on either.
+5. **A redeploy of the release that runs** (`deploy-serverless.yml`), since only a deploy brings new
+   settings to the `live` aliases ([serverless.md](serverless.md#deploying-a-release)). It must be a
+   release with `push.zip`, the first after v1.8.4: the deploy leaves push alone for an older one,
+   which never publishes a version of push with its settings. Until that first deploy, push's `live`
+   alias is still `$LATEST`, which takes the settings at the apply; nothing invokes it yet, since
+   the API's code that hands a change to push comes with the same release as `push.zip`, and an
+   older API ignores `TASKFEST_PUSH_FUNCTION`. The deploy checks the API alone, so a push function
+   that cannot start shows only in its own log: change a task in the app on one phone, signed in on
+   another, and look for the push, or for `the push settings are wrong` or `reading the secrets
+   failed` in `/aws/lambda/taskfest-<env>-push`; the alarm `taskfest-<env>-push-errors` mails on
+   either.
 
 **Switching off** is the same backwards, a platform at a time or both:
 
