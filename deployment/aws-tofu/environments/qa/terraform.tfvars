@@ -45,11 +45,11 @@ monitoring_endpoint = "https://monitoring.cloud.hilling.de"
 push_notifications = {
   apns_key_id            = "CN5CB2XF43"
   apns_team_id           = "542L2847U2"
-  fcm_project_id         = ""
-  google_project_number  = ""
-  google_pool_id         = ""
-  google_provider_id     = ""
-  google_service_account = ""
+  fcm_project_id         = "taskfest-qa"
+  google_project_number  = "991424339063"
+  google_pool_id         = "taskfest-aws"
+  google_provider_id     = "taskfest-qa-push"
+  google_service_account = "push-606@taskfest-qa.iam.gserviceaccount.com"
   ios_offered            = true
-  android_offered        = false
+  android_offered        = true
 }
