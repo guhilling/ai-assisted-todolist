@@ -35,6 +35,11 @@ on:
         required: false
       APPLE_API_ISSUER_ID:
         required: false
+      # Firebase's file for the Android build's push (#277), read by name from the matrix.
+      TASKFEST_QA_GOOGLE_SERVICES_JSON:
+        required: false
+      TASKFEST_PROD_GOOGLE_SERVICES_JSON:
+        required: false
   workflow_dispatch:
     inputs:
       platform:
