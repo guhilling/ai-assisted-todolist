@@ -14,8 +14,7 @@ which the change that makes it public marks superseded, and `distribution.md` wi
 Going public in each store is Gunnar's decision, and so are the listing's texts and screenshots
 and the answers about data, which are statements of Hilling IT GmbH. This page lists what each
 store asks for. The answers below were proposed by Claude, from the privacy policy and the code.
-Gunnar confirmed them on 2026-11-22; those for push (#277), added on 2026-12-01, await his
-confirmation.
+Gunnar confirmed them on 2026-11-22, and those for push (#277) on 2026-12-02.
 
 ## What has to come first
 
@@ -100,7 +99,7 @@ their data to be deleted (*Delete account*, in the app and on the website).
 | Photos and videos → Photos | Collected | Optional | App functionality | Images attached to tasks |
 | Files and docs | Collected | Optional | App functionality | PDFs attached to tasks, and every file's name |
 | Other user-generated content | Collected | Required | App functionality | The tasks themselves; a changed task's description also goes to FCM in its notification |
-| Device or other IDs | Collected | Required | App functionality | The installation identifier and push token the app registers once notifications are allowed, and the Firebase installation ID that Firebase Cloud Messaging creates and sends at every start, before that |
+| Device or other IDs | Collected | Optional | App functionality | Once notifications are allowed: the installation identifier and push token the app registers, and the Firebase installation ID that Firebase Cloud Messaging creates and sends when the app asks for the token; never before (`mobile/src/firebaseAutoStart.ts`) |
 | App info and performance → Diagnostics | Collected | Required | App functionality, analytics, fraud prevention and security | The technical log of each request, kept 90 days, and 30 at Hetzner: for running the app securely and finding the cause of errors, which Play counts as analytics |
 
 Not declared: **approximate location**, because the IP address in the technical log

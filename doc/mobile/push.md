@@ -100,6 +100,15 @@ names it as `android.googleServicesFile` only where the variant has push and the
 builds and local ones build without it, and their registration fails quietly. iOS needs no such
 file.
 
+**Firebase starts only when the app asks it to** (Gunnar's decision): by default, Firebase Cloud
+Messaging registers the installation with Google at every start, notifications allowed or not.
+`mobile/plugins/withoutFirebaseAutoStart.ts` sets `firebase_messaging_auto_init_enabled` to false
+in the manifest, and Analytics' collection beside it, as Firebase's guide says, so it registers
+when the app asks for the token, once notifications are allowed
+(`mobile/src/firebaseAutoStart.ts`). Firebase's docs do not say whether the token is still handed
+out with auto-start off; expo-notifications asks for it with `getToken`. If a qa build on a phone
+gets none, auto-start comes back on after the permission, with `setAutoInitEnabled(true)`.
+
 ## Trying it
 
 A real push needs a qa or prod build on a phone signed in on two devices: a change on one shows on
@@ -132,6 +141,8 @@ the other. Without the backend:
 | The offer made once more | `createReminderScheduler` in `mobile/src/notifications.ts` |
 | Which builds have push; the entitlement, Firebase's file and channel | `mobile/src/variants.ts`, `mobile/app.config.ts` |
 | The release's Firebase file | `.github/workflows/mobile-release.yml` |
+| Firebase started only by the app | `mobile/src/firebaseAutoStart.ts`, `mobile/plugins/withoutFirebaseAutoStart.ts` |
 
-`push.test.ts`, `api.devices.test.ts`, `TaskFestApp.push.test.tsx`, `variants.push.test.ts` and
-`appConfig.test.ts` cover them; `notifications.test.ts` the offer made once more.
+`push.test.ts`, `api.devices.test.ts`, `TaskFestApp.push.test.tsx`, `variants.push.test.ts`,
+`appConfig.test.ts`, `appConfig.firebase.test.ts` and `firebaseAutoStart.test.ts` cover them;
+`notifications.test.ts` the offer made once more.

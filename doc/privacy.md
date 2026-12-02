@@ -138,21 +138,20 @@ tasks.
   service (APNs) for an iPhone or iPad, or to Google's Firebase Cloud Messaging (FCM) for an
   Android device, which deliver it. Depending on your device's settings, the notification, and with
   it the task's description, can be seen on the lock screen.
-- **Firebase on Android:** the Android app contains Firebase Cloud Messaging, which registers the
-  installation with Google at every start of the app, even before you allow notifications and if
-  you never do. It creates a Firebase installation identifier and sends it with the app's version
-  and your device's model, brand and Android version. How long Google keeps it is described in
-  [Privacy and Security in Firebase](https://firebase.google.com/support/privacy).
+- **Firebase on Android:** the Android app contains Firebase Cloud Messaging. Once you have
+  allowed notifications, it registers the installation with Google whenever the app asks for its
+  push token, at each start of the app: it creates a Firebase installation identifier and sends it
+  with the app's version and your device's model, brand and Android version. Before that, and if
+  you never allow notifications, it does not contact Google. How long Google keeps the identifier
+  is described in [Privacy and Security in Firebase](https://firebase.google.com/support/privacy).
 - **The log of sending** records, for each change, the task's internal number and what happened
   to it, and for each device the installation identifier, the platform and whether the push
   service accepted the notification, or why not; never the task's description and never the push
   token. It is kept as described under *Technical logs*.
 
 Legal basis: Art. 6(1)(b) GDPR, delivering the notifications you asked for by allowing them.
-Keeping the installation identifier on your device and reading the push token are strictly
-necessary for this service (§ 25(2) no. 2 TDDDG). Firebase's registration at the app's start:
-Art. 6(1)(f) GDPR, the legitimate interest in the Android app being able to deliver notifications
-as soon as you allow them, and § 25(2) no. 2 TDDDG, as part of the app you installed.
+Keeping the installation identifier on your device, reading the push token and Firebase's
+registration are strictly necessary for this service (§ 25(2) no. 2 TDDDG).
 
 ### Technical logs
 

@@ -150,11 +150,12 @@ jederzeit in den Einstellungen Ihres Geräts abschalten; unter Android schaltet 
   Push-Dienst (APNs) für ein iPhone oder iPad oder an Googles Firebase Cloud Messaging (FCM) für
   ein Android-Gerät, die sie zustellen. Je nach den Einstellungen Ihres Geräts ist die
   Benachrichtigung und mit ihr die Beschreibung der Aufgabe auf dem Sperrbildschirm zu sehen.
-- **Firebase unter Android:** Die Android-App enthält Firebase Cloud Messaging, das die
-  Installation bei jedem Start der App bei Google anmeldet, auch bevor Sie Benachrichtigungen
-  erlauben, und auch, wenn Sie es nie tun. Es erzeugt eine Firebase-Installationskennung und sendet
-  sie mit der Version der App sowie Modell, Marke und Android-Version Ihres Geräts. Wie lange
-  Google sie aufbewahrt, steht in
+- **Firebase unter Android:** Die Android-App enthält Firebase Cloud Messaging. Sobald Sie
+  Benachrichtigungen erlaubt haben, meldet es die Installation bei Google an, wann immer die App
+  ihr Push-Token abfragt, bei jedem Start der App: Es erzeugt eine Firebase-Installationskennung
+  und sendet sie mit der Version der App sowie Modell, Marke und Android-Version Ihres Geräts.
+  Vorher, und wenn Sie Benachrichtigungen nie erlauben, nimmt es keinen Kontakt zu Google auf. Wie
+  lange Google die Kennung aufbewahrt, steht in
   [Privacy and Security in Firebase](https://firebase.google.com/support/privacy).
 - **Das Protokoll des Versands** enthält je Änderung die interne Nummer der Aufgabe und was mit ihr
   geschehen ist, und je Gerät die Kennung der Installation, die Plattform und ob der Push-Dienst
@@ -162,11 +163,9 @@ jederzeit in den Einstellungen Ihres Geräts abschalten; unter Android schaltet 
   das Push-Token. Es wird aufbewahrt wie unter *Technische Protokolle* beschrieben.
 
 Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, die Zustellung der Benachrichtigungen, um die Sie mit
-Ihrer Erlaubnis gebeten haben. Das Aufbewahren der Kennung der Installation auf Ihrem Gerät und
-das Auslesen des Push-Tokens sind für diesen Dienst unbedingt erforderlich (§ 25 Abs. 2 Nr. 2
-TDDDG). Die Anmeldung durch Firebase beim Start der App: Art. 6 Abs. 1 lit. f DSGVO, das
-berechtigte Interesse daran, dass die Android-App Benachrichtigungen zustellen kann, sobald Sie sie
-erlauben, und § 25 Abs. 2 Nr. 2 TDDDG, als Teil der App, die Sie installiert haben.
+Ihrer Erlaubnis gebeten haben. Das Aufbewahren der Kennung der Installation auf Ihrem Gerät, das
+Auslesen des Push-Tokens und die Anmeldung durch Firebase sind für diesen Dienst unbedingt
+erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).
 
 ### Technische Protokolle
 

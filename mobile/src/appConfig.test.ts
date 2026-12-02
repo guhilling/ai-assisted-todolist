@@ -7,6 +7,7 @@ jest.mock('../plugins/withShareExtensionName.ts', () => ({ withShareExtensionNam
 jest.mock('../plugins/withShareLabel.ts', () => ({ withShareLabel: (config: ExpoConfig) => config }))
 jest.mock('../plugins/withTimeZoneReceiver.ts', () => ({ withTimeZoneReceiver: (config: ExpoConfig) => config }))
 jest.mock('../plugins/withoutAppleSignIn.ts', () => ({ withoutAppleSignIn: (config: ExpoConfig) => config }))
+jest.mock('../plugins/withoutFirebaseAutoStart.ts', () => ({ withoutFirebaseAutoStart: (config: ExpoConfig) => config }))
 
 describe('the app’s Android permissions', () => {
   it('include exact alarms, which the user may allow for reminders on time (#665)', () => {
