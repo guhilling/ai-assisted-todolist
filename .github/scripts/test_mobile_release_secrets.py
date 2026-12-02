@@ -28,12 +28,17 @@ def without_comments(text):
 
 def read_by_mobile_release(text):
     """Every secret mobile-release.yml reads: by name, and by name from a matrix key
-    (`secrets[matrix.<key>]`, every value of `<key>:` in the file). Any other `secrets[...]` form is
-    one this test cannot follow, and fails it."""
+    (`secrets[matrix.<key>]`, every value of `<key>:` in the file, quoted or not). Any other
+    `secrets[...]` form, or a value of such a key that is no secret's name, is one this test cannot
+    follow, and fails it."""
     text = without_comments(text)
     names = set(re.findall(rf"secrets\.({NAME})", text))
     for key in re.findall(r"secrets\[matrix\.([\w-]+)\]", text):
-        names |= set(re.findall(rf"^\s*(?:- )?{re.escape(key)}: ({NAME})\s*$", text, re.MULTILINE))
+        for value in re.findall(rf"^\s*(?:- )?{re.escape(key)}:\s*(.*?)\s*(?:#.*)?$", text, re.MULTILINE):
+            name = re.fullmatch(rf"(['\"]?)({NAME})\1", value)
+            if not name:
+                raise AssertionError(f"matrix value this test cannot read: {key}: {value}")
+            names.add(name.group(2))
     unfollowed = re.findall(r"secrets\[(?!matrix\.[\w-]+\])[^\]]*\]", text)
     if unfollowed:
         raise AssertionError(f"secrets read in a form this test cannot follow: {unfollowed}")
@@ -64,7 +69,7 @@ def passed_by_release(text):
     passed = None
     for job in jobs:
         body = block(text, rf"^  {re.escape(job)}:\s*$", 2)
-        if not re.search(r"^    uses: \./\.github/workflows/mobile-release\.yml\s*$", body, re.MULTILINE):
+        if not re.search(r"^    uses: \./\.github/workflows/mobile-release\.yml\s*(?:#.*)?$", body, re.MULTILINE):
             continue
         names = set(re.findall(rf"^      ({NAME}): \$\{{\{{ secrets\.\1 \}}\}}\s*$",
                                block(body, r"^    secrets:\s*$", 4), re.MULTILINE))
@@ -127,6 +132,14 @@ jobs:
     def test_reads_by_any_matrix_key_and_ignores_comments_and_github_token(self):
         self.assertEqual({"STORE_KEY", "KEYSTORE_QA"}, read_by_mobile_release(self.CALLED))
 
+    def test_reads_quoted_matrix_values(self):
+        called = "matrix:\n  include:\n    - keystore: 'KEYSTORE_QA'\n    - keystore: \"KEYSTORE_PROD\"\nB: ${{ secrets[matrix.keystore] }}\n"
+        self.assertEqual({"KEYSTORE_QA", "KEYSTORE_PROD"}, read_by_mobile_release(called))
+
+    def test_a_matrix_value_it_cannot_read_fails(self):
+        with self.assertRaises(AssertionError):
+            read_by_mobile_release("matrix:\n  include:\n    - keystore: ${{ vars.X }}\nB: ${{ secrets[matrix.keystore] }}\n")
+
     def test_a_secrets_read_it_cannot_follow_fails(self):
         with self.assertRaises(AssertionError):
             read_by_mobile_release("env:\n  A: ${{ secrets[format('X_{0}', matrix.variant)] }}\n")
@@ -147,10 +160,14 @@ jobs:
     secrets:
       STORE_KEY: ${{ secrets.STORE_KEY }}
     uses: ./.github/workflows/mobile-release.yml
+  retry:
+    uses: ./.github/workflows/mobile-release.yml  # Android only
+    secrets:
+      FIREBASE_QA: ${{ secrets.FIREBASE_QA }}
   other:
     runs-on: ubuntu-26.04
 """
-        self.assertEqual({"STORE_KEY"}, passed_by_release(caller))
+        self.assertEqual(set(), passed_by_release(caller))
 
 
 if __name__ == "__main__":
