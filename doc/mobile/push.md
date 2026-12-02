@@ -102,17 +102,28 @@ file.
 
 **Firebase starts only when the app asks it to** (Gunnar's decision): by default, Firebase Cloud
 Messaging registers the installation with Google at every start, notifications allowed or not.
-`mobile/plugins/withoutFirebaseAutoStart.ts` sets `firebase_messaging_auto_init_enabled` to false
-in the manifest, and Analytics' collection beside it, as Firebase's guide says, so it registers
-when the app asks for the token, once notifications are allowed
-(`mobile/src/firebaseAutoStart.ts`). Firebase's docs do not say whether the token is still handed
-out with auto-start off; expo-notifications asks for it with `getToken`. If a qa build on a phone
-gets none, auto-start comes back on after the permission, with `setAutoInitEnabled(true)`.
+`mobile/plugins/withoutFirebaseAutoStart.ts` sets `firebase_messaging_auto_init_enabled` to false in
+the manifest, and Analytics' collection beside it, as Firebase's guide says, so it registers when
+the app asks for the token, once notifications are allowed (`mobile/src/firebaseAutoStart.ts`).
+Firebase's docs do not say whether `getToken`, which expo-notifications calls, still hands out the
+token with auto-start off. It does: v1.9.0's qa build got its token on an Android phone and
+registered (2026-12-02, #277). Whether FCM delivers to such a token shows once Android is switched
+on in qa. Should Android phones stop registering after an update of Firebase or expo-notifications
+-- no `ANDROID` device in push's log, the app logging its failed registration -- auto-start comes
+back on after the permission, with `setAutoInitEnabled(true)`.
 
 ## Trying it
 
-A real push needs a qa or prod build on a phone signed in on two devices: a change on one shows on
-the other. Without the backend:
+**Tested in qa on 2026-12-02** (#277): an iPhone and an iPad signed in as one user, with v1.9.0,
+whose Android builds were made by hand from the tag (#707). Changes reached the other device both
+ways, and the device that made the change got none. Android's pushes wait for the backend's FCM
+settings
+([names-and-certificates.md](../deployment/names-and-certificates.md#push-notifications-277), steps
+3 and 4); until then push logs `FCM is not configured: Android phones get no push` as it starts, and
+skips each Android phone.
+
+A real push needs a qa or prod build on two devices signed in as one user: a change on one shows
+on the other. Without the backend:
 
 - **The token**: a development build (`__DEV__`, as `npx expo run:ios` or `run:android` makes
   one) logs its native push token once, as it first gets it -- once notifications are allowed and
