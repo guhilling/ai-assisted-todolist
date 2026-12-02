@@ -41,14 +41,15 @@ table_point_in_time_recovery = true
 # /taskfest/prod/monitoring-password (doc/deployment/observability.md, "The monitoring server").
 monitoring_endpoint = "https://monitoring.cloud.hilling.de"
 
-# Push notifications (#277), none of it a secret; off until Gunnar has made what it needs by hand
-# (doc/deployment/names-and-certificates.md, "Push notifications"). apns_key_id and apns_team_id:
-# this environment's APNs key (.p8) at Apple, whose key id creates the empty secret
-# taskfest-prod-apns-key for the key itself. fcm_project_id: the Firebase project of this
-# environment's Google project; google_project_number, google_pool_id and google_provider_id: that
-# project's number, its workload identity pool and the pool's AWS provider; google_service_account:
-# the email of the service account that may send. ios_offered = true only once the key is in;
-# android_offered once Google's side is made. Each platform switches on and off on its own.
+# Push notifications (#277), none of it a secret; each platform off until Gunnar has made what it
+# needs by hand (doc/deployment/names-and-certificates.md, "Push notifications"). apns_key_id and
+# apns_team_id: this environment's APNs key (.p8), made at Apple on 2026-11-30, whose key id creates
+# the empty secret taskfest-prod-apns-key for the key itself. fcm_project_id: the Firebase project
+# of this environment's Google project; google_project_number, google_pool_id and
+# google_provider_id: that project's number, its workload identity pool and the pool's AWS provider;
+# google_service_account: the email of the service account that may send. ios_offered = true only
+# once the key is in; android_offered once Google's side is made. Each platform switches on and off
+# on its own.
 push_notifications = {
   apns_key_id            = "G2X9XNBGBT"
   apns_team_id           = "542L2847U2"
