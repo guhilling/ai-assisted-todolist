@@ -134,7 +134,7 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets[matrix.google-services] }}
         run: |
           if [[ -z "$GOOGLE_SERVICES_JSON" ]]; then
-            echo "::error::Not set for the android $APP_VARIANT build: the secret ${{ matrix.google-services }} of the GitHub environment app-stores (doc/mobile/push.md)."
+            echo "::error::Empty for the android $APP_VARIANT build: the secret ${{ matrix.google-services }}, set in the GitHub environment app-stores, and in a release also declared under workflow_call here and passed by release.yml (doc/mobile/distribution.md)."
             exit 1
           fi
           printf '%s' "$GOOGLE_SERVICES_JSON" > "google-services.$APP_VARIANT.json"
