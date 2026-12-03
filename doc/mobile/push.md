@@ -107,7 +107,8 @@ the manifest, and Analytics' collection beside it, as Firebase's guide says, so 
 the app asks for the token, once notifications are allowed (`mobile/src/firebaseAutoStart.ts`).
 Firebase's docs do not say whether `getToken`, which expo-notifications calls, still hands out the
 token with auto-start off. It does: v1.9.0's qa build got its token on an Android phone and
-registered, and FCM delivered to that token once Android was switched on in qa (2026-12-02, #277).
+registered, and FCM delivered to that token once Android was switched on: in qa on 2026-12-02, in
+prod on 2026-12-03 (#277, *Trying it*).
 Should Android phones stop registering after an update of Firebase or expo-notifications
 -- no `ANDROID` device in push's log, the app logging its failed registration -- auto-start comes
 back on after the permission, with `setAutoInitEnabled(true)`.
@@ -120,13 +121,15 @@ both ways, and the device that made the change got none. Then an iPhone and an A
 Google's side was made, the backend's FCM settings applied, and the release redeployed
 ([names-and-certificates.md](../deployment/names-and-certificates.md#push-notifications-277), steps
 3 to 5): changes reached the other device both ways. Push logged `a push was sent` with
-`"platform":"ANDROID"`, and `a change was pushed` with `"failed":0`, so the exchange of the push
-role's AWS credentials for Google's token works. Without those settings push logs `FCM is not
-configured: Android phones get no push` as it starts, and skips each Android phone.
+`"platform":"ANDROID"`, and `a change was pushed` with `"sent":2` and `"failed":0` for its two
+devices, so the exchange of the push role's AWS credentials for Google's token works. Without those
+settings push logs `FCM is not configured: Android phones get no push` as it starts, and skips each
+Android phone.
 
 **Tested in prod on 2026-12-03** (#277), on v1.9.0's first deploy there, with an iPhone and an
-Android phone signed in as one user: every change reached the other phone, both ways, and the phone
-that made it got none (`"devices":1`, `"sent":1`, `"failed":0` for each).
+Android phone on v1.9.0's prod builds, the first with push, signed in as one user: each change
+made, a task added, done and reopened, reached the other phone, both ways, and the phone that made
+it got none (`"devices":1`, `"sent":1`, `"failed":0` for each).
 
 A real push needs a qa or prod build on two devices signed in as one user: a change on one shows
 on the other. Without the backend:
