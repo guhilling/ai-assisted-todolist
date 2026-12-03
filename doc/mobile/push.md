@@ -106,9 +106,9 @@ Messaging registers the installation with Google at every start, notifications a
 the manifest, and Analytics' collection beside it, as Firebase's guide says, so it registers when
 the app asks for the token, once notifications are allowed (`mobile/src/firebaseAutoStart.ts`).
 Firebase's docs do not say whether `getToken`, which expo-notifications calls, still hands out the
-token with auto-start off. It does: v1.9.0's qa build got its token on an Android phone and
-registered, and FCM delivered to that token once Android was switched on: in qa on 2026-12-02, in
-prod on 2026-12-03 (#277, *Trying it*).
+token with auto-start off. It does: v1.9.0's qa and prod builds each got their token on an Android
+phone and registered, and FCM delivered to it once Android was switched on in that environment: qa
+on 2026-12-02, prod on 2026-12-03 (#277, *Trying it*).
 Should Android phones stop registering after an update of Firebase or expo-notifications
 -- no `ANDROID` device in push's log, the app logging its failed registration -- auto-start comes
 back on after the permission, with `setAutoInitEnabled(true)`.
