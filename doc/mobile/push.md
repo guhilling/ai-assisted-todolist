@@ -124,6 +124,10 @@ Google's side was made, the backend's FCM settings applied, and the release rede
 role's AWS credentials for Google's token works. Without those settings push logs `FCM is not
 configured: Android phones get no push` as it starts, and skips each Android phone.
 
+**Tested in prod on 2026-12-03** (#277), on v1.9.0's first deploy there, with an iPhone and an
+Android phone signed in as one user: every change reached the other phone, both ways, and the phone
+that made it got none (`"devices":1`, `"sent":1`, `"failed":0` for each).
+
 A real push needs a qa or prod build on two devices signed in as one user: a change on one shows
 on the other. Without the backend:
 
