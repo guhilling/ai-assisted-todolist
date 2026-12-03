@@ -47,17 +47,17 @@ monitoring_endpoint = "https://monitoring.cloud.hilling.de"
 # the secret taskfest-prod-apns-key; Gunnar put the key in by hand on 2026-12-02. fcm_project_id:
 # the Firebase project of this environment's Google project; google_project_number, google_pool_id
 # and google_provider_id: that project's number, its workload identity pool and the pool's AWS
-# provider; google_service_account: the email of the service account that may send. ios_offered =
-# true only once the key is in; android_offered once Google's side is made. Each platform switches
-# on and off on its own.
+# provider; google_service_account: the email of the service account that may send; Google's side
+# made by Gunnar on 2026-12-03. ios_offered = true only once the key is in; android_offered once
+# Google's side is made. Each platform switches on and off on its own.
 push_notifications = {
   apns_key_id            = "G2X9XNBGBT"
   apns_team_id           = "542L2847U2"
-  fcm_project_id         = ""
-  google_project_number  = ""
-  google_pool_id         = ""
-  google_provider_id     = ""
-  google_service_account = ""
-  ios_offered            = false
-  android_offered        = false
+  fcm_project_id         = "todolist-510513"
+  google_project_number  = "284066835041"
+  google_pool_id         = "taskfest-aws"
+  google_provider_id     = "taskfest-prod-push"
+  google_service_account = "push-606@todolist-510513.iam.gserviceaccount.com"
+  ios_offered            = true
+  android_offered        = true
 }
