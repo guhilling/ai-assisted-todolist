@@ -135,9 +135,14 @@ In this repository, stopping to ask applies especially to:
   another issue, does not get it. Gunnar's list:
   [open issues with the label](https://github.com/guhilling/ai-assisted-todolist/issues?q=is%3Aopen+label%3A%22needs%3A+Gunnar%22).
 - **`watching` marks an issue whose work is done and merged, kept open only to see the fix hold**
-  (Gunnar, #699): a flaky failure that has to stay away for a while, say. Claude adds it with a
-  comment saying what is watched and until when, and closes the issue once that has passed
-  without the failure coming back. Should it come back, the label goes and the work goes on.
+  (Gunnar, #699): a flaky failure that has to stay away for a while, say. The pull request that
+  leaves it so counts as finishing the issue and gets `/code-review high`, though it says
+  `Part of`. Claude adds the label with a comment saying what is watched and until when. The
+  issue keeps its priority, so it stays in Gunnar's views, but is no work to pick: the next issue
+  is the first one without the label. Picking it is also when Claude looks through
+  [open issues with the label](https://github.com/guhilling/ai-assisted-todolist/issues?q=is%3Aopen+label%3Awatching)
+  and closes those whose date has passed without the failure. Should it come back, during the
+  watch or after, the issue is reopened if needed, the label goes and the work goes on.
 
 ## Development methodology
 
