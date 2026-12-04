@@ -1,7 +1,7 @@
 """
 Pins down the second check mobile/maestro/driver-failed.sh counts as the driver's when Maestro's
 XCTest runner finds no app in the foreground (#699): Photos' *Share*, which
-mobile/maestro/ios/tap-share-photo.yaml looks for once it has tapped the first photo. On #703's
+mobile/maestro/ios/tap-share-photo.yaml looks for once it has tapped the first photo. On #704's
 privacy run (46763128615) the runner saw Photos running throughout, logged "No foreground app found
 returning springboard app hierarchy" for the whole minute the flow tapped the grid, and handed
 Maestro the home screen's elements, so no tap found a photo and the check for Share failed, with
@@ -107,6 +107,49 @@ class PhotosForegroundLostTest(unittest.TestCase):
         # Only Photos' own Share, the exact check of tap-share-photo.yaml.
         failed = CHECK_FAILED.replace('"Share"', '"Share Extension"')
         self.assertEqual(self.run_on(self.lost(**{"maestro.log": failed})), 1)
+
+    def test_the_share_check_needs_a_check_that_failed(self):
+        passed = CHECK_FAILED.replace("visible FAILED", "visible COMPLETED")
+        self.assertEqual(self.run_on(self.lost(**{"maestro.log": passed})), 1)
+
+    def test_photos_stalling_is_not_the_drivers(self):
+        # share-photo.yaml's own check on Photos still preparing, as Maestro logs it; share-stalled.sh
+        # is the one that says whether that runs again.
+        stalled = CHECK_FAILED.replace('"Share" is visible', '"Preparing.*" is not visible')
+        self.assertEqual(self.run_on(self.lost(**{"maestro.log": stalled})), 1)
+
+    def test_photos_detected_does_not_matter_only_the_runners_message(self):
+        # The runner saw Photos running throughout and still handed over the home screen.
+        self.assertEqual(self.run_on(self.lost(**{RUNNER_LOG: PHOTOS + SPRINGBOARD})), 0)
+
+
+class AfterAShareTest(unittest.TestCase):
+    """share-photo.yaml and share-link.yaml share a second time when the first share brought
+    nothing (#401, #533), and their second round checks for Share or the toolbar again. By then
+    a share was made: a crash of TaskFest after it leaves the home screen in front, the runner
+    says so, and the check fails -- the flow's, not to be run again. A tap on Share that completed
+    is where a round's share begins."""
+
+    SHARED = (
+        "23:05:10.000 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: "
+        "Tap on \"Share\" COMPLETED\n"
+    )
+    run_on = PhotosForegroundLostTest.run_on
+    lost = PhotosForegroundLostTest.lost
+    TOOLBAR = CHECK_FAILED.replace('"Share" is visible', '"(View Bookmarks.*|More|Page Menu)" is visible')
+
+    def test_the_share_check_after_a_share_is_the_flows(self):
+        self.assertEqual(self.run_on(self.lost(**{"maestro.log": self.SHARED + CHECK_FAILED})), 1)
+
+    def test_the_toolbar_check_after_a_share_is_the_flows(self):
+        self.assertEqual(self.run_on(self.lost(**{"maestro.log": self.SHARED + self.TOOLBAR})), 1)
+
+    def test_the_toolbar_check_before_any_share_is_the_drivers(self):
+        self.assertEqual(self.run_on(self.lost(**{"maestro.log": self.TOOLBAR})), 0)
+
+    def test_a_share_that_did_not_complete_does_not_count(self):
+        warned = self.SHARED.replace("COMPLETED", "FAILED")
+        self.assertEqual(self.run_on(self.lost(**{"maestro.log": warned + CHECK_FAILED})), 0)
 
 
 if __name__ == "__main__":
