@@ -258,9 +258,9 @@ and do the same in `prod`, so the two stay in step.
 
 - **Every resource is tagged** `project`, `env` and `managed-by`, via `default_tags` on the
   provider. This is load-bearing rather than tidy: with one AWS account there is no per-account
-  bill, so the `env` tag is the only thing the cost budgets can filter on. An untagged resource
-  is invisible to them. Not tagged by OpenTofu: the `cloud.hilling.de` zone and the state bucket,
-  which were created outside it and are tagged by hand.
+  bill, so the `env` tag is the only thing that splits the costs by environment, in Cost Explorer.
+  An untagged resource shows up only in the total. Not tagged by OpenTofu: the `cloud.hilling.de`
+  zone and the state bucket, which were created outside it and are tagged by hand.
 - **Resource names are prefixed** `<project>-<environment>`, from `local.name` in the module, so
   two environments in one account never collide.
 - **No secret goes in a `.tfvars` file.** The Google client secret is put into Secrets Manager by

@@ -39,9 +39,9 @@ intent of this plan; that check is what keeps it from decaying into two codebase
 Anything which must differ between environments becomes a module variable instead.
 
 **Cost attribution moves to tags.** With one account there is no per-account bill, so every
-resource carries `env=qa` or `env=prod` and the budgets filter on that. This only works if the
-tagging is complete: an untagged resource is invisible to both environment budgets and shows up
-only in the total.
+resource carries `env=qa` or `env=prod`, which Cost Explorer splits the bill by once the tag is
+activated for cost allocation. This only works if the tagging is complete: an untagged resource
+shows up only in the total. The budgets are the whole account's ([cost.md](cost.md#now)).
 
 
 ## Applying

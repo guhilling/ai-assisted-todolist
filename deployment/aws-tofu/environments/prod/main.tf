@@ -22,7 +22,7 @@ provider "aws" {
   region = var.region
 
   # Every resource carries these. With one AWS account there is no per-account bill, so the
-  # env tag is what the budgets filter on -- an untagged resource is invisible to them.
+  # env tag is what splits the costs by environment -- an untagged resource is left out.
   default_tags {
     tags = {
       project    = var.project

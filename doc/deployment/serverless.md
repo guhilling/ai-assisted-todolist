@@ -16,7 +16,8 @@ IPv4 address. So environments were taken down when idle, and `env.sh up` and `do
 chore that was easy to forget: qa once ran four days unnoticed.
 
 Serverless bills per request instead. At TaskFest's traffic, an environment that is **always up**
-costs about **$1.80 a month** at list price ([cost.md](cost.md#now)):
+costs about **$1.80 a month** at list price, and $2.20 to $2.60 with the keys for push and Apple's
+sign-in ([cost.md](cost.md#now)):
 
 | | Price in eu-central-1 | At demo traffic |
 | --- | --- | --- |

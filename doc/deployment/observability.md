@@ -39,8 +39,9 @@ describes what watched them.
   subscribed by mail (`alerting.tf`). Every alarm above notifies it, on entering ALARM and on
   returning to OK.
 - **Budgets**, account-wide and made by hand in the Billing console, not in OpenTofu: one at $1.50,
-  one at $15 and a last warning at $100 a month, as of 2026-11-14. The one at $1.50 mails every
-  month now that a month comes to about $4.70; [cost.md](cost.md#now) proposes $8 for it (#558).
+  one at $15 and a last warning at $100 a month, as of 2026-11-14. The one at $1.50 should mail
+  every month now that a month comes to about $4.80; [cost.md](cost.md#now) proposes $8 for it
+  (#558).
 - **Traces.** None. One function in front of one table does not repay X-Ray; when the commercial
   shape has more than one service, this is where it goes.
 

@@ -55,22 +55,25 @@ them only affects costs from then on.
 
 **Budgets:** the account has three, made by hand in the Billing console for the whole account,
 at $1.50, $15 and $100 a month (as of 2026-11-14). The per-environment ones proposed for the
-containers (qa $25, prod $40, $75 in all) were never created. November's $15.95 was above the
-two lower ones. With the containers gone, **the one at $1.50 mails every month**: a month now
-comes to about $4.70 ([below](#measured-november-2026)), $5.60 with VAT, which a budget counts
-unless told otherwise. **Proposed (#558): raise it to $8**, so that it mails only when something is
-wrong, with about $2.40 left for a few more secrets or alarms. The $15 and $100 ones stay as they
-are. The change is Gunnar's, in the Billing console.
+containers (qa $25, prod $40, $75 in all) were never created. With the containers gone, **the one
+at $1.50 should mail every month**: a month now comes to about $4.80
+([below](#measured-november-2026)), $5.70 with VAT, which a budget counts unless told otherwise.
+November's $15.95 was above the $15 one too; whether both mailed is for the review (#558).
+**Proposed (#558): raise the lowest to $8**, so that it mails only when something is wrong. That
+holds for an alert at 100% of the actual costs, leaving about $2.30 for a few more secrets or
+alarms; an alert at a lower share, or on the forecast, needs the amount raised by as much. The $15
+and $100 ones stay as they are. The change is Gunnar's, in the Billing console.
 
 ### Measured: November 2026
 
 From the invoice of 2026-12-01 (#558), the whole account, before VAT: **$15.95**. Most of it is
-the containers' last days: they left the infrastructure with #615 on 2026-11-15. The Go backend
-served both environments for the whole second half.
+the containers, for the days an environment of them was up before they left the infrastructure
+(#615, part of #557, merged 2026-11-15): at $1.86 a day that is about seven environment-days, not
+two environments throughout. The Go backend served both environments from then on.
 
 | | November |
 | --- | --- |
-| The containers, until 2026-11-15: ELB $3.59, ECS $2.93, RDS $4.26, public IPv4 $0.64, ECR $0.02, Inspector's image scans $1.52 | $12.96 |
+| The containers, while up, before #615: ELB $3.59, ECS $2.93, RDS $4.26, public IPv4 $0.64, ECR $0.02, Inspector's image scans $1.52 | $12.96 |
 | Secrets Manager: the two Google client secrets, and from late in the month Apple's and the APNs keys | $0.90 |
 | Route 53: the account's two zones and their queries | $1.04 |
 | CloudWatch: the alarms past the free ten, from 2026-11-22 | $0.67 |
@@ -81,13 +84,16 @@ served both environments for the whole second half.
 | **What goes on, without the containers** | **$2.99** |
 
 The Go backend's requests came to a cent, as [serverless.md](serverless.md#why) expected; what
-TaskFest costs is the fixed items above. Inspector is switched off for every resource type now
-(checked 2026-12-02). A day-by-day check that the container items really stopped on
-2026-11-15 needs Cost Explorer's daily figures, as does the split by the `project` tag.
+TaskFest costs is the fixed items above, and in a split by the `project` tag also
+`cloud.hilling.de`'s $0.50 and its queries, since the zone carries the tag. Inspector is switched
+off for every resource type now (checked 2026-12-02). A day-by-day check that the container items
+really stopped with #615 needs Cost Explorer's daily figures, as does the split by the `project`
+tag.
 
-**Expected for December**, a whole month of the fixed items: about **$4.70**. Five secrets $2.00,
-the account's 24 alarms past the free ten about $1.40 (TaskFest's 22 and two of another
-project's), the zones $1.00, S3 about $0.30.
+**Expected for December**, a whole month of the fixed items: about **$4.80**. Five secrets $2.00,
+the account's 24 alarms about $1.40, for the 14 past the free ten (TaskFest's 22 and two of
+another project's), the zones and their queries $1.05, S3 about $0.30, Cost Explorer's API a few
+cents.
 
 ## Until #557: the containers
 

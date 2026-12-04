@@ -5,7 +5,7 @@ variable "project" {
 }
 
 variable "environment" {
-  description = "Which environment this is. Everything is tagged with it, and the budgets filter on that tag."
+  description = "Which environment this is. Everything is tagged with it, which splits the costs by environment."
   type        = string
 
   validation {
