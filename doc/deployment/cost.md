@@ -68,8 +68,9 @@ and $100 ones stay as they are. The change is Gunnar's, in the Billing console.
 
 From the invoice of 2026-12-01 (#558), the whole account, before VAT: **$15.95**. Most of it is
 the containers, for the days an environment of them was up before they left the infrastructure
-(#615, part of #557, merged 2026-11-15): at $1.86 a day that is about seven environment-days, not
-two environments throughout. The Go backend served both environments from then on.
+(#615, part of #557, merged 2026-11-15): without Inspector and ECR, which do not follow the
+environments' up time, $11.42 at $1.86 a day is about six environment-days, not two environments
+throughout. The Go backend served both environments from then on.
 
 | | November |
 | --- | --- |

@@ -40,8 +40,9 @@ Anything which must differ between environments becomes a module variable instea
 
 **Cost attribution moves to tags.** With one account there is no per-account bill, so every
 resource carries `env=qa` or `env=prod`, which Cost Explorer splits the bill by once the tag is
-activated for cost allocation. This only works if the tagging is complete: an untagged resource
-shows up only in the total. The budgets are the whole account's ([cost.md](cost.md#now)).
+activated for cost allocation. This only works if the tagging is complete: an untagged resource is
+assigned to neither, and Cost Explorer lists it under *No tag key: env*. The budgets are the whole
+account's ([cost.md](cost.md#now)).
 
 
 ## Applying
