@@ -37,12 +37,14 @@ The prices of the fixed items, and those of the requests in
 has no other since 2026-11-26; a fourth would cost $3 a month. The free ten alarms are alarm-hours
 for the whole account, which has more than ten: they run out about halfway through a month, and
 from then on every alarm is billed, so the alarms' cost comes in a month's second half (#558).
-Cognito's Lite plan is free for the first 10,000 monthly active users. The Route 53 zone, $0.50 a
-month, is the account's and exists for other reasons anyway.
+Cognito's Lite plan is free for the first 10,000 monthly active users. Route 53 bills the
+account's two zones, $0.50 a month each, plus cents of queries; they exist for other reasons
+anyway, and TaskFest's names are in one of them, `cloud.hilling.de`
+([names-and-certificates.md](names-and-certificates.md)), which carries `project = taskfest` by
+hand (#538).
 
-The Go backend's measured figures follow once a month of it is on the bill (#558). Sending its
-logs to the shared monitoring server, where an environment does (#508), adds a fifth function
-within Lambda's free tier and cents of data out of AWS
+Sending the Go backend's logs to the shared monitoring server, where an environment does (#508),
+adds a fifth function within Lambda's free tier and cents of data out of AWS
 ([observability.md](observability.md#the-monitoring-server)); the server itself, a Hetzner VM
 shared with other workloads, is about €6 a month and billed outside AWS.
 
@@ -51,16 +53,41 @@ shared with other workloads, is about €6 a month and billed outside AWS.
 then it shows the account by service, which is why the figures above are per service. Activating
 them only affects costs from then on.
 
-Proposed budget alarms, for sign-off: **QA $25**, **prod $40**, **total $75**, alerting at 80% of
-forecast and again at 100% of actual. They were set below what the containers cost running
-continuously on purpose — an environment left up was exactly what the alarm was for.
-**Not created:** the account
-has three budgets instead, made by hand in the Billing console for the whole account, at $1.50,
-$15 and $100 a month (as of 2026-11-14). They are what #558 tests against the Go backend's first
-full month on the bill. **The one at $1.50 is likely to mail every month**, should it compare the
-whole account's actual costs with the full amount: the fixed items and the account's zone come to
-$2.70 at least. What it should be is Gunnar's to decide once the bill is there.
+**Budgets:** the account has three, made by hand in the Billing console for the whole account,
+at $1.50, $15 and $100 a month (as of 2026-11-14). The per-environment ones proposed for the
+containers (qa $25, prod $40, $75 in all) were never created. November's $15.95 was above the
+two lower ones. With the containers gone, **the one at $1.50 mails every month**: a month now
+comes to about $4.70 ([below](#measured-november-2026)), $5.60 with VAT, which a budget counts
+unless told otherwise. **Proposed (#558): raise it to $8**, so that it mails only when something is
+wrong, with about $2.40 left for a few more secrets or alarms. The $15 and $100 ones stay as they
+are. The change is Gunnar's, in the Billing console.
 
+### Measured: November 2026
+
+From the invoice of 2026-12-01 (#558), the whole account, before VAT: **$15.95**. Most of it is
+the containers' last days: they left the infrastructure with #615 on 2026-11-15. The Go backend
+served both environments for the whole second half.
+
+| | November |
+| --- | --- |
+| The containers, until 2026-11-15: ELB $3.59, ECS $2.93, RDS $4.26, public IPv4 $0.64, ECR $0.02, Inspector's image scans $1.52 | $12.96 |
+| Secrets Manager: the two Google client secrets, and from late in the month Apple's and the APNs keys | $0.90 |
+| Route 53: the account's two zones and their queries | $1.04 |
+| CloudWatch: the alarms past the free ten, from 2026-11-22 | $0.67 |
+| S3 | $0.32 |
+| Cost Explorer's API, $0.01 a query | $0.05 |
+| API Gateway | $0.01 |
+| Lambda, DynamoDB, CloudFront, Cognito | $0.00 |
+| **What goes on, without the containers** | **$2.99** |
+
+The Go backend's requests came to a cent, as [serverless.md](serverless.md#why) expected; what
+TaskFest costs is the fixed items above. Inspector is switched off for every resource type now
+(checked 2026-12-02). A day-by-day check that the container items really stopped on
+2026-11-15 needs Cost Explorer's daily figures, as does the split by the `project` tag.
+
+**Expected for December**, a whole month of the fixed items: about **$4.70**. Five secrets $2.00,
+the account's 24 alarms past the free ten about $1.40 (TaskFest's 22 and two of another
+project's), the zones $1.00, S3 about $0.30.
 
 ## Until #557: the containers
 
