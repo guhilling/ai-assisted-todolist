@@ -936,6 +936,9 @@ export function TaskFestApp({
         await showBoard(session)
       } else {
         // The session ran out, or there is none: its board, its files and its reminders go with it.
+        // The sign-in shows meanwhile, not after: a sign-in waits for the forgetting (#634), and the
+        // forgetting may take long -- the notifications of a freshly booted iOS simulator once never
+        // answered, and the app stayed on its spinner (#699).
         forgetFiles()
         const forgetting = (async () => {
           await keptBoard.clear().catch(() => undefined)
@@ -943,10 +946,11 @@ export function TaskFestApp({
           await reminders.replace([]).catch(() => undefined)
         })()
         forgettingBoard.current = forgetting
-        await forgetting
-        if (forgettingBoard.current === forgetting) {
-          forgettingBoard.current = null
-        }
+        void forgetting.then(() => {
+          if (forgettingBoard.current === forgetting) {
+            forgettingBoard.current = null
+          }
+        })
         // Already at the sign-in, it stays as it is, with whatever it says -- "account deleted", say.
         setState((current) => (current.kind === 'signedOut' ? current : { kind: 'signedOut' }))
       }

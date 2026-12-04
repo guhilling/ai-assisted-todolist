@@ -215,6 +215,33 @@ describe('app sessions, in the app (#281)', () => {
     await waitFor(() => expect(stored.current()).toMatchObject({ account: 'ada@example.com' }))
   })
 
+  it('shows the sign-in while the reminders of no session are still being forgotten (#699)', async () => {
+    // The simulator's notifications once never answered on a freshly booted iOS, and the app hung
+    // on its spinner. Forgetting is no reason to keep the sign-in back: a sign-in waits for it.
+    const base = appDependencies()
+    const reminders = { ...base.reminders, replace: jest.fn(() => new Promise<void>(() => undefined)) }
+    const keptBoard = { ...memoryBoard(null), clear: jest.fn(() => new Promise<void>(() => undefined)) }
+
+    await render(<TaskFestApp variant={prod} language="en" dependencies={dependencies({ reminders, keptBoard })} />)
+
+    expect(await screen.findByRole('button', { name: 'Sign in with Google' })).toBeOnTheScreen()
+  })
+
+  it('lets a sign-in wait for the start forgetting the board of no session (#699)', async () => {
+    const stored = memoryBoard(null)
+    let forget: () => void = () => undefined
+    const keptBoard = { ...stored, clear: jest.fn(() => new Promise<void>((resolve) => (forget = resolve))) }
+    await render(<TaskFestApp variant={prod} language="en" dependencies={dependencies({ keptBoard })} />)
+    const button = await screen.findByRole('button', { name: 'Sign in with Google' })
+
+    await userEvent.setup().press(button)
+    expect(screen.queryByText('Water the plants')).not.toBeOnTheScreen()
+    await act(async () => forget())
+
+    expect(await screen.findByText('Water the plants')).toBeOnTheScreen()
+    await waitFor(() => expect(stored.current()).toMatchObject({ account: 'ada@example.com' }))
+  })
+
   it('does not let a lookup begun before a sign-in forget the session it saves', async () => {
     const back = foreground()
     const stored = memorySessions(null)
