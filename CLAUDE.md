@@ -134,6 +134,10 @@ In this repository, stopping to ask applies especially to:
   as he has answered and the next step is Claude's again. An issue waiting on someone else, or on
   another issue, does not get it. Gunnar's list:
   [open issues with the label](https://github.com/guhilling/ai-assisted-todolist/issues?q=is%3Aopen+label%3A%22needs%3A+Gunnar%22).
+- **`watching` marks an issue whose work is done and merged, kept open only to see the fix hold**
+  (Gunnar, #699): a flaky failure that has to stay away for a while, say. Claude adds it with a
+  comment saying what is watched and until when, and closes the issue once that has passed
+  without the failure coming back. Should it come back, the label goes and the work goes on.
 
 ## Development methodology
 
