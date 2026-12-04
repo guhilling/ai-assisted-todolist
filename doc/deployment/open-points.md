@@ -16,7 +16,8 @@ with it (#557).
 Honest gaps, because a plan that hides them is worse than one that names them:
 
 - **`eu-central-1` pricing** — every figure above is a US East rate.
-- **Tag-filtered budgets** report with a delay and ignore untagged resources; confirm the
-  per-environment figures are trustworthy before relying on them instead of a per-account bill.
+- **Splitting the costs by tag** in Cost Explorer reports with a delay and leaves untagged
+  resources out; confirm the per-environment figures are trustworthy before relying on them
+  instead of a per-account bill. The budgets are the whole account's (#558).
 - **Whether a GitHub environment secret is genuinely unreadable** from a workflow run that has
   not passed the approval gate — the prod key's protection rests on it.
