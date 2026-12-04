@@ -163,16 +163,18 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
   question was answered instead. The next stumbles had one cause (#500): on the freshly booted
   simulator a process's first start may take over a minute, Safari's share sheet stayed blank 41 s
   and the app once took 82 s to come up. Twice it never came up (#699): it stayed on its own
-  spinner, its start waiting for the board, previews and reminders of no session to be forgotten,
-  and its request to the notifications service, by the simulator's log, got no answer. The sign-in
-  now shows at once and the forgetting finishes behind it, which a sign-in waits for (#634); the
-  simulator's log has `securityd` and `usernotificationsd` too, should it come again. The Safari
-  flow waits up to 120 s for its share sheet, and both up to 150 s for the sign-in;
-  `run-on-simulator.sh` starts the app until its sign-in shows and Photos until its grid does before
-  the shares (`warm-up-app.yaml`, `warm-up-photos.yaml`), and logs Photos' daemons, whose hangs are
-  still unexplained, from the warm-ups on. A second run of the photo's flow taps a photo only when
-  Photos is not already showing one, as iOS may reopen it there. Two stalls of the simulator's iOS
-  stayed (#533), on `main` among others. Safari's menu now and
+  spinner, its start waiting for the reminders of no session to be cleared. By the simulator's log,
+  the app logged one connection to the notifications service and none after, where a start that came
+  up logged three; what the service did is not in that log. Clearing the reminders is now waited for
+  3 s at most, at the start and at a sign-out, and finishes later if it must: the reminders'
+  requests take turns, so it cannot undo the next session's. The simulator's log has
+  `usernotificationsd` too, should it come again. The Safari flow waits up to 120 s for its share
+  sheet, and both up to 150 s for the sign-in; `run-on-simulator.sh` starts the app until its
+  sign-in shows and Photos until its grid does before the shares (`warm-up-app.yaml`,
+  `warm-up-photos.yaml`), and logs Photos' daemons, whose hangs are still unexplained, from the
+  warm-ups on. A second run of the photo's flow taps a photo only when Photos is not already showing
+  one, as iOS may reopen it there. Two stalls of the simulator's iOS stayed (#533), on `main` among
+  others. Safari's menu now and
   then did not open on the first tap on *More*, so its *Share* was not found: More is tapped again
   while Share is not there. And Photos still showed *Preparing…* after the flow's restart and second
   share: the photo's flow then fails on that by name, before TaskFest's extension has started, and

@@ -37,9 +37,9 @@ log_predicate+=' OR process CONTAINS[c] "slideshow" OR process == "assetsd"'
 log_predicate+=' OR process == "photolibraryd" OR subsystem BEGINSWITH "com.apple.photos"'
 log_predicate+=' OR process == "MobileSafari" OR process == "SpringBoard"'
 log_predicate+=' OR process == "runningboardd"'
-# The keychain's and the notifications' daemons, which the app's start waits on: once the app stayed
-# on its spinner after a share, its notifications' requests apparently never answered (#699).
-log_predicate+=' OR process == "securityd" OR process == "usernotificationsd"'
+# The notifications' daemon, which the app's start waits on to clear the reminders: when the app
+# stayed on its spinner, its requests there apparently never got an answer (#699).
+log_predicate+=' OR process == "usernotificationsd"'
 # The simulator's log since $1, into $2: the warm-ups', and each share's.
 simulator_log() {
   xcrun simctl spawn "$udid" log show --style compact --info --debug \

@@ -200,6 +200,14 @@ function withinTime<T>(promise: Promise<T | null>, ms = VERSION_CHECK_MS): Promi
   })
 }
 
+/**
+ * How long clearing the reminders is waited for before the app goes on (#699): on a freshly booted
+ * iOS simulator the notifications once never answered, and the start stayed on its spinner. It
+ * takes some 50 ms when they do. Gone on, the clearing still finishes when they answer, before any
+ * reminders scheduled after it: the reminders' requests take turns (`notifications.ts`).
+ */
+const CLEARING_REMINDERS_MS = 3000
+
 /** A change asked for while the board shown may not be current: refused, not sent (#272). */
 class KeptBoardShownError extends Error {
   constructor() {
@@ -498,10 +506,17 @@ export function TaskFestApp({
         await previews.clear().catch((failure: unknown) => {
           console.warn('The kept previews could not be forgotten', failure)
         })
-        // No reminder outlives the session it was scheduled for.
-        await reminders.replace([]).catch((failure: unknown) => {
-          console.warn('The reminders could not be cleared', failure)
-        })
+        // No reminder outlives the session it was scheduled for -- waited for only so long (#699).
+        await withinTime(
+          reminders.replace([]).then(
+            () => null,
+            (failure: unknown) => {
+              console.warn('The reminders could not be cleared', failure)
+              return null
+            },
+          ),
+          CLEARING_REMINDERS_MS,
+        )
         setOfferReminders(false)
         setOfferExact(false)
         // An upload's own end no longer clears it once its session has ended.
@@ -936,21 +951,18 @@ export function TaskFestApp({
         await showBoard(session)
       } else {
         // The session ran out, or there is none: its board, its files and its reminders go with it.
-        // The sign-in shows meanwhile, not after: a sign-in waits for the forgetting (#634), and the
-        // forgetting may take long -- the notifications of a freshly booted iOS simulator once never
-        // answered, and the app stayed on its spinner (#699).
         forgetFiles()
         const forgetting = (async () => {
           await keptBoard.clear().catch(() => undefined)
           await previews.clear().catch(() => undefined)
-          await reminders.replace([]).catch(() => undefined)
+          // Waited for only so long, as in signOut (#699).
+          await withinTime(reminders.replace([]).then(() => null, () => null), CLEARING_REMINDERS_MS)
         })()
         forgettingBoard.current = forgetting
-        void forgetting.then(() => {
-          if (forgettingBoard.current === forgetting) {
-            forgettingBoard.current = null
-          }
-        })
+        await forgetting
+        if (forgettingBoard.current === forgetting) {
+          forgettingBoard.current = null
+        }
         // Already at the sign-in, it stays as it is, with whatever it says -- "account deleted", say.
         setState((current) => (current.kind === 'signedOut' ? current : { kind: 'signedOut' }))
       }

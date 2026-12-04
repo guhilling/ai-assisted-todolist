@@ -55,6 +55,13 @@ function dependencies(overrides: Partial<Dependencies> = {}): Dependencies {
   })
 }
 
+/** Ten seconds on the fake clock, a second at a time: a timer set after an await is reached too. */
+async function later() {
+  for (let second = 0; second < 10; second++) {
+    await act(async () => jest.advanceTimersByTime(1000))
+  }
+}
+
 /** Presses Apple's button: a native view, which calls back by an event of its own, not `onPress`. */
 async function pressApple(button: Parameters<typeof fireEvent>[0]) {
   await act(async () => fireEvent(button, 'buttonPress'))
@@ -215,31 +222,38 @@ describe('app sessions, in the app (#281)', () => {
     await waitFor(() => expect(stored.current()).toMatchObject({ account: 'ada@example.com' }))
   })
 
-  it('shows the sign-in while the reminders of no session are still being forgotten (#699)', async () => {
-    // The simulator's notifications once never answered on a freshly booted iOS, and the app hung
-    // on its spinner. Forgetting is no reason to keep the sign-in back: a sign-in waits for it.
-    const base = appDependencies()
-    const reminders = { ...base.reminders, replace: jest.fn(() => new Promise<void>(() => undefined)) }
-    const keptBoard = { ...memoryBoard(null), clear: jest.fn(() => new Promise<void>(() => undefined)) }
+  it('shows the sign-in when clearing the reminders of no session never ends (#699)', async () => {
+    // The notifications of a freshly booted iOS simulator once never answered, and the app stayed
+    // on its spinner.
+    jest.useFakeTimers()
+    try {
+      const reminders = { ...appDependencies().reminders, replace: jest.fn(() => new Promise<void>(() => undefined)) }
+      await render(<TaskFestApp variant={prod} language="en" dependencies={dependencies({ reminders })} />)
 
-    await render(<TaskFestApp variant={prod} language="en" dependencies={dependencies({ reminders, keptBoard })} />)
+      await later()
 
-    expect(await screen.findByRole('button', { name: 'Sign in with Google' })).toBeOnTheScreen()
+      expect(reminders.replace).toHaveBeenCalledWith([])
+      expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeOnTheScreen()
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
-  it('lets a sign-in wait for the start forgetting the board of no session (#699)', async () => {
-    const stored = memoryBoard(null)
-    let forget: () => void = () => undefined
-    const keptBoard = { ...stored, clear: jest.fn(() => new Promise<void>((resolve) => (forget = resolve))) }
-    await render(<TaskFestApp variant={prod} language="en" dependencies={dependencies({ keptBoard })} />)
-    const button = await screen.findByRole('button', { name: 'Sign in with Google' })
+  it('signs in when clearing the reminders of no session never ends (#699)', async () => {
+    jest.useFakeTimers()
+    try {
+      const reminders = { ...appDependencies().reminders, replace: jest.fn(() => new Promise<void>(() => undefined)) }
+      await render(<TaskFestApp variant={prod} language="en" dependencies={dependencies({ reminders })} />)
+      await later()
 
-    await userEvent.setup().press(button)
-    expect(screen.queryByText('Water the plants')).not.toBeOnTheScreen()
-    await act(async () => forget())
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+      await user.press(screen.getByRole('button', { name: 'Sign in with Google' }))
+      await later()
 
-    expect(await screen.findByText('Water the plants')).toBeOnTheScreen()
-    await waitFor(() => expect(stored.current()).toMatchObject({ account: 'ada@example.com' }))
+      expect(screen.getByText('Water the plants')).toBeOnTheScreen()
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('does not let a lookup begun before a sign-in forget the session it saves', async () => {
