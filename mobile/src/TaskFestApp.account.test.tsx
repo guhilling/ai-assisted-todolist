@@ -66,6 +66,26 @@ describe('the account, from the app (#275)', () => {
     expect(screen.getByText('Water the plants')).toBeOnTheScreen()
   })
 
+  it('signs out when clearing the reminders never ends (#699)', async () => {
+    const reminders = { ...appDependencies().reminders, replace: jest.fn(() => new Promise<void>(() => undefined)) }
+    await openAccount({ sessions: memorySessions(session), reminders })
+
+    jest.useFakeTimers()
+    try {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+      await user.press(screen.getByRole('button', { name: 'Sign out' }))
+      // Ten seconds, a second at a time: the clearing's timer is set after the sign-out's awaits.
+      for (let second = 0; second < 10; second++) {
+        await act(async () => jest.advanceTimersByTime(1000))
+      }
+
+      expect(reminders.replace).toHaveBeenCalledWith([])
+      expect(screen.getByRole('button', { name: 'Sign in with Keycloak' })).toBeOnTheScreen()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   it('signs out on the phone, forgetting the session, and offers the sign-in again', async () => {
     const sessions = memorySessions(session)
     const { deps, user } = await openAccount({ sessions })

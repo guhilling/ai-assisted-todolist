@@ -55,6 +55,13 @@ function dependencies(overrides: Partial<Dependencies> = {}): Dependencies {
   })
 }
 
+/** Ten seconds on the fake clock, a second at a time: a timer set after an await is reached too. */
+async function later() {
+  for (let second = 0; second < 10; second++) {
+    await act(async () => jest.advanceTimersByTime(1000))
+  }
+}
+
 /** Presses Apple's button: a native view, which calls back by an event of its own, not `onPress`. */
 async function pressApple(button: Parameters<typeof fireEvent>[0]) {
   await act(async () => fireEvent(button, 'buttonPress'))
@@ -213,6 +220,40 @@ describe('app sessions, in the app (#281)', () => {
 
     expect(await screen.findByText('Water the plants')).toBeOnTheScreen()
     await waitFor(() => expect(stored.current()).toMatchObject({ account: 'ada@example.com' }))
+  })
+
+  it('shows the sign-in when clearing the reminders of no session never ends (#699)', async () => {
+    // The notifications of a freshly booted iOS simulator once never answered, and the app stayed
+    // on its spinner.
+    jest.useFakeTimers()
+    try {
+      const reminders = { ...appDependencies().reminders, replace: jest.fn(() => new Promise<void>(() => undefined)) }
+      await render(<TaskFestApp variant={prod} language="en" dependencies={dependencies({ reminders })} />)
+
+      await later()
+
+      expect(reminders.replace).toHaveBeenCalledWith([])
+      expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeOnTheScreen()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('signs in when clearing the reminders of no session never ends (#699)', async () => {
+    jest.useFakeTimers()
+    try {
+      const reminders = { ...appDependencies().reminders, replace: jest.fn(() => new Promise<void>(() => undefined)) }
+      await render(<TaskFestApp variant={prod} language="en" dependencies={dependencies({ reminders })} />)
+      await later()
+
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+      await user.press(screen.getByRole('button', { name: 'Sign in with Google' }))
+      await later()
+
+      expect(screen.getByText('Water the plants')).toBeOnTheScreen()
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('does not let a lookup begun before a sign-in forget the session it saves', async () => {

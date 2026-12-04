@@ -200,6 +200,14 @@ function withinTime<T>(promise: Promise<T | null>, ms = VERSION_CHECK_MS): Promi
   })
 }
 
+/**
+ * How long clearing the reminders is waited for before the app goes on (#699): on a freshly booted
+ * iOS simulator the notifications once never answered, and the start stayed on its spinner. It
+ * takes some 50 ms when they do. Gone on, the clearing still finishes when they answer, before any
+ * reminders scheduled after it: the reminders' requests take turns (`notifications.ts`).
+ */
+const CLEARING_REMINDERS_MS = 3000
+
 /** A change asked for while the board shown may not be current: refused, not sent (#272). */
 class KeptBoardShownError extends Error {
   constructor() {
@@ -498,10 +506,17 @@ export function TaskFestApp({
         await previews.clear().catch((failure: unknown) => {
           console.warn('The kept previews could not be forgotten', failure)
         })
-        // No reminder outlives the session it was scheduled for.
-        await reminders.replace([]).catch((failure: unknown) => {
-          console.warn('The reminders could not be cleared', failure)
-        })
+        // No reminder outlives the session it was scheduled for -- waited for only so long (#699).
+        await withinTime(
+          reminders.replace([]).then(
+            () => null,
+            (failure: unknown) => {
+              console.warn('The reminders could not be cleared', failure)
+              return null
+            },
+          ),
+          CLEARING_REMINDERS_MS,
+        )
         setOfferReminders(false)
         setOfferExact(false)
         // An upload's own end no longer clears it once its session has ended.
@@ -940,7 +955,8 @@ export function TaskFestApp({
         const forgetting = (async () => {
           await keptBoard.clear().catch(() => undefined)
           await previews.clear().catch(() => undefined)
-          await reminders.replace([]).catch(() => undefined)
+          // Waited for only so long, as in signOut (#699).
+          await withinTime(reminders.replace([]).then(() => null, () => null), CLEARING_REMINDERS_MS)
         })()
         forgettingBoard.current = forgetting
         await forgetting
