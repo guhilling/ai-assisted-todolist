@@ -12,11 +12,14 @@ on:
 
 jobs:
   claude:
+    # A bot never starts it: the action refuses one anyway, and fails the run -- contains() ignores
+    # case, so a CodeRabbit review naming @CLAUDE.md started it on #715.
     if: |
+      github.event.sender.type != 'Bot' && (
       (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude'))))
     runs-on: ubuntu-26.04
     permissions:
       contents: read
