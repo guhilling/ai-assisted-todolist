@@ -73,7 +73,7 @@ cloud session.
 reads the open issues with that label with the GitHub CLI, and tells the session which are due,
 from the `Watching until 2026-12-14` line on each. A timer set in a session dies with it; the date
 on the issue does not. CLAUDE.md's *Issues* says what the label means and what is done when one is
-due. In a cloud session, which has no GitHub CLI, it says nothing.
+due. Where there is no GitHub CLI, it says nothing; where the CLI fails, one line of warning.
 
 ## What is deliberately absent
 
