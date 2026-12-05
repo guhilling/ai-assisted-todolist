@@ -38,10 +38,10 @@ describes what watched them.
 - **Alerting to** an SNS topic per environment, `taskfest-<env>-alerts`, with Gunnar's address
   subscribed by mail (`alerting.tf`). Every alarm above notifies it, on entering ALARM and on
   returning to OK.
-- **Budgets**, account-wide and made by hand in the Billing console, not in OpenTofu: one at $1.50,
-  one at $15 and a last warning at $100 a month, as of 2026-11-14. The one at $1.50 should mail
-  every month now that a month comes to about $4.80; [cost.md](cost.md#now) proposes $8 for it
-  (#558).
+- **Budgets**, account-wide and made by hand in the Billing console, not in OpenTofu: one at $8,
+  one at $15 and a last warning at $100 a month. A month comes to about $4.80, so the one at $8
+  mails only when something is wrong; it was at $1.50 until 2026-12-05, and mailed every month
+  ([cost.md](cost.md#now), #558).
 - **Traces.** None. One function in front of one table does not repay X-Ray; when the commercial
   shape has more than one service, this is where it goes.
 
