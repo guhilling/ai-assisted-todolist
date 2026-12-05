@@ -1,7 +1,10 @@
 # Open points
 
 The container architecture's open points, on ECS blue/green and CloudFront's VPC origins, went
-with it (#557).
+with it (#557). Two on costs are settled by #558: the prices are `eu-central-1`'s, and the split
+by tag is checked against the bill
+([cost.md](cost.md#measured-14-november-to-4-december-2026)), except for the alarms, whose
+charges carry no tag: only the list prices split them by environment.
 
 ## Deliberately not in this plan
 
@@ -15,9 +18,5 @@ with it (#557).
 
 Honest gaps, because a plan that hides them is worse than one that names them:
 
-- **`eu-central-1` pricing** — every figure above is a US East rate.
-- **Splitting the costs by tag** in Cost Explorer reports with a delay and leaves untagged
-  resources out; confirm the per-environment figures are trustworthy before relying on them
-  instead of a per-account bill. The budgets are the whole account's (#558).
 - **Whether a GitHub environment secret is genuinely unreadable** from a workflow run that has
   not passed the approval gate — the prod key's protection rests on it.
