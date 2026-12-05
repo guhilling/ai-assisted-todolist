@@ -75,6 +75,20 @@ class UntilTest(unittest.TestCase):
             "Watching until 2026-12-14", "Watching until 2026-12-32"]))
         self.assertEqual(found, datetime.date(2026, 12, 14))
 
+    def test_a_date_on_the_next_line_does_not_count(self):
+        found = hook.until(issue(558, "Costs", comments=[
+            "Watching until 2026-12-28", "Watching until\n> 2026-12-14"]))
+        self.assertEqual(found, datetime.date(2026, 12, 28))
+
+    def test_a_date_with_a_digit_too_many_falls_back(self):
+        found = hook.until(issue(558, "Costs", comments=[
+            "Watching until 2026-12-14", "Watching until 2026-12-280"]))
+        self.assertEqual(found, datetime.date(2026, 12, 14))
+
+    def test_emphasis_and_a_colon_count(self):
+        found = hook.until(issue(1, "A", comments=["**Watching until:** _2027-01-10_."]))
+        self.assertEqual(found, datetime.date(2027, 1, 10))
+
     def test_lower_case_counts(self):
         found = hook.until(issue(1, "A", comments=["watching until 2027-01-10"]))
         self.assertEqual(found, datetime.date(2027, 1, 10))
@@ -96,6 +110,11 @@ class ReportTest(unittest.TestCase):
         self.assertIn("#699", text)
         self.assertIn("2026-12-25", text)
         self.assertNotIn("due", text.split("#699")[1].split("\n")[0])
+
+    def test_fifty_issues_say_that_there_may_be_more(self):
+        many = [issue(n, f"Issue {n}", comments=["Watching until 2027-01-10"]) for n in range(1, 51)]
+        self.assertIn("more", hook.report(many, TODAY).splitlines()[-1])
+        self.assertNotIn("more", hook.report(many[:49], TODAY))
 
     def test_one_without_a_date_is_named_as_such(self):
         text = hook.report([issue(7, "Old", comments=["no date here"])], TODAY)

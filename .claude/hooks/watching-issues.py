@@ -26,7 +26,10 @@ import subprocess
 import sys
 
 CHECKOUT = pathlib.Path(__file__).resolve().parents[2]
-UNTIL = re.compile(r"^[ \t*_]*Watching until\W*(\d{4}-\d{2}-\d{2})", re.IGNORECASE | re.MULTILINE)
+UNTIL = re.compile(r"^[ \t*_]*Watching until[ \t*_:]*(\d{4}-\d{2}-\d{2})(?!\d)",
+                   re.IGNORECASE | re.MULTILINE)
+# At most this many issues are read; as many coming back means there may be more.
+LIMIT = 50
 
 
 def until(issue):
@@ -65,13 +68,15 @@ def report(issues, today):
     if waiting:
         parts.append("Not due yet:")
         parts += waiting
+    if len(issues) >= LIMIT:
+        parts.append(f"Only the first {LIMIT} were read: there may be more.")
     return "\n".join(parts)
 
 
 def main(today=None):
     today = today or datetime.date.today()
     command = ["gh", "issue", "list", "--state", "open", "--label", "watching",
-               "--limit", "50", "--json", "number,title,body,comments"]
+               "--limit", str(LIMIT), "--json", "number,title,body,comments"]
     try:
         done = subprocess.run(command, capture_output=True, text=True, timeout=10, cwd=CHECKOUT)
     except FileNotFoundError:
