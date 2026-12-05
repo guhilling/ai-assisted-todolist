@@ -137,15 +137,19 @@ In this repository, stopping to ask applies especially to:
 - **`watching` marks an issue whose work is done and merged, kept open only to see the fix hold**
   (Gunnar, #699): a flaky failure that has to stay away for a while, say. The pull request that
   leaves it so counts as finishing the issue and gets `/code-review high`, though it says
-  `Part of`. Claude adds the label with a comment saying what is watched and until when. The
-  issue keeps its priority, so it stays in Gunnar's views, but is no work to pick: the next issue
-  is the first one without the label. Picking it is also when Claude looks through
+  `Part of`. Claude adds the label with a comment saying what is watched, and the date on a line
+  of its own: `Watching until 2026-12-14`; the newest such line counts. The issue keeps its
+  priority, so it stays in Gunnar's views, but is no work to pick: the next issue is the first one
+  without the label. **Every session starts with the due ones**: the SessionStart hook
+  `.claude/hooks/watching-issues.py` reads
   [open issues with the label](https://github.com/guhilling/ai-assisted-todolist/issues?q=is%3Aopen+label%3Awatching)
-  and closes those whose date has passed without the failure. Should it come back, during the
-  watch or after, the issue is reopened if needed, the label goes and the work goes on.
-  **An issue that can only go on from a date** gets it too (Gunnar, #558): a review that needs a
-  month of the bill, say. Its comment names the date, and on that date the label goes and the
-  work goes on, rather than the issue being closed.
+  and lists those whose date has come, so a date outlives the session that set it. Claude tells
+  Gunnar, and once his request at hand is done, closes those that passed without the failure.
+  Should it come back, during the watch or after, the issue is reopened if needed, the label goes
+  and the work goes on. **An issue that can only go on from a date** gets it too (Gunnar, #558): a
+  review that needs a month of the bill, say. On its date the label goes and the work goes on,
+  rather than the issue being closed. A pull request never names such an issue after "close",
+  "fix" or "resolve" in any form: GitHub closes it on the merge, as #719 did #558.
 
 ## Development methodology
 
