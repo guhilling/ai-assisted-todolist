@@ -48,10 +48,10 @@ adds a fifth function within Lambda's free tier and cents of data out of AWS
 ([observability.md](observability.md#the-monitoring-server)); the server itself, a Hetzner VM
 shared with other workloads, is about €6 a month and billed outside AWS.
 
-**Attribution:** Cost Explorer can only split these figures by environment once the `env` and
-`project` tags are **activated as cost allocation tags** in the Billing console (free). Until
-then it shows the account by service, which is why the figures above are per service. Activating
-them only affects costs from then on.
+**Attribution:** the `env` and `project` tags are **activated as cost allocation tags** in the
+Billing console (free), so Cost Explorer splits the costs by them
+([below](#measured-14-november-to-4-december-2026)); activating a tag only affects costs from then
+on. The alarms' charges carry no tag there, which is why the table above is per item.
 
 **Budgets:** the account has three, made by hand in the Billing console for the whole account,
 at **$8, $15 and $100** a month. The per-environment ones proposed for the containers (qa $25,
@@ -59,9 +59,8 @@ prod $40, $75 in all) were never created. **Tested in November** (#558): its $15
 two lower ones, then at $1.50 and $15, and both mailed. With the containers gone, a month comes to
 about $4.80 ([below](#measured-november-2026)), $5.70 with VAT, which a budget counts unless told
 otherwise, so the one at $1.50 would have mailed every month. **It has been at $8 since 2026-12-05**
-(Gunnar, #558), so that it mails only when something is wrong. That holds for an alert at 100% of
-the actual costs, leaving about $2.30 for a few more secrets or alarms; an alert at a lower share,
-or on the forecast, needs the amount raised by as much.
+(Gunnar, #558), so that it mails only when something is wrong. It alerts at 100% of the actual
+costs, which leaves about $2.30 for a few more secrets or alarms.
 
 ### Measured: November 2026
 
@@ -86,14 +85,38 @@ throughout. The Go backend served both environments from then on.
 The Go backend's requests came to a cent, as [serverless.md](serverless.md#why) expected; what
 TaskFest costs is the fixed items above, and in a split by the `project` tag also
 `cloud.hilling.de`'s $0.50 and its queries, since the zone carries the tag. Inspector is switched
-off for every resource type now (checked 2026-12-02). A day-by-day check that the container items
-really stopped with #615 needs Cost Explorer's daily figures, as does the split by the `project`
-tag.
+off for every resource type now (checked 2026-12-02).
 
 **Expected for December**, a whole month of the fixed items: about **$4.80**. Five secrets $2.00,
 the account's 24 alarms about $1.40, for the 14 past the free ten (TaskFest's 22 and two of
 another project's), the zones and their queries $1.05, S3 about $0.30, Cost Explorer's API a few
 cents.
+
+### Measured: 14 November to 4 December 2026
+
+From Cost Explorer's daily figures (#558), the whole account, before VAT: **$2.94** in 21 days, of
+which $1.00 is the two zones' fees of 1 December and $0.24 VAT booked that day.
+
+- **Nothing bills by the hour any more.** The containers' last items are an RDS backup's storage
+  on 14 November ($0.02) and ECR's storage until 15 November (under a cent). No ECS, load
+  balancer, public IPv4 address, RDS instance or Inspector scan after 14 November.
+- **The Go backend's requests: about a cent and a half in three weeks.** API Gateway $0.009,
+  DynamoDB $0.004, Lambda and CloudFront nothing, within their free tiers.
+- **What a month costs** is the fixed items, as the table above says: Secrets Manager $0.69 in the
+  21 days, the alarms $0.67 from 22 to 30 November, the zones, and S3's requests, $0.25, the
+  largest variable item, which the other project's site shares. From 2 to 4 December the account
+  ran at $0.073 a day, $2.27 a month, before the zones and the alarms of the month's second half:
+  about $4.70 with them, as expected.
+- **By the `project` tag:** TaskFest $1.26: prod $0.40, qa $0.34, and `cloud.hilling.de` $0.52,
+  whose fee of 1 December carries `project = taskfest` (#538). The account's other project $0.76,
+  its own zone's fee included. **Untagged: $0.92**: the alarms' $0.67, since Cost Explorer puts
+  CloudWatch's alarm charges on no tag, the VAT and a Cost Explorer query. So TaskFest's share of
+  the alarms only the table above gives: 22 of the account's 24.
+- **Not TaskFest's:** an Elastic File System from 2019, "EFS Demo", 6 KB, which costs nothing
+  measurable.
+
+The list prices in the table above hold; it stays, since the bill cannot split the alarms by
+environment.
 
 ## Until #557: the containers
 
