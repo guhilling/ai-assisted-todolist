@@ -55,10 +55,10 @@ them only affects costs from then on.
 
 **Budgets:** the account has three, made by hand in the Billing console for the whole account,
 at **$8, $15 and $100** a month. The per-environment ones proposed for the containers (qa $25,
-prod $40, $75 in all) were never created. **Tested by November** (#558): its $15.95 was above the
+prod $40, $75 in all) were never created. **Tested in November** (#558): its $15.95 was above the
 two lower ones, then at $1.50 and $15, and both mailed. With the containers gone, a month comes to
 about $4.80 ([below](#measured-november-2026)), $5.70 with VAT, which a budget counts unless told
-otherwise, so the one at $1.50 would have mailed every month. **It is at $8 since 2026-12-05**
+otherwise, so the one at $1.50 would have mailed every month. **It has been at $8 since 2026-12-05**
 (Gunnar, #558), so that it mails only when something is wrong. That holds for an alert at 100% of
 the actual costs, leaving about $2.30 for a few more secrets or alarms; an alert at a lower share,
 or on the forecast, needs the amount raised by as much.

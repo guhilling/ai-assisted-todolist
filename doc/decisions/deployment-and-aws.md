@@ -159,6 +159,9 @@ anything exists.
 
 *Accepted · 2026-09-30 · #93*
 
+*The budgets were made for the whole account, not per environment: an untagged resource is counted
+in them, only not split by environment ([cost.md](../deployment/cost.md#now), #558).*
+
 This reverses an earlier decision to use
 separate accounts. The hosted zone and the certificates live in the existing account, and
 splitting turned every DNS record and every ACM validation into a cross-account operation — for
