@@ -143,6 +143,9 @@ In this repository, stopping to ask applies especially to:
   [open issues with the label](https://github.com/guhilling/ai-assisted-todolist/issues?q=is%3Aopen+label%3Awatching)
   and closes those whose date has passed without the failure. Should it come back, during the
   watch or after, the issue is reopened if needed, the label goes and the work goes on.
+  **An issue that can only go on from a date** gets it too (Gunnar, #558): a review that needs a
+  month of the bill, say. Its comment names the date, and on that date the label goes and the
+  work goes on, rather than the issue being closed.
 
 ## Development methodology
 
