@@ -49,9 +49,9 @@ adds a fifth function within Lambda's free tier and cents of data out of AWS
 shared with other workloads, is about €6 a month and billed outside AWS.
 
 **Attribution:** the `env` and `project` tags are **activated as cost allocation tags** in the
-Billing console (free), so Cost Explorer splits the costs by them
-([below](#measured-14-november-to-4-december-2026)); activating a tag only affects costs from then
-on. The alarms' charges carry no tag there, which is why the table above is per item.
+Billing console (free), so Cost Explorer splits the costs by them; for 14 November to 4 December
+every untagged cent is accounted for ([below](#measured-14-november-to-4-december-2026)). The
+alarms' charges carry no tag there, which is why the table above is per item.
 
 **Budgets:** the account has three, made by hand in the Billing console for the whole account,
 at **$8, $15 and $100** a month. The per-environment ones proposed for the containers (qa $25,
@@ -60,7 +60,8 @@ two lower ones, then at $1.50 and $15, and both mailed. With the containers gone
 about $4.80 ([below](#measured-november-2026)), $5.70 with VAT, which a budget counts unless told
 otherwise, so the one at $1.50 would have mailed every month. **It has been at $8 since 2026-12-05**
 (Gunnar, #558), so that it mails only when something is wrong. It alerts at 100% of the actual
-costs, which leaves about $2.30 for a few more secrets or alarms.
+costs, which leaves about $2.30 for a few more secrets or alarms; an alert at a lower share, or on
+the forecast, would need the amount raised by as much.
 
 ### Measured: November 2026
 
@@ -94,8 +95,8 @@ cents.
 
 ### Measured: 14 November to 4 December 2026
 
-From Cost Explorer's daily figures (#558), the whole account, before VAT: **$2.94** in 21 days, of
-which $1.00 is the two zones' fees of 1 December and $0.24 VAT booked that day.
+From Cost Explorer's daily figures (#558), the whole account: **$2.70** in 21 days before VAT, of
+which $1.00 is the two zones' fees of 1 December, and $2.94 with the $0.24 VAT booked that day.
 
 - **Nothing bills by the hour any more.** The containers' last items are an RDS backup's storage
   on 14 November ($0.02) and ECR's storage until 15 November (under a cent). No ECS, load
@@ -106,17 +107,16 @@ which $1.00 is the two zones' fees of 1 December and $0.24 VAT booked that day.
   21 days, the alarms $0.67 from 22 to 30 November, the zones, and S3's requests, $0.25, the
   largest variable item, which the other project's site shares. From 2 to 4 December the account
   ran at $0.073 a day, $2.27 a month, before the zones and the alarms of the month's second half:
-  about $4.70 with them, as expected.
+  about $4.70 with them, a little under the $4.80 expected.
 - **By the `project` tag:** TaskFest $1.26: prod $0.40, qa $0.34, and `cloud.hilling.de` $0.52,
   whose fee of 1 December carries `project = taskfest` (#538). The account's other project $0.76,
   its own zone's fee included. **Untagged: $0.92**: the alarms' $0.67, since Cost Explorer puts
-  CloudWatch's alarm charges on no tag, the VAT and a Cost Explorer query. So TaskFest's share of
-  the alarms only the table above gives: 22 of the account's 24.
+  CloudWatch's alarm charges on no tag, the VAT and the one Cost Explorer query of the 21 days. So
+  only the table above gives TaskFest's share of the alarms: 22 of the account's 24.
 - **Not TaskFest's:** an Elastic File System from 2019, "EFS Demo", 6 KB, which costs nothing
   measurable.
 
-The list prices in the table above hold; it stays, since the bill cannot split the alarms by
-environment.
+The list prices in the table above hold.
 
 ## Until #557: the containers
 
