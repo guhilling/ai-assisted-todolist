@@ -61,7 +61,9 @@ about $4.80 ([below](#measured-november-2026)), $5.70 with VAT, which a budget c
 otherwise, so the one at $1.50 would have mailed every month. **It has been at $8 since 2026-12-05**
 (Gunnar, #558), so that it mails only when something is wrong. It alerts at 100% of the actual
 costs, which leaves about $2.30 for a few more secrets or alarms; an alert at a lower share, or on
-the forecast, would need the amount raised by as much.
+the forecast, would need the amount raised by as much. It has not mailed yet: November's test of
+the $1.50 and $15 budgets proved the way to the mailbox, and that $8 stays quiet in a normal month
+is the arithmetic above.
 
 ### Measured: November 2026
 

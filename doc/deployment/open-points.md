@@ -2,7 +2,9 @@
 
 The container architecture's open points, on ECS blue/green and CloudFront's VPC origins, went
 with it (#557). Two on costs are settled by #558: the prices are `eu-central-1`'s, and the split
-by tag is checked against the bill ([cost.md](cost.md#measured-14-november-to-4-december-2026)).
+by tag is checked against the bill
+([cost.md](cost.md#measured-14-november-to-4-december-2026)), except for the alarms, whose
+charges carry no tag: only the list prices split them by environment.
 
 ## Deliberately not in this plan
 

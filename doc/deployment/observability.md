@@ -40,9 +40,9 @@ describes what watched them.
   returning to OK.
 - **Budgets**, account-wide and made by hand in the Billing console, not in OpenTofu: one at $8,
   one at $15 and a last warning at $100 a month. A month comes to about $4.80, $5.70 with VAT, so
-  the one at $8, which alerts at 100% of the actual costs, mails only when something is wrong. Until
-  2026-12-05 it was at $1.50, at which it would have mailed every month ([cost.md](cost.md#now),
-  #558).
+  the one at $8, which alerts at 100% of the actual costs, should mail only when something is
+  wrong. Until 2026-12-05 it was at $1.50, at which it would have mailed every month; November
+  tested the mails of that one and the $15 one, not the new amount ([cost.md](cost.md#now), #558).
 - **Traces.** None. One function in front of one table does not repay X-Ray; when the commercial
   shape has more than one service, this is where it goes.
 
