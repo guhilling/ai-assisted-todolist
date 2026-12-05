@@ -28,7 +28,12 @@
             "args": [
               "${CLAUDE_PROJECT_DIR}/.claude/hooks/cloud-session-rules.py"
             ]
-          },
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
           {
             "type": "command",
             "command": "python3",

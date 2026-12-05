@@ -40,7 +40,7 @@ class UntilTest(unittest.TestCase):
 
     def test_the_newest_comment_wins(self):
         found = hook.until(issue(699, "Share flows", comments=[
-            "Watching until 2026-12-25.", "Failed again; Watching until 2027-01-15."]))
+            "Watching until 2026-12-25.", "Failed again.\nWatching until 2027-01-15"]))
         self.assertEqual(found, datetime.date(2027, 1, 15))
 
     def test_the_body_when_no_comment_has_one(self):
@@ -52,6 +52,32 @@ class UntilTest(unittest.TestCase):
 
     def test_none_for_a_date_that_is_none(self):
         self.assertIsNone(hook.until(issue(1, "A", body="Watching until 2026-13-45")))
+
+    def test_a_mention_in_a_sentence_does_not_count(self):
+        found = hook.until(issue(558, "Costs", comments=[
+            "Watching until 2026-12-14",
+            "The old Watching until 2026-12-14 no longer applies; it is extended."]))
+        self.assertEqual(found, datetime.date(2026, 12, 14))
+        self.assertIsNone(hook.until(issue(1, "A", body="the old Watching until 2026-12-14 is gone")))
+
+    def test_a_quoted_line_does_not_count(self):
+        found = hook.until(issue(558, "Costs", comments=[
+            "Watching until 2026-12-28", "> Watching until 2026-12-14\n\nAs said above."]))
+        self.assertEqual(found, datetime.date(2026, 12, 28))
+
+    def test_the_last_line_of_a_comment_wins(self):
+        found = hook.until(issue(558, "Costs", comments=[
+            "Was:\nWatching until 2026-12-14\nNow:\nWatching until 2026-12-28"]))
+        self.assertEqual(found, datetime.date(2026, 12, 28))
+
+    def test_an_invalid_date_falls_back_to_the_one_before(self):
+        found = hook.until(issue(558, "Costs", comments=[
+            "Watching until 2026-12-14", "Watching until 2026-12-32"]))
+        self.assertEqual(found, datetime.date(2026, 12, 14))
+
+    def test_lower_case_counts(self):
+        found = hook.until(issue(1, "A", comments=["watching until 2027-01-10"]))
+        self.assertEqual(found, datetime.date(2027, 1, 10))
 
 
 class ReportTest(unittest.TestCase):
@@ -93,6 +119,19 @@ class MainTest(unittest.TestCase):
         command = run.call_args.args[0]
         self.assertEqual(command[:3], ["gh", "issue", "list"])
         self.assertIn("watching", command)
+
+    def test_the_github_cli_finds_the_repository_itself(self):
+        run = mock.MagicMock(return_value=subprocess.CompletedProcess([], 0, stdout="[]", stderr=""))
+        self.run_hook(run)
+        self.assertNotIn("--repo", run.call_args.args[0])
+        self.assertEqual(pathlib.Path(run.call_args.kwargs["cwd"]), ROOT)
+
+    def test_an_answer_that_is_no_json_is_a_warning(self):
+        run = mock.MagicMock(return_value=subprocess.CompletedProcess(
+            [], 0, stdout="not json", stderr=""))
+        output = self.run_hook(run)
+        self.assertIn("could not", output)
+        self.assertEqual(len(output.strip().splitlines()), 1)
 
     def test_no_github_cli_says_nothing(self):
         self.assertEqual(self.run_hook(mock.MagicMock(side_effect=FileNotFoundError("gh"))), "")

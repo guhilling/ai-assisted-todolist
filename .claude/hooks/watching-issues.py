@@ -4,36 +4,40 @@ Tells a session at its start which open issues labelled `watching` are due (#558
 
 An issue is labelled `watching` while nothing can be done on it until a date: a fix being watched,
 or work that can only go on from then (CLAUDE.md, *Issues*). The date is a line of its own in the
-issue's newest comment that has one, or else its description: `Watching until 2026-12-14`. A timer
+issue's newest comment that has one, or else its description: `Watching until 2026-12-14`, in any
+case and with emphasis around it if wanted; a line that quotes one, or mentions one in a sentence,
+does not count, and a date that is none falls back to the line before it. A timer
 set in a session dies with that session; the date on the issue does not, and this SessionStart
 hook, whose output becomes part of the context, reads it again in every session that starts later.
 
 It reads the issues with the GitHub CLI. Without it, as in a cloud session that has none, it says
-nothing; a call that fails or hangs is one line of warning, so the session goes on.
+nothing; a call that fails, hangs or answers no JSON is one line of warning, so the session goes
+on. It asks the GitHub CLI from the checkout it is in, which finds the repository from it. Only an
+issue's first 100 comments are read, as the CLI hands them out: a watched issue has far fewer.
 
 Run with:  python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 """
 
 import datetime
 import json
+import pathlib
 import re
 import subprocess
 import sys
 
-REPOSITORY = "guhilling/ai-assisted-todolist"
-UNTIL = re.compile(r"Watching until\W*(\d{4}-\d{2}-\d{2})")
+CHECKOUT = pathlib.Path(__file__).resolve().parents[2]
+UNTIL = re.compile(r"^[ \t*_]*Watching until\W*(\d{4}-\d{2}-\d{2})", re.IGNORECASE | re.MULTILINE)
 
 
 def until(issue):
     """The date of the newest `Watching until` line, comments before the description; or None."""
     comments = [comment["body"] for comment in reversed(issue.get("comments") or [])]
     for text in comments + [issue.get("body") or ""]:
-        found = UNTIL.search(text)
-        if found:
+        for found in reversed(UNTIL.findall(text)):
             try:
-                return datetime.date.fromisoformat(found.group(1))
+                return datetime.date.fromisoformat(found)
             except ValueError:
-                return None
+                continue
     return None
 
 
@@ -66,10 +70,10 @@ def report(issues, today):
 
 def main(today=None):
     today = today or datetime.date.today()
-    command = ["gh", "issue", "list", "--repo", REPOSITORY, "--state", "open", "--label", "watching",
+    command = ["gh", "issue", "list", "--state", "open", "--label", "watching",
                "--limit", "50", "--json", "number,title,body,comments"]
     try:
-        done = subprocess.run(command, capture_output=True, text=True, timeout=20)
+        done = subprocess.run(command, capture_output=True, text=True, timeout=10, cwd=CHECKOUT)
     except FileNotFoundError:
         return 0
     except subprocess.TimeoutExpired:
@@ -79,7 +83,12 @@ def main(today=None):
         reason = (done.stderr.strip().splitlines() or ["no reason given"])[-1]
         print(f"The issues labelled `watching` could not be read with the GitHub CLI: {reason}")
         return 0
-    text = report(json.loads(done.stdout), today)
+    try:
+        issues = json.loads(done.stdout)
+    except ValueError:
+        print("The issues labelled `watching` could not be read: the GitHub CLI answered no JSON.")
+        return 0
+    text = report(issues, today)
     if text:
         print(text)
     return 0

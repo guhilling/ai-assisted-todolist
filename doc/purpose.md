@@ -59,7 +59,7 @@ pin is all it takes to change the page.
 the plugins a repository declares in a cloud session, because adding a repository's marketplace
 waits for the workspace trust dialog, and a cloud session never shows one
 ([what carries over to a cloud session](https://code.claude.com/docs/en/cloud-environments#what-carries-over-from-your-setup)).
-The hooks in `.claude/settings.json` do run there, so this repository has one of its own:
+The hooks in `.claude/settings.json` do run there, so this repository has one of its own for it:
 `.claude/hooks/cloud-session-rules.py` runs only when `CLAUDE_CODE_REMOTE` is `true`, fetches
 `rules.md` at the tag the settings file pins, and prints it into the session's context. The
 tag is read from that file, so Renovate's pin stays the only one. If the fetch fails, the
@@ -67,6 +67,13 @@ session gets a warning instead of the rules. A cloud session still has no `plan-
 the deploy roles cannot apply infrastructure, so what is lost there is the hook, not the
 guarantee. This is what Claude Code's documentation says (#458); it has not been tried in a
 cloud session.
+
+**A second hook of its own keeps the dates of the issues labelled `watching`** (#558).
+`.claude/hooks/watching-issues.py` runs at the start of every local session, a resumed one too,
+reads the open issues with that label with the GitHub CLI, and tells the session which are due,
+from the `Watching until 2026-12-14` line on each. A timer set in a session dies with it; the date
+on the issue does not. CLAUDE.md's *Issues* says what the label means and what is done when one is
+due. In a cloud session, which has no GitHub CLI, it says nothing.
 
 ## What is deliberately absent
 
