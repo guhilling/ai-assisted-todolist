@@ -1,8 +1,11 @@
-// Mounts every PascalCase export of a preview module into its own labelled cell under #root.
-export default function mount(stories) {
+// Mounts every PascalCase export of a preview module into its own labelled cell under #root, in
+// `order` (the order the stories are written in) first.
+export default function mount(stories, order) {
   var R = window.React, D = window.ReactDOM
   var root = document.getElementById('root')
   var names = Object.keys(stories).filter(function (k) { return /^[A-Z]/.test(k) && typeof stories[k] === 'function' })
+  var rank = function (k) { var i = (order || []).indexOf(k); return i < 0 ? Infinity : i }
+  names.sort(function (a, b) { return rank(a) - rank(b) })
   names.forEach(function (name) {
     var cell = document.createElement('section')
     cell.className = 'ds-cell'

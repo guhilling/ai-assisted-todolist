@@ -3,7 +3,10 @@ Writes the Design System artifact's content files under <out>/project/ from the 
 library build (frontend/dist-ds), its sources and the compiled previews in <out>/previews, and
 fails when a pair of colours the system promises no longer has the contrast it needs.
 
-    python3 generate.py <repo> <out> <sha> <now, ISO 8601>
+    python3 generate.py <repo> <out> <ref> <now, ISO 8601>
+
+<ref> names what was built, as sync.sh gives it: `<branch>@<short sha>`, with `-dirty` when
+frontend/ or .design-sync/ had uncommitted changes.
 
 sync.sh runs it after build.mjs; .design-sync/NOTES.md says what is published and how.
 """
@@ -13,7 +16,7 @@ import re
 import sys
 from pathlib import Path
 
-repo, out, sha = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+repo, out, ref = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
 front = repo / "frontend"
 dist = front / "dist-ds"
 proj = out / "project"
@@ -23,6 +26,12 @@ NOW = sys.argv[4]
 _cards = json.loads((repo / ".design-sync/components.json").read_text())
 COMPONENTS, HEIGHTS = _cards["groups"], _cards["heights"]
 assert set(HEIGHTS) == {n for g in COMPONENTS.values() for n in g}, "components.json: a height per card"
+# Every component the library entry exports gets a card, and nothing else does.
+_exported = set(re.findall(r"export \{ default as (\w+) \} from './components/",
+                           (repo / "frontend/src/design-system.ts").read_text()))
+assert _exported == set(HEIGHTS), (
+    f"components.json and design-system.ts disagree: only in design-system.ts {_exported - set(HEIGHTS)}, "
+    f"only in components.json {set(HEIGHTS) - _exported}")
 
 # Where each component sits, and what it must not be used without (from .design-sync/NOTES.md and
 # the conventions the design agent was given).
@@ -130,10 +139,12 @@ for face in re.findall(r"@font-face\{[^}]*\}", built):
 assert len(fonts) == 13, len(fonts)
 
 families = {k: light[f"font-{k}"].strip() for k in ("brand", "heading", "text")}
+FONT_SIZES = ["font-display", "font-title", "font-body", "font-small"]
+assert {k for k in light if k.startswith("font-")} == {f"font-{k}" for k in families} | set(FONT_SIZES), light
 tokens = {
     "name": "ai-assisted-todolist",
     "version": 1,
-    "meta": {"source": "github", "repo": "guhilling/ai-assisted-todolist", "ref": f"main@{sha}",
+    "meta": {"source": "github", "repo": "guhilling/ai-assisted-todolist", "ref": ref,
              "package": "frontend",
              "paths": {"tokens": ["frontend/src/App.css"], "fonts": ["frontend/src/index.css"],
                        "docs": [".design-sync/conventions.md"]},
@@ -219,7 +230,9 @@ lines += [f"  --{c['name']}: {c['value']['dark']};" for c in colors if c["value"
 lines += ["}", ":root {"]
 lines += [f"  --{t['name']}: {t['value']};" for t in tokens["spacing"]["tokens"]]
 lines += [f"  --{t['name']}: {t['value']};" for t in tokens["radius"]["tokens"]]
-lines += [f"  --font-{k}: {v};" for k, v in families.items()] + ["}"]
+lines += [f"  --font-{k}: {v};" for k, v in families.items()]
+# The type scale's sizes, which bundle.css uses as var(--font-small) and the like.
+lines += [f"  --{k}: {light[k].strip()};" for k in FONT_SIZES] + ["}"]
 for group in tokens["type"]["groups"]:
     for s in group["styles"]:
         lines.append(f".{s['name']} {{ font-family: var(--font-{group['family']}); font-size: {s['fontSize']}; "
@@ -234,7 +247,7 @@ for f in fonts:
 
 css = re.sub(r"@font-face\{[^}]*\}", "", built)
 token_names = set(COLOR_USAGE) | set(SPACE_USAGE) | {"radius", "font-brand", "font-heading", "font-text",
-                                                     "font-display", "font-title", "font-body", "font-small"}
+                                                     *FONT_SIZES}
 dark_root = re.search(r"@media \(prefers-color-scheme:dark\)\{:root\{[^}]*\}\}", css)
 assert dark_root
 css = css.replace(dark_root.group(0), "")
@@ -253,7 +266,7 @@ for m in re.findall(r"@media \(prefers-color-scheme:dark\)\{([^{}]+)\{([^}]*)\}\
                       ",".join(f"[data-theme=dark] {s}" for s in m[0].split(",")) + "{" + m[1] + "}")
 assert "prefers-color-scheme" not in css, re.findall(r"@media \(prefers-color-scheme[^}]*\}", css)
 assert "</style" not in css.lower()
-header = (f"/* The board's components' stylesheet, from frontend/src/index.css and App.css at {sha}. The "
+header = (f"/* The board's components' stylesheet, from frontend/src/index.css and App.css at {ref}. The "
           "colour, spacing, radius and font tokens are in tokens.css; the dark scheme follows the "
           "page's data-theme. */\n")
 (proj / "components").mkdir(exist_ok=True)
@@ -267,6 +280,12 @@ def declaration(text, start):
     depth, i = 0, start
     while i < len(text):
         c = text[i]
+        if text.startswith("/*", i):
+            i = text.index("*/", i) + 2
+            continue
+        if text.startswith("//", i):
+            i = text.index("\n", i) + 1
+            continue
         if c in "{(<":
             depth += 1
         elif c in "})>" and text[i - 1:i + 1] != "=>":
@@ -286,8 +305,8 @@ wire = (front / "src/generated/types.d.ts").read_text()
 shared = ["/**\n * The board's components, as `window.TodoBoard.<Name>`: documentation, not type-checked.\n"
           " * The wire types come from the backend's published JSON Schemas.\n */",
           "import * as React from 'react';", ""]
-for name in ["TaskImportance", "TaskState", "TaskResponse", "TaskCreateRequest", "AttachmentResponse",
-             "AuthProviderResponse", "CurrentUserResponse"]:
+for name in ["LocalDate", "TaskImportance", "TaskState", "TaskResponse", "TaskCreateRequest",
+             "AttachmentResponse", "AuthProviderResponse", "AuthProvidersResponse", "CurrentUserResponse"]:
     shared.append(exported(wire, name))
 shared += ["export type Task = TaskResponse;", "export type TaskInput = TaskCreateRequest;",
            "export type Attachment = AttachmentResponse;", "export type AuthProvider = AuthProviderResponse;",

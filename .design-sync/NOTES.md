@@ -156,7 +156,8 @@ component that no longer exists.
 
 - **The library build can drift from the app.** `design-system.ts` re-exports by hand, so a new
   component under `frontend/src/components/` is invisible to the sync until it is added there.
-  Nothing fails — the component is simply absent.
+  Nothing fails — the component is simply absent. Once it is there, `generate.py` fails until
+  `components.json` lists it too, and `build.mjs` until it has stories in `previews/`.
 - **Preview dates are hardcoded to 2026-03-16.** They are internally consistent and will not
   rot, but they will look dated eventually; they are not tied to the real clock.
 - **The conventions header enumerates real class and token names.** `npm run check:conventions`

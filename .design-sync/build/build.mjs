@@ -4,10 +4,14 @@
 // preview.html). Run with: node build.mjs <frontend dir> <previews dir> <components.json> <out dir>,
 // after `npm run build:ds`; sync.sh does both.
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const [frontend, previewsDir, componentsFile, out] = process.argv.slice(2)
-const { rolldown } = await import(path.join(frontend, 'node_modules/rolldown/dist/index.mjs'))
+// rolldown is vite's bundler, so it is resolved from where vite is: frontend has no dependency of its own on it.
+const fromVite = createRequire(createRequire(path.join(frontend, 'package.json')).resolve('vite'))
+const { rolldown } = await import(pathToFileURL(fromVite.resolve('rolldown')).href)
 const nm = (p) => path.join(frontend, 'node_modules', p)
 const tmp = path.join(out, '.entries')
 fs.mkdirSync(tmp, { recursive: true })
@@ -64,12 +68,14 @@ await build(path.join(frontend, 'dist-ds/index.js'), path.join(out, 'project/com
   [globals({ react: REACT, 'react/jsx-runtime': JSX_SHIM, 'react-dom': DOM })], header)
 
 // Each component's stories, mounted into labelled cells by mount.js.
-const mount = path.join(path.dirname(new URL(import.meta.url).pathname), 'mount.js')
+const mount = path.join(path.dirname(fileURLToPath(import.meta.url)), 'mount.js')
 for (const name of names) {
   const story = path.join(previewsDir, `${name}.tsx`)
   if (!fs.existsSync(story)) throw new Error(`${name} has no stories: ${story}`)
   const entry = path.join(tmp, `${name}.entry.js`)
-  fs.writeFileSync(entry, `import * as S from ${JSON.stringify(story)};\nimport m from ${JSON.stringify(mount)};\nm(S);\nexport const loaded = true;\n`)
+  // The stories in the order they are written: the bundled namespace lists its keys sorted.
+  const order = [...fs.readFileSync(story, 'utf8').matchAll(/^export function ([A-Z]\w*)/gm)].map((m) => m[1])
+  fs.writeFileSync(entry, `import * as S from ${JSON.stringify(story)};\nimport m from ${JSON.stringify(mount)};\nm(S, ${JSON.stringify(order)});\nexport const loaded = true;\n`)
   await build(entry, path.join(out, 'previews', `${name}.js`), undefined,
     [globals({ react: REACT, 'react/jsx-runtime': JSX_SHIM, 'react-dom': DOM, frontend: 'module.exports = window.TodoBoard;' })])
 }
