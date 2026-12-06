@@ -27,6 +27,9 @@ sections further down that name them are kept for what they explain about the pr
    deleted: the type's `craft.md` says so.
 3. Add a card by adding the component to `components.json` and its stories to `previews/`.
 
+`build/test_generate.py` pins down what no screenshot shows: the dark-theme rewrite below, the
+contrast check and the types copied into `index.d.ts`. CI's Script tests job runs it.
+
 **The stylesheet follows the page's theme switch.** The app's dark scheme is
 `prefers-color-scheme`; `generate.py` rewrites those rules to `[data-theme=dark]`, because the
 system's pages set `data-theme`. Only Google's and Apple's button pictures still follow the
