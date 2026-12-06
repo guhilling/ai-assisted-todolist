@@ -29,16 +29,11 @@ export function Default() {
   return <DueDateField value="2026-03-18" onChange={noop} />
 }
 
-/** The calendar open under the field, with the chosen day marked. */
-export function CalendarOpen() {
-  return (
-    <Opened>
-      <DueDateField value="2026-03-18" onChange={noop} />
-    </Opened>
-  )
-}
-
-/** Adding a task sets today as the earliest day, so the days before it cannot be picked. */
+/**
+ * The calendar open under the field, with the chosen day marked. Adding a task sets today as the
+ * earliest day, so the days before it cannot be picked. One open calendar per card: opening a
+ * second closes the first (#588).
+ */
 export function WithEarliestDay() {
   return (
     <Opened>

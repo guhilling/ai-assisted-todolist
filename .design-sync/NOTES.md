@@ -1,39 +1,66 @@
 # design-sync notes — ai-assisted-todolist
 
-Repo-specific gotchas for future syncs. See `.design-sync/config.json` for the settings these
-explain, and `conventions.md` for the README header the design agent is given.
+Repo-specific gotchas for future syncs. See `conventions.md` for the README the design agent is
+given, and `components.json` for the cards and their groups.
+
+## Since 2026-12-06 the system is a Design System artifact in Claude
+
+Standalone Claude Design (claude.ai/design) closes on 2026-12-14, and the system moved into
+Claude as the Design System artifact
+[ai-assisted-todolist](https://claude.ai/artifact/2DCog7H3CKWQyL3CKXGzce) (private) (#167).
+`/design-sync` and its `DesignSync` tool wrote to the old project, so they no longer apply; the
+sections further down that name them are kept for what they explain about the previews.
+
+**A re-sync is `.design-sync/build/sync.sh`**, then a Claude session publishing the result:
+
+1. `sync.sh` runs `npm run build:ds`, then `build/build.mjs` (rolldown, from
+   `frontend/node_modules`: React 19 has no UMD build, so `components/lib/react.js` and
+   `react-dom.js` are built from the installed packages, and the library becomes one classic
+   script assigning `window.TodoBoard`), then `build/generate.py` (tokens, fonts, the stylesheet,
+   types, each card's guide and preview), then `build/render-check.cjs`, which renders every card
+   in both themes into `ds-bundle/shots/` and fails on an error. It also fails when a colour pair
+   loses its contrast. Without `e2e/node_modules`, point `PLAYWRIGHT` at another checkout's
+   `e2e/node_modules/playwright`.
+2. Look at the screenshots, then publish `ds-bundle/project/` to the artifact with the Artifact
+   tool, `design-system.json` last, after updating its `lastChange` and, when React moved, its
+   `libraries` versions. Files that are not rewritten are moved aside to `archived/`, never
+   deleted: the type's `craft.md` says so.
+3. Add a card by adding the component to `components.json` and its stories to `previews/`.
+
+**The stylesheet follows the page's theme switch.** The app's dark scheme is
+`prefers-color-scheme`; `generate.py` rewrites those rules to `[data-theme=dark]`, because the
+system's pages set `data-theme`. Only Google's and Apple's button pictures still follow the
+operating system.
+
+**The published `tokens.json`, `tokens.css` and `fonts/*Variable-*.woff2` are the claude.ai
+chat's** (2026-12-06), which set the system up before the first re-sync: the same values, with
+shorter hex codes, richer usage notes and a font-size scale. The generator's own are equivalent;
+the first re-sync that changes a token publishes the generator's and moves the chat's aside.
 
 ## This repo is an application, not a component library
 
 The sync works because a library build was added for it, not because one already existed:
 
 - `frontend/src/design-system.ts` is the library entry; `npm run build:ds` produces
-  `frontend/dist-ds/` (the ES bundle, the combined stylesheet, and the `.d.ts` tree).
-  **Run it before the converter** — `cfg.buildCmd` records this.
-- **The driver needs the entry named**, because npm never installs a package into its own
-  `node_modules`: from the repo root, `node .ds-sync/resync.mjs --config .design-sync/config.json
-  --node-modules frontend/node_modules --entry ./frontend/dist-ds/index.js --out ./ds-bundle
-  --remote .design-sync/.cache/remote-sync.json`. Without `--entry` the build stops with
-  `ENOENT ... frontend/node_modules/frontend/package.json`.
+  `frontend/dist-ds/` (the ES bundle, the combined stylesheet, and the `.d.ts` tree), which
+  `build.mjs` and `generate.py` read. `sync.sh` runs it first.
 - The app's own `frontend/dist/` is a bundled SPA and exports nothing. Never point the
-  converter at it.
+  build at it.
 - `frontend` is `private: true` and stays unpublished. The `module`/`types`/`exports` keys
   exist only so a bundler can resolve the entry.
 
 ## Playwright came from the repo, not from an install
 
 The render check needs chromium. `e2e/node_modules` already has playwright pinned to the same
-chromium build as the local cache (1243), so `.ds-sync/node_modules/playwright*` are symlinks
-into it. If a future sync fails with `Executable doesn't exist`, re-check that the e2e pin and
-`~/Library/Caches/ms-playwright/` still agree before installing anything.
+chromium build as the local cache (1243), and `sync.sh` uses it. If a sync fails with
+`Executable doesn't exist`, re-check that the e2e pin and `~/Library/Caches/ms-playwright/`
+still agree before installing anything.
 
-## Known render warns (triaged, expect these)
+## Fixed elements stay in their cells
 
-- **`[GRID_OVERFLOW]` on `UndoToast`** — the toast is `position: fixed`, so the checker flags it
-  statically no matter what. The preview wraps it in a stage with a `transform`, which makes
-  that stage the containing block, and the screenshots confirm both cells render inside their
-  cards. The suggested `cardMode: single` remedy is deliberately *not* applied: it would hide
-  one of two good cells to silence a warning that is already false.
+- **`UndoToast` is `position: fixed`.** Each preview cell has a `transform`, which makes the cell
+  the containing block, so both of its stories render inside the card. (The old converter flagged
+  it as `[GRID_OVERFLOW]` regardless; the warning was false.)
 
 ## Preview decisions worth keeping
 
@@ -57,7 +84,11 @@ into it. If a future sync fails with `Executable doesn't exist`, re-check that t
   it. The calendar is lazy-loaded, which still resolves in the card because the library build
   keeps `CalendarPanel` in the one bundle (the `[INEFFECTIVE_DYNAMIC_IMPORT]` line of
   `npm run build:ds` says so). If that build ever splits it into a chunk of its own, the
-  `CalendarOpen` cell will show "Loading calendar" or nothing.
+  `WithEarliestDay` cell will show "Loading calendar" or nothing.
+- **A card opens one popover at most.** Opening a second calendar or dialog closes the first
+  (#588), so `DueDateField` and `AccountMenu` each have a single opened story.
+- **`FilePreview` is a modal `<dialog>`** and covers its whole card, as it covers the board's
+  window; one story only.
 - **`CalendarPanel` is wrapped in `.date-field` and `.date-field-popover`.** Its colours come
   from react-day-picker's CSS variables, which `App.css` sets under `.date-field`; outside it
   the calendar would wear the library's defaults. The popover is made static and inline-block so
@@ -78,7 +109,10 @@ into it. If a future sync fails with `Executable doesn't exist`, re-check that t
 - **Not shown, because only an interaction reaches them:** an upload's progress bar, a refused
   file's sentence (both in `AttachmentPicker`), and `FileDrop` while a file is dragged over it.
 
-## The sync cannot run in CI, and that is upstream
+## Before 2026-12-06: the sync could not run in CI, and that was upstream
+
+Whether a session in CI can publish to the artifact has not been tried; what follows is about
+the old `DesignSync` tool.
 
 Checked rather than assumed, 2026-09-30:
 [anthropics/claude-code#91063](https://github.com/anthropics/claude-code/issues/91063) — open,
@@ -125,8 +159,6 @@ component that no longer exists.
   Nothing fails — the component is simply absent.
 - **Preview dates are hardcoded to 2026-03-16.** They are internally consistent and will not
   rot, but they will look dated eventually; they are not tied to the real clock.
-- **Grades live in `.design-sync/.cache/` and are gitignored.** Carry-forward across machines
-  comes from the uploaded `_ds_sync.json`, not from git.
 - **The conventions header enumerates real class and token names.** `npm run check:conventions`
   now fails the build when one stops resolving, so this is guarded rather than remembered — but
   it checks `dist-ds/frontend.css`, so it only means anything after `npm run build:ds`.
