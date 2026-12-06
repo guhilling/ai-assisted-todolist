@@ -1,0 +1,15 @@
+{
+  "groups": {
+    "Board": ["TaskSection", "TaskRow", "CompletedSection", "AddTaskRow", "TaskEditor", "UndoToast", "ColourLegend"],
+    "Due date and time": ["DueDateField", "CalendarPanel", "DueTimeField"],
+    "Attachments": ["AttachmentList", "AttachmentPicker", "FileDrop", "FilePreview"],
+    "Account": ["SignedOut", "AccountMenu", "AccountDeletion", "UserAvatar"],
+    "Pages": ["Paused", "LegalFooter"]
+  },
+  "heights": {
+    "AccountMenu": 500, "AccountDeletion": 290, "TaskEditor": 1040, "AddTaskRow": 140, "DueDateField": 460,
+    "CalendarPanel": 400, "DueTimeField": 400, "FilePreview": 460, "SignedOut": 760, "Paused": 550,
+    "TaskSection": 280, "CompletedSection": 330, "UndoToast": 170, "TaskRow": 450, "AttachmentList": 200,
+    "AttachmentPicker": 380, "FileDrop": 160, "ColourLegend": 140, "UserAvatar": 170, "LegalFooter": 130
+  }
+}

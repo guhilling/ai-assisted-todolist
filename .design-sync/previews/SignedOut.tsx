@@ -41,3 +41,20 @@ export function NothingConfigured() {
     />
   )
 }
+
+const apple = {
+  id: 'apple',
+  label: 'Apple',
+  available: true,
+  loginUrl: '/api/auth/login/apple',
+  issuer: 'https://appleid.apple.com',
+}
+
+/**
+ * Production's set: Google's and Apple's own buttons, used as they come (#628, #629), and the
+ * note that Apple may hide the address. The buttons' pictures follow the system's colour scheme,
+ * not the page's theme switch.
+ */
+export function GoogleAndApple() {
+  return <SignedOut providers={providers([google, apple])} apiBaseUrl="" />
+}

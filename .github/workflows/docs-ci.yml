@@ -59,6 +59,10 @@ jobs:
         # sonar-gate-issue.py decides between opening, commenting on and closing an issue; a
         # wrong decision is silence or duplicates, and nothing else would notice either.
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
+      - name: Test the design system's generator
+        # It runs by hand a few times a year (.design-sync/NOTES.md); its dark-theme rewrite,
+        # contrast check and copied types are what a screenshot of a card would not show.
+        run: python3 -m unittest discover -s .design-sync/build -p 'test_*.py' -v
       - name: The site can show the shared rules at the pinned tag
         # The site fetches them from conventions only on main (pages.yml, #471). Run here too,
         # a Renovate bump to a tag whose rules.md is gone or cannot be rendered fails its own pull

@@ -51,14 +51,6 @@ export function Closed() {
   )
 }
 
-/** Open: who is signed in, signing out, and deleting the account. */
-export function Open() {
-  return (
-    <Clicked selectors={['.account-open']}>
-      <AccountMenu email={EMAIL} logoutUrl="#" onDelete={deleteNothing} />
-    </Clicked>
-  )
-}
 
 /** Deleting the account asks for the address to be typed before the red button works. */
 export function ConfirmingDeletion() {
@@ -68,3 +60,6 @@ export function ConfirmingDeletion() {
     </Clicked>
   )
 }
+
+// One open dialog per card: it closes when the focus leaves it, so a second one opening closes
+// the first. Confirming deletion shows the dialog and its confirmation together.

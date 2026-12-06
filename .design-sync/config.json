@@ -1,6 +1,6 @@
 {
-  "projectId": "14825462-2aa2-4632-a270-19df50017435",
-  "shape": "package",
+  "artifact": "https://claude.ai/artifact/2DCog7H3CKWQyL3CKXGzce",
+  "retiredProjectId": "14825462-2aa2-4632-a270-19df50017435",
   "pkg": "frontend",
   "globalName": "TodoBoard",
   "buildCmd": "npm run build:ds",
