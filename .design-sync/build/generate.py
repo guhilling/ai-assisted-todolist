@@ -105,6 +105,16 @@ def exported(text, name):
     return declaration(text, m.start())
 
 
+def shared_imports(props, shared_names):
+    """
+    The line that imports, from the card's `../index`, each of `shared_names` its props use, so a
+    card's own `<Name>.d.ts` compiles alone; empty when it uses none. Names in comments don't count.
+    """
+    code = re.sub(r"/\*.*?\*/|//[^\n]*", "", props, flags=re.S)
+    used = sorted(n for n in set(shared_names) if re.search(rf"\b{n}\b", code))
+    return f"import type {{ {', '.join(used)} }} from '../index';\n" if used else ""
+
+
 def main():
     repo, out, ref = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
     front = repo / "frontend"
@@ -231,6 +241,8 @@ def main():
     families = {k: light[f"font-{k}"].strip() for k in ("brand", "heading", "text")}
     FONT_SIZES = ["font-display", "font-title", "font-body", "font-small"]
     assert {k for k in light if k.startswith("font-")} == {f"font-{k}" for k in families} | set(FONT_SIZES), light
+    # Each style's size is the token App.css gives its class, e.g. `.section-title` uses --font-small.
+    size = {k: light[k].strip() for k in FONT_SIZES}
     tokens = {
         "name": "ai-assisted-todolist",
         "version": 1,
@@ -248,22 +260,22 @@ def main():
             "families": families,
             "groups": [
                 {"name": "Brand", "family": "brand", "styles": [
-                    {"name": "display", "fontSize": "2rem", "lineHeight": 1.4, "fontWeight": 700,
+                    {"name": "display", "fontSize": size["font-display"], "lineHeight": 1.4, "fontWeight": 700,
                      "sample": "TaskFest", "usage": "The signed-out and paused pages' title "
                      "(`.signed-out-title`): `--font-display` in Quicksand."},
-                    {"name": "wordmark", "fontSize": "1.5rem", "lineHeight": 1.4, "fontWeight": 700,
+                    {"name": "wordmark", "fontSize": size["font-title"], "lineHeight": 1.4, "fontWeight": 700,
                      "sample": "TaskFest", "usage": "The header's wordmark (`.app-title`): `--font-title` "
                      "in Quicksand."}]},
                 {"name": "Headings", "family": "heading", "styles": [
-                    {"name": "title", "fontSize": "1.5rem", "lineHeight": 1.4, "fontWeight": 600,
+                    {"name": "title", "fontSize": size["font-title"], "lineHeight": 1.4, "fontWeight": 600,
                      "sample": "Taking a break", "usage": "A page's message, such as `.paused-message`."},
-                    {"name": "section", "fontSize": "0.875rem", "lineHeight": 1.4, "fontWeight": 600,
+                    {"name": "section", "fontSize": size["font-small"], "lineHeight": 1.4, "fontWeight": 600,
                      "sample": "Tomorrow", "usage": "A board section's heading (`.section-title`)."}]},
                 {"name": "Text", "family": "text", "styles": [
-                    {"name": "body", "fontSize": "1rem", "lineHeight": 1.4, "fontWeight": 400,
+                    {"name": "body", "fontSize": size["font-body"], "lineHeight": 1.4, "fontWeight": 400,
                      "sample": "Renew the passport", "usage": "Task descriptions and running text: "
                      "`--font-body`."},
-                    {"name": "small", "fontSize": "0.875rem", "lineHeight": 1.4, "fontWeight": 400,
+                    {"name": "small", "fontSize": size["font-small"], "lineHeight": 1.4, "fontWeight": 400,
                      "sample": "Due Wednesday, 18 March", "usage": "Due dates, hints and the footer: "
                      "`--font-small`."}]},
             ],
@@ -282,7 +294,8 @@ def main():
     # ---------------------------------------------------------------- contrast check
 
 
-    PAIRS = [("text", "bg", 4.5), ("text", "surface-raised", 4.5), ("text-muted", "bg", 4.5),
+    PAIRS = [("text", "bg", 4.5), ("text", "surface", 4.5), ("text", "surface-raised", 4.5),
+             ("text-muted", "bg", 4.5), ("text-muted", "surface", 4.5),
              ("accent", "bg", 4.5), ("accent-contrast", "accent", 4.5), ("danger", "bg", 4.5),
              ("danger", "surface-raised", 4.5), ("brand-strong", "bg", 4.5), ("field-edge", "bg", 3),
              ("importance-low", "bg", 3), ("importance-medium", "bg", 3), ("importance-high", "bg", 3)]
@@ -355,6 +368,7 @@ def main():
         text = (dist / f"components/{file}.d.ts").read_text()
         shared += [exported(text, n) for n in names]
     shared += [exported(wire, "RefusalResponse"), "export type AttachmentRefusal = RefusalResponse['refusal'];"]
+    shared_names = re.findall(r"export type (\w+)", "\n".join(shared))
 
     decls, guides = [], {}
     for name in [n for g in COMPONENTS.values() for n in g]:
@@ -388,7 +402,7 @@ def main():
             (proj / f"components/{name}/README.md").write_text("\n".join(body))
             summary = doc.split("\n\n")[0].replace("\n", " ")
             (proj / f"components/{name}/{name}.d.ts").write_text(
-                f"import * as React from 'react';\n\n/** {summary} */\n{props}\n\n"
+                f"import * as React from 'react';\n{shared_imports(props, shared_names)}\n/** {summary} */\n{props}\n\n"
                 f"export declare const {name}: React.ComponentType<{name}Props>;\n")
             script = (out / "previews" / f"{name}.js").read_text()
             assert "</script" not in script.lower() and "<!--" not in script

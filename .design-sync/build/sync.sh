@@ -20,9 +20,9 @@ if [ -n "$(git status --porcelain -- "$repo/frontend" "$repo/.design-sync")" ]; 
 fi
 python3 "$here/generate.py" "$repo" "$out" "$ref" \
   "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-# The types the design agent reads must compile on their own.
+# The types the design agent reads must compile: index.d.ts and each card's own file.
 (cd "$repo/frontend" && npx tsc --ignoreConfig --noEmit --strict --typeRoots node_modules/@types \
-  --types react "$out/project/components/index.d.ts")
+  --types react "$out/project/components/index.d.ts" "$out"/project/components/*/*.d.ts)
 # Playwright and its Chromium come from the end-to-end tests' install (`npm ci` in e2e/), or from
 # another checkout's through PLAYWRIGHT; nothing is installed here.
 node "$here/render-check.cjs" "${PLAYWRIGHT:-$repo/e2e/node_modules/playwright}" \

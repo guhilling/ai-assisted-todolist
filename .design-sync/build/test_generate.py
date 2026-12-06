@@ -105,5 +105,23 @@ class Exported(unittest.TestCase):
         self.assertEqual(generate.exported(text, "F"), text.rstrip("\n"))
 
 
+
+class SharedImports(unittest.TestCase):
+
+    def test_imports_the_shared_types_a_card_uses_in_alphabetical_order(self):
+        props = "export type P = { task: Task; onSave: (c: TaskEdit) => void; files?: Attachment[] };"
+        self.assertEqual(
+            generate.shared_imports(props, ["Attachment", "Task", "TaskEdit", "TaskState"]),
+            "import type { Attachment, Task, TaskEdit } from '../index';\n")
+
+    def test_a_name_inside_a_longer_one_is_not_imported(self):
+        props = "export type P = { edit: TaskEditing };"
+        self.assertEqual(generate.shared_imports(props, ["Task", "TaskEdit"]), "")
+
+    def test_a_name_only_in_a_doc_comment_is_not_imported(self):
+        props = "export type P = {\n  /** Shows the Task. */\n  id: string;\n};"
+        self.assertEqual(generate.shared_imports(props, ["Task"]), "")
+
+
 if __name__ == "__main__":
     unittest.main()
