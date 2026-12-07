@@ -1493,9 +1493,120 @@ a.attachment-open {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  width: 100%;
   min-height: 44px;
   padding: 0 var(--space-1);
+  border: none;
   border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.week-later-item:hover .week-later-title {
+  color: var(--accent);
+}
+
+/* ---------- task popup (#728) ---------- */
+
+/* The dialog fills the window and is the backdrop, as the file preview's does: it scrolls, so the
+   card need not, and the editor's date and time popovers are not cut off at the card's edge. */
+.task-popup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: var(--space-4);
+  overflow: auto;
+  border: none;
+  /* Black in either theme, as behind the file preview: a light wash would brighten a dark board. */
+  background: rgb(0 0 0 / 0.55);
+}
+
+.task-popup-backdrop[open] {
+  display: flex;
+}
+
+.task-popup-backdrop::backdrop {
+  background: transparent;
+}
+
+.task-popup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(560px, 100%);
+  /* Centred while it fits, and from the top once it does not, so its head is never out of reach. */
+  margin: auto;
+  padding: var(--space-6);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 25%);
+}
+
+.task-popup-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.task-popup-state,
+.task-popup-label {
+  font-family: var(--font-heading);
+  font-size: var(--font-small);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.task-popup-label {
+  margin: 0;
+}
+
+.task-popup-close {
+  margin-left: auto;
+}
+
+.task-popup-failed {
+  margin: 0;
+  color: var(--danger);
+}
+
+.task-popup-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--font-title);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.task-popup-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+}
+
+.task-popup-facts dt {
+  color: var(--text-muted);
+}
+
+.task-popup-facts dd {
+  margin: 0;
+}
+
+.task-popup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 
 .week-later-title {

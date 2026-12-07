@@ -44,6 +44,7 @@ export function ThisWeek() {
       onToggleDone={noop}
       onDelete={noop}
       onClearCompleted={noop}
+      onEdit={() => Promise.resolve(true)}
     />
   )
 }

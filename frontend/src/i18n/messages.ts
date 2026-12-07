@@ -179,6 +179,8 @@ export const en = {
     markDone: (description: string) => `Mark "${description}" as done`,
     actions: (description: string) => `Actions for "${description}"`,
     edit: 'Edit',
+    /** The week view's way to a task's popup from its menu (#728). */
+    details: 'Details',
     delete: 'Delete',
     /** The mobile app's, for an importance or state newer than the app (#268). */
     unknown: 'Unknown',
@@ -279,6 +281,17 @@ export const en = {
     menu: 'Board menu',
     hideCompleted: (count: number) => `Hide completed tasks (${count})`,
     showCompleted: (count: number) => `Show completed tasks (${count})`,
+  },
+  /** The week view's popup for one task (#728): what it is, when it is due, and what to do with it. */
+  popup: {
+    open: 'Open',
+    overdue: 'Open · overdue',
+    completed: 'Completed',
+    due: 'Due',
+    files: 'Files',
+    complete: 'Complete',
+    reopen: 'Reopen',
+    close: 'Close',
   },
   undo: {
     deleted: (count: number) => (count === 1 ? 'Task deleted' : `${count} tasks deleted`),
@@ -471,6 +484,7 @@ export const de: Messages = {
     markDone: (description: string) => `„${description}“ als erledigt markieren`,
     actions: (description: string) => `Aktionen für „${description}“`,
     edit: 'Bearbeiten',
+    details: 'Details',
     delete: 'Löschen',
     unknown: 'Unbekannt',
     updateToChange: 'Aktualisiere die App, um diese Aufgabe zu ändern.',
@@ -552,6 +566,16 @@ export const de: Messages = {
     menu: 'Menü der Übersicht',
     hideCompleted: (count: number) => `Erledigte ausblenden (${count})`,
     showCompleted: (count: number) => `Erledigte einblenden (${count})`,
+  },
+  popup: {
+    open: 'Offen',
+    overdue: 'Offen · überfällig',
+    completed: 'Erledigt',
+    due: 'Fällig',
+    files: 'Dateien',
+    complete: 'Erledigen',
+    reopen: 'Wieder öffnen',
+    close: 'Schließen',
   },
   undo: {
     deleted: (count: number) => (count === 1 ? 'Aufgabe gelöscht' : `${count} Aufgaben gelöscht`),

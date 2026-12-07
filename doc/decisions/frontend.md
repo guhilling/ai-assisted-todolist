@@ -788,7 +788,9 @@ stays the default; the choice is remembered per browser, as the language is. Gun
 the design left open: Overdue always counts from today, and Later is as above; on
 a narrow screen fewer days show, starting today, down to today alone on a phone; and a click on a
 task opens a popup in the week view only, where a column is too narrow for the list's inline
-editor. The popup follows in its own pull request; until then a week-view row opens nothing.
+editor. The popup shows the task's state, due date, importance and files, with Edit, which puts
+the list's editor in its place, and Complete, or Reopen for a completed task, which as in the list
+is not edited; a row's menu offers Details, the keyboard's way to it.
 
 **Why.** The list answers "what is late, what is today"; a week answers "how full is the week",
 which the list hides below the next two days.

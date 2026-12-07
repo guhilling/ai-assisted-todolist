@@ -1,5 +1,5 @@
 import type { TaskResponse } from './generated/types'
-import { shortWeekday, todayIso, type DateWords } from './dates'
+import { shortDate, shortWeekday, todayIso, type DateWords } from './dates'
 
 /**
  * How a task's due time reads on a row (#475): the time alone, or, for a task tied to a time zone
@@ -61,6 +61,21 @@ export function dueClockHere(
   }
   const moment = task.timeZone && task.dueAt ? new Date(task.dueAt) : null
   return moment && !Number.isNaN(moment.getTime()) ? clock(moment).time : task.dueTime
+}
+
+/**
+ * A task's due date with its time, as the week view's Later list and popup say it (#728): a zoned
+ * task's zone first (#523), the short date, then the time there and here (#475) where it has one.
+ */
+export function describeDue(
+  task: Pick<TaskResponse, 'dueDate' | 'dueTime' | 'timeZone' | 'dueAt'>,
+  today: string,
+  words: DateWords,
+  locale: string,
+) {
+  const date = [dueZone(task, words), shortDate(task.dueDate, today, locale)].filter(Boolean).join(' ')
+  const time = describeDueTime(task, words, locale)
+  return time ? `${date}, ${time}` : date
 }
 
 export type LocalTime = { date: string; time: string }

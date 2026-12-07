@@ -22,6 +22,11 @@ type TaskEditorProps = {
   onCancel: () => void
   /** Attaching files (#204); left out, the editor offers none. */
   attachments?: AttachmentActions
+  /**
+   * Whether Escape cancels the edit, as it does in a row; the week view's popup turns it off
+   * (#728), where an edit is not to be lost to one key press and Cancel is the way out.
+   */
+  cancelOnEscape?: boolean
 }
 
 /**
@@ -33,7 +38,7 @@ type TaskEditorProps = {
  * reason. Escape and Cancel discard; nothing reaches the server until Save. While a save is on
  * its way neither does anything (#431): the editor stays until the save has an answer.
  */
-function TaskEditor({ task, saving, onSave, onCancel, attachments }: Readonly<TaskEditorProps>) {
+function TaskEditor({ task, saving, onSave, onCancel, attachments, cancelOnEscape = true }: Readonly<TaskEditorProps>) {
   const { messages } = useI18n()
   const [description, setDescription] = useState(task.description)
   const [dueDate, setDueDate] = useState(task.dueDate)
@@ -42,7 +47,7 @@ function TaskEditor({ task, saving, onSave, onCancel, attachments }: Readonly<Ta
   const descriptionRef = useRef<HTMLInputElement>(null)
   const form = useRef<HTMLFormElement>(null)
 
-  useEscapeWithin(form, saving ? () => {} : onCancel)
+  useEscapeWithin(form, saving || !cancelOnEscape ? () => {} : onCancel)
 
   useEffect(() => {
     descriptionRef.current?.focus()

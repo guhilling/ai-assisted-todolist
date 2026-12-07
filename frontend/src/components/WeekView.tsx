@@ -1,10 +1,12 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Task } from '../api'
-import { addDays, dayName, daysBetween, isoWeek, shortDate, shortWeekday, weekSpan, weekStart } from '../dates'
-import { describeDueTime, dueClockHere, dueZone } from '../dueTime'
+import { addDays, dayName, daysBetween, isoWeek, shortWeekday, weekSpan, weekStart } from '../dates'
+import { describeDue, dueClockHere } from '../dueTime'
 import { compareCompleted, compareOpen, compareWithinADay } from '../importance'
 import { useI18n } from '../i18n/context'
 import type { AttachmentActions } from './AttachmentList'
+import TaskPopup from './TaskPopup'
+import type { TaskEdit } from './TaskEditor'
 import TaskRow from './TaskRow'
 import { columnsFor, shownDays } from '../weekLayout'
 
@@ -20,6 +22,8 @@ type WeekViewProps = {
   onToggleDone: (task: Task) => void
   onDelete: (task: Task) => void
   onClearCompleted: () => void
+  /** Saves an edit made in a task's popup, and says whether it went. */
+  onEdit: (task: Task, changes: TaskEdit) => Promise<boolean>
   attachments?: AttachmentActions
 }
 
@@ -53,12 +57,16 @@ function WeekView({
   onToggleDone,
   onDelete,
   onClearCompleted,
+  onEdit,
   attachments,
 }: Readonly<WeekViewProps>) {
   const { messages, locale } = useI18n()
   const [monday, setMonday] = useState(() => weekStart(today))
   const [showCompleted, setShowCompleted] = useState(true)
   const [menuOpen, setMenuOpen] = useState(false)
+  /** The task whose popup is open, by id, so it shows the task as it is now; none once it is gone. */
+  const [openId, setOpenId] = useState<Task['id'] | null>(null)
+  const opened = tasks.find((task) => task.id === openId)
   const overdueId = useId()
   const completedId = useId()
   const laterId = useId()
@@ -91,6 +99,7 @@ function WeekView({
       onDelete={onDelete}
       attachments={attachments}
       dateShownAround={inDayColumn}
+      onOpen={(opening) => setOpenId(opening.id)}
     />
   )
 
@@ -120,6 +129,11 @@ function WeekView({
     }
   }, [menuOpen])
 
+  const closePopup = useCallback(() => setOpenId(null), [])
+  /** Where the focus goes when what opened the popup is gone: the week's own heading. */
+  const heading = useRef<HTMLHeadingElement>(null)
+  const focusHeading = useCallback(() => heading.current?.focus(), [])
+
   const chooseFromMenu = (action: () => void) => {
     setMenuOpen(false)
     // The item chosen goes with the menu: focus returns to its button, as on Escape.
@@ -131,7 +145,9 @@ function WeekView({
     <>
       <div className="week-bar">
         <div className="week-title">
-          <h2 className="heading-title">{weekSpan(monday, locale)}</h2>
+          <h2 className="heading-title" ref={heading} tabIndex={-1}>
+            {weekSpan(monday, locale)}
+          </h2>
           <span className="small week-number">{messages.week.number(isoWeek(monday))}</span>
         </div>
         <div className="week-nav">
@@ -311,22 +327,34 @@ function WeekView({
         {later.length === 0 ? <p className="board-note small week-empty">{messages.week.nothingLater}</p> : null}
         <ul className="week-later-list">
           {later.map((task) => (
-            <li key={task.id} className="week-later-item">
-              <span
-                className={`task-importance task-importance--${task.importance.toLowerCase()}`}
-                aria-hidden="true"
-              />
-              <span className="visually-hidden">{messages.importance.levels[task.importance]}</span>
-              <span className="week-later-title">{task.description}</span>
-              <span className="week-later-date">
-                {/* As a row says it (#475, #523): a zoned task's zone first, its time there and here. */}
-                {[dueZone(task, messages.dates), shortDate(task.dueDate, today, locale)].filter(Boolean).join(' ')}
-                {task.dueTime ? `, ${describeDueTime(task, messages.dates, locale)}` : ''}
-              </span>
+            <li key={task.id}>
+              <button type="button" className="week-later-item" onClick={() => setOpenId(task.id)}>
+                <span
+                  className={`task-importance task-importance--${task.importance.toLowerCase()}`}
+                  aria-hidden="true"
+                />
+                <span className="visually-hidden">{messages.importance.levels[task.importance]}</span>
+                <span className="week-later-title">{task.description}</span>
+                <span className="week-later-date">
+                  {describeDue(task, today, messages.dates, locale)}
+                </span>
+              </button>
             </li>
           ))}
         </ul>
       </section>
+      {opened ? (
+        <TaskPopup
+          key={opened.id}
+          task={opened}
+          today={today}
+          onClose={closePopup}
+          onToggleDone={onToggleDone}
+          onEdit={onEdit}
+          attachments={attachments}
+          fallbackFocus={focusHeading}
+        />
+      ) : null}
     </>
   )
 }
