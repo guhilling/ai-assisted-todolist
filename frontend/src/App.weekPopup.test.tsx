@@ -172,3 +172,50 @@ describe('where focus goes when the popup closes (#728)', () => {
     expect(menu).toHaveFocus()
   })
 })
+
+describe('the popup, as CodeRabbit found it (#728)', () => {
+  it('keeps the edit when Escape is pressed in the editor’s fields', async () => {
+    await showWeek([task({ id: 1, description: 'Dentist', dueDate: TODAY })])
+    fireEvent.click(screen.getByText('Dentist'))
+    fireEvent.click(popup().getByRole('button', { name: 'Edit' }))
+    const description = popup().getByLabelText('Description')
+    fireEvent.change(description, { target: { value: 'Dentist at four' } })
+
+    fireEvent.keyDown(description, { key: 'Escape' })
+
+    expect(popup().getByLabelText('Description')).toHaveValue('Dentist at four')
+  })
+
+  it('says inside it that a save failed, and keeps the form', async () => {
+    await showWeek([task({ id: 1, description: 'Dentist', dueDate: TODAY })], { status: 500 })
+    fireEvent.click(screen.getByText('Dentist'))
+    fireEvent.click(popup().getByRole('button', { name: 'Edit' }))
+    fireEvent.change(popup().getByLabelText('Description'), { target: { value: 'Dentist at four' } })
+
+    fireEvent.click(popup().getByRole('button', { name: 'Save' }))
+
+    expect(await popup().findByText('Unable to update task.')).toBeInTheDocument()
+    expect(popup().getByLabelText('Description')).toHaveValue('Dentist at four')
+  })
+
+  it('hands focus to the week’s heading after a popup opened by a click', async () => {
+    await showWeek([task({ id: 1, description: 'Dentist', dueDate: TODAY })])
+    fireEvent.click(screen.getByText('Dentist'))
+
+    fireEvent.click(popup().getByRole('button', { name: 'Close' }))
+
+    expect(screen.getByRole('heading', { level: 2 })).toHaveFocus()
+  })
+
+  it('stays open when a press begun beside it ends inside it', async () => {
+    await showWeek([task({ id: 1, description: 'Dentist', dueDate: TODAY })])
+    fireEvent.click(screen.getByText('Dentist'))
+    const backdrop = screen.getByRole('dialog')
+
+    fireEvent.mouseDown(backdrop)
+    fireEvent.mouseUp(popup().getByRole('heading', { name: 'Dentist' }))
+    fireEvent.click(backdrop)
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+})

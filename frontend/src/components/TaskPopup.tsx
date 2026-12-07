@@ -42,10 +42,14 @@ function TaskPopup({
   fallbackFocus,
 }: Readonly<TaskPopupProps>) {
   const { messages, locale } = useI18n()
-  const [editing, setEditing] = useState(false)
+  const [editingAsked, setEditing] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [saving, setSaving] = useState(false)
   const titleId = useId()
   const done = task.state === 'DONE'
+  // A completed task is not edited, as in the list: should the task become completed while its
+  // editor is open -- a failed Reopen restores it so -- the details show again.
+  const editing = editingAsked && !done
   const {
     dialog,
     firstFocus: close,
@@ -68,8 +72,11 @@ function TaskPopup({
 
   const save = async (changes: TaskEdit) => {
     setSaving(true)
+    setFailed(false)
     const saved = await onEdit(task, changes)
     setSaving(false)
+    // A refusal is said here, in the dialog: the board's banner is behind it, out of reach.
+    setFailed(!saved)
     if (saved) {
       setEditing(false)
     }
@@ -118,12 +125,21 @@ function TaskPopup({
             <h2 id={titleId} className="visually-hidden">
               {task.description}
             </h2>
+            {failed ? (
+              <p className="task-popup-failed" role="alert">
+                {messages.errors.updateTask}
+              </p>
+            ) : null}
             <TaskEditor
               task={task}
               saving={saving}
               onSave={(changes) => void save(changes)}
-              onCancel={() => setEditing(false)}
+              onCancel={() => {
+                setFailed(false)
+                setEditing(false)
+              }}
               attachments={attachments}
+              cancelOnEscape={false}
             />
           </>
         ) : (

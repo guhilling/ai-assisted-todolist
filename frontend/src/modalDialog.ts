@@ -35,9 +35,11 @@ export function useModalDialog<Focus extends HTMLElement = HTMLButtonElement>(
   const dialog = useRef<HTMLDialogElement>(null)
   /** What takes the focus as the dialog opens. */
   const firstFocus = useRef<Focus>(null)
-  // Whether the press now ending began on the backdrop: a selection begun inside and let go beside
-  // the content ends in a click there too, and must not close the dialog.
+  // Whether the press now ending began on the backdrop, and ended there: a selection begun inside
+  // and let go beside the content, or the other way round, ends in a click on the backdrop too, and
+  // must not close the dialog.
   const pressedOnBackdrop = useRef(false)
+  const releasedOnBackdrop = useRef(false)
   // The latest of each, read when an event comes rather than when the dialog opened.
   const latest = useRef({ mayClose, fallbackFocus })
   useEffect(() => {
@@ -48,7 +50,9 @@ export function useModalDialog<Focus extends HTMLElement = HTMLButtonElement>(
   // the dialog goes. Closed before the focus goes back: while it is modal, the board is inert and
   // cannot take it, and removing a dialog does not close it.
   useLayoutEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    // The body is no opener: a click on text leaves the focus there, and the fallback stands in.
+    const active = document.activeElement
+    const opener = active instanceof HTMLElement && active !== document.body ? active : null
     const element = dialog.current
     if (element && !element.open) {
       if (typeof element.showModal === 'function') {
@@ -83,12 +87,19 @@ export function useModalDialog<Focus extends HTMLElement = HTMLButtonElement>(
   const backdrop = {
     onMouseDown: (event: MouseEvent) => {
       pressedOnBackdrop.current = event.target === event.currentTarget
+      // Where it was pressed, until a release says otherwise.
+      releasedOnBackdrop.current = pressedOnBackdrop.current
+    },
+    onMouseUp: (event: MouseEvent) => {
+      releasedOnBackdrop.current = event.target === event.currentTarget
     },
     onClick: (event: MouseEvent) => {
-      if (event.target === event.currentTarget && pressedOnBackdrop.current && (latest.current.mayClose?.() ?? true)) {
+      const beside = pressedOnBackdrop.current && releasedOnBackdrop.current
+      if (event.target === event.currentTarget && beside && (latest.current.mayClose?.() ?? true)) {
         onClose()
       }
       pressedOnBackdrop.current = false
+      releasedOnBackdrop.current = false
     },
   }
 

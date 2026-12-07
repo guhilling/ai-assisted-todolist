@@ -1574,6 +1574,11 @@ a.attachment-open {
   margin-left: auto;
 }
 
+.task-popup-failed {
+  margin: 0;
+  color: var(--danger);
+}
+
 .task-popup-title {
   margin: 0;
   font-family: var(--font-heading);
