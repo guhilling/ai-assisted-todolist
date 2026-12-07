@@ -427,6 +427,9 @@ one.
 
 *Accepted · 2026-09-30 · #91*
 
+Revised in part: `.task-check` lost its `2px` nudge when the checkbox became a drawn box (#731,
+[The task checkbox is drawn, a rounded box](#the-task-checkbox-is-drawn-a-rounded-box)).
+
 **Decision.** `App.css` defines a strict 4px spacing grid and exactly four type sizes, and every
 padding, margin, gap and font size in the stylesheet comes from them.
 
@@ -452,7 +455,8 @@ and comparing the rendered cards before and after — the risk was `.user-avatar
 `:root`'s `font-size: 16px`, which defines what `1rem` means rather than being an entry in the
 scale; `.visually-hidden`'s `margin: -1px`, part of the standard clip idiom; and the `2px` top
 margins on `.task-check` and `.task-meta`, which are optical nudges that a scale step in either
-direction visibly misaligns.
+direction visibly misaligns. (`.task-check`'s is gone since the drawn checkbox, #731: its tick's
+`-2px` nudge and its sizes, the design's, are off the scale instead.)
 
 **Rejected: keeping every existing value and naming it.** A scale with `--space-7px` in it is a
 list, not a scale, and gives the design agent no reason to prefer one value over another. The
@@ -751,4 +755,22 @@ attachment, its remove button or a link. A click that ended a selection still op
 **Cost.** Which clicks are a control's is a selector (`CONTROLS` in `TaskRow.tsx`); a new kind of
 control in the section that is neither focusable nor given a role would open the editor as well
 as doing its own thing. The tests click an attachment, its remove button and a link to hold that.
+
+## The task checkbox is drawn, a rounded box
+
+*Accepted · 2026-12-07 · #731*
+
+**Decision** (Gunnar, in his designs in Claude). A task's checkbox is a rounded box 24 px square,
+drawn by the website's CSS rather than the browser's own: a muted edge while the task is open,
+filled in `--brand-strong` with a tick in `--accent-contrast` once it is done. It stays a real
+`<input type="checkbox">`, so its keyboard handling and role are the browser's.
+
+**Why.** The app is to look like the website (#731), and a browser's checkbox, tinted with
+`accent-color`, looks different in every browser and on every system, so the app could match none
+of them. Gunnar's week view and phone designs both draw this one.
+
+**Rejected:** keeping the browser's checkbox, for the reason above.
+
+**Cost.** `appearance: none` drops the browser's drawing everywhere, high-contrast modes included,
+where the drawn colours are replaced: there `forced-colors` puts the browser's own checkbox back.
 

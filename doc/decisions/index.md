@@ -78,6 +78,7 @@ commit that first wrote each one down. CI checks every line and that this index 
 - [One picker for each: TaskFest's on a desktop, the phone's on a phone](frontend.md#one-picker-for-each-taskfests-on-a-desktop-the-phones-on-a-phone)
 - [A click on a task's description opens its editor](frontend.md#a-click-on-a-tasks-description-opens-its-editor)
 - [The whole task section opens the editor](frontend.md#the-whole-task-section-opens-the-editor)
+- [The task checkbox is drawn, a rounded box](frontend.md#the-task-checkbox-is-drawn-a-rounded-box)
 
 ## [Testing](testing.md)
 

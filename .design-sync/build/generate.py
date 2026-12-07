@@ -298,6 +298,7 @@ def main():
              ("text-muted", "bg", 4.5), ("text-muted", "surface", 4.5),
              ("accent", "bg", 4.5), ("accent-contrast", "accent", 4.5), ("danger", "bg", 4.5),
              ("danger", "surface-raised", 4.5), ("brand-strong", "bg", 4.5), ("field-edge", "bg", 3),
+             ("accent-contrast", "brand-strong", 3),
              ("importance-low", "bg", 3), ("importance-medium", "bg", 3), ("importance-high", "bg", 3)]
     values = {c["name"]: c["value"] for c in colors}
     for theme in ("light", "dark"):
