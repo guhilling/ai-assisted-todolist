@@ -127,9 +127,12 @@ rules, `internal/api` the requests, `internal/store` the items.
   the due time and the zone keeps them (#497) by not touching them in the update.
 - **A finished task goes a week after it was ticked done** (#727): ticking it sets `expiresAt`,
   the TTL attribute, on the task and on its attachments, reopening it removes it, and editing a
-  finished task keeps the day it had. So a replace reads the task first and writes it in one
-  transaction with its attachments, under `attachmentsVersion` like every other write to them; an
-  attachment added to a finished task takes the task's day too. Past it, the task is gone to the
+  finished task keeps the day it had. So a replace reads the task first. Ticking or reopening
+  writes it in one transaction with its attachments, under `attachmentsVersion` like every other
+  write to them; any other change stays one `UpdateItem`. Both are conditional on the task still
+  being in the state they read, so neither writes over a tick it did not see. An attachment added
+  to a finished task takes the task's day too, and an undo brings a finished task back for a week
+  from the undo. Past it, the task is gone to the
   board, to a replace or a delete, and to the 500-task count, though TTL takes a day or two to
   delete it; the stream then deletes its attachments' files as for any other. TTL's deletes cost
   nothing, and send no push: the other devices see the task gone at their next refresh.

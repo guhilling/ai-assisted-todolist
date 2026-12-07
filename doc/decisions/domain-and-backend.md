@@ -669,6 +669,9 @@ infrastructure.
 
 **Cost.** A finished task is the first task that keeps a date, against "no soft delete, no history"
 ([domain-model.md](../domain-model.md#rules-that-deliberately-do-not-exist)), and only while it is
-finished. A replace, one `UpdateItem` before, now reads the attachments' version, the task and its
-attachments, and writes a transaction: a few more reads and writes per change, at on-demand prices
-fractions of a cent a month. A task deleted by TTL is pushed to no device.
+finished. Ticking or reopening a task, one `UpdateItem` before, now reads the attachments' version,
+the task and its attachments, and writes a transaction; any other change reads the task first. At
+on-demand prices that is fractions of a cent a month. A task deleted by TTL is pushed to no device.
+An undo, which re-creates a deleted task, brings a finished one back for a week from the undo: the
+request does not carry the old day, and deleting and undoing a task to keep it is the user's choice
+to make.

@@ -24,8 +24,9 @@ type Writes struct {
 	client ItemAPI
 	table  string
 	// clock is when a delete detaches a task's attachments, when an account begins, and when a
-	// task is ticked done or found past its week (#727); time.Now but in tests. A field rather than a parameter, so that Delete keeps the signature the
-	// earlier tests call; the API's clock is time.Now as well.
+	// task is ticked done or found past its week (#727); time.Now but in tests. A field rather
+	// than a parameter, so that Delete keeps the signature the earlier tests call; the API's clock
+	// is time.Now as well.
 	clock func() time.Time
 }
 
@@ -75,7 +76,7 @@ const collisionsBeforeGivingUp = 32
 // A deleted task's id is not given again either. An id already taken by a task written around
 // the count is stepped over. board.ErrTooManyTasks when the user has board.MaxTasksPerUser.
 func (w *Writes) Create(ctx context.Context, email string, t board.Task) (board.Task, error) {
-	if full, err := w.full(ctx, email); err != nil {
+	if full, err := w.full(ctx, email, w.clock()); err != nil {
 		return board.Task{}, err
 	} else if full {
 		return board.Task{}, board.ErrTooManyTasks
@@ -164,20 +165,18 @@ func (w *Writes) Replace(ctx context.Context, email string, t board.Task, keepTi
 }
 
 // ReplaceFrom is Replace, which also says the state the task was in before, so that a push tells
-// done and reopened from any other change (#277). The task is read first, then written in one
-// transaction with the expiry of its attachments, which go when a finished task goes (#727): the
-// task as written is t with the kept time and zone, so Replace answers with it too, and the API's
-// answer is the same whether a push is sent or not. A finished task past its week is not found.
+// done and reopened from any other change (#277). The task is read first: the task as written is t
+// with the kept time and zone, so Replace answers with it too, and the API's answer is the same
+// whether a push is sent or not. A finished task past its week is not found.
+//
+// Ticking a task done or reopening it changes when it goes, and its attachments with it (#727), so
+// those two write one transaction with the attachments, under their version as every write to them
+// is. Any other change is one update, on the condition that the task is still in the state it was
+// read in; one ticked or reopened meanwhile is read again.
 func (w *Writes) ReplaceFrom(ctx context.Context, email string, t board.Task, keepTime bool) (board.Task, board.State, bool, error) {
 	for range draftAttempts {
 		now := w.clock()
-		var was taskItem
-		var found bool
-		state, err := w.readAttachments(ctx, email, func() error {
-			var err error
-			was, found, err = w.liveTask(ctx, email, t.ID, now)
-			return err
-		})
+		was, found, err := w.liveTask(ctx, email, t.ID, now)
 		if err != nil {
 			return board.Task{}, "", false, fmt.Errorf("replace the task: %w", err)
 		}
@@ -185,31 +184,64 @@ func (w *Writes) ReplaceFrom(ctx context.Context, email string, t board.Task, ke
 			return board.Task{}, "", false, nil
 		}
 		ends := finishedUntil(t, &was, now)
-		items := []types.TransactWriteItem{{Update: w.replacement(email, t, keepTime, ends, now)},
-			w.bump(email, state.version)}
-		for _, it := range state.items {
-			if it.live(now) && it.on(t.ID) && !sameTime(it.ExpiresAt, it.expiry(orZero(ends))) {
-				items = append(items, w.reexpire(email, it, orZero(ends), now, nil, map[string]types.AttributeValue{}, nil))
-			}
+		var written bool
+		if sameTime(ends, was.ExpiresAt) {
+			written, err = w.update(ctx, email, t, keepTime, was, ends, now)
+		} else {
+			written, err = w.retime(ctx, email, t, keepTime, was, ends, now)
 		}
-		reasons, err := w.transact(ctx, items...)
-		switch {
-		case err != nil:
+		if err != nil {
 			return board.Task{}, "", false, fmt.Errorf("replace the task: %w", err)
-		case reasons == nil:
+		}
+		if written {
 			if keepTime {
 				t.DueTime, t.TimeZone = was.DueTime, was.TimeZone
 			}
 			return t, board.State(was.State), true, nil
-		case failed(reasons, 0):
-			// Deleted, or past its week, since it was read.
-			return board.Task{}, "", false, nil
 		}
+		// Ticked, reopened, deleted or past its week since it was read: the next read says which.
 		if err := pause(ctx); err != nil {
 			return board.Task{}, "", false, err
 		}
 	}
 	return board.Task{}, "", false, errors.New("replace the task: lost every race for the count")
+}
+
+// update writes a change that leaves when the task goes as it is; written is false when the task
+// is no longer in the state was it was read in.
+func (w *Writes) update(ctx context.Context, email string, t board.Task, keepTime bool, was taskItem,
+	ends *int64, now time.Time) (bool, error) {
+	u := w.replacement(email, t, keepTime, was, ends, now)
+	_, err := w.client.UpdateItem(ctx, &dynamodb.UpdateItemInput{
+		TableName: u.TableName, Key: u.Key, UpdateExpression: u.UpdateExpression,
+		ConditionExpression: u.ConditionExpression, ExpressionAttributeNames: u.ExpressionAttributeNames,
+		ExpressionAttributeValues: u.ExpressionAttributeValues,
+	})
+	if notThere(err) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// retime writes a change that ticks the task done or reopens it, with the expiry ends, in one
+// transaction with its attachments' expiries; written is false when the attachments' version, or
+// the task's state was, changed since they were read.
+func (w *Writes) retime(ctx context.Context, email string, t board.Task, keepTime bool, was taskItem,
+	ends *int64, now time.Time) (bool, error) {
+	state, err := w.readAttachments(ctx, email, nil)
+	if err != nil {
+		return false, err
+	}
+	items := []types.TransactWriteItem{{Update: w.replacement(email, t, keepTime, was, ends, now)},
+		w.bump(email, state.version)}
+	for _, it := range state.items {
+		if it.live(now) && it.on(t.ID) && !sameTime(it.ExpiresAt, it.expiry(aws.ToInt64(ends))) {
+			items = append(items, w.reexpire(email, it, aws.ToInt64(ends), now, nil,
+				map[string]types.AttributeValue{}, nil))
+		}
+	}
+	reasons, err := w.transact(ctx, items...)
+	return err == nil && reasons == nil, err
 }
 
 // finishedUntil is when the task t, which was was before (nil for a new one), goes: a week after
@@ -223,14 +255,6 @@ func finishedUntil(t board.Task, was *taskItem, now time.Time) *int64 {
 	}
 	ends := now.Add(board.FinishedLifetime).Unix()
 	return &ends
-}
-
-// orZero is the time p points at, or 0 for none: how an attachment's expiry takes its task's.
-func orZero(p *int64) int64 {
-	if p == nil {
-		return 0
-	}
-	return *p
 }
 
 // sameTime says whether two expiries are the same, both none included.
@@ -257,8 +281,10 @@ func (w *Writes) liveTask(ctx context.Context, email string, id int64, now time.
 	return it, it.live(now), nil
 }
 
-// replacement is the conditional update a replace writes, with the task's expiry ends (nil: none).
-func (w *Writes) replacement(email string, t board.Task, keepTime bool, ends *int64, now time.Time) *types.Update {
+// replacement is the update a replace writes, with the task's expiry ends (nil: none), on the
+// condition that the task is there, not past its week, and still in the state was it was read in.
+func (w *Writes) replacement(email string, t board.Task, keepTime bool, was taskItem, ends *int64,
+	now time.Time) *types.Update {
 	set := "SET #description = :d, #dueDate = :dd, #importance = :i, #state = :s"
 	// Every name through a placeholder: DynamoDB reserves several, state and timeZone among them.
 	names := map[string]string{"#description": "description", "#dueDate": "dueDate",
@@ -269,6 +295,7 @@ func (w *Writes) replacement(email string, t board.Task, keepTime bool, ends *in
 		":i":   &types.AttributeValueMemberS{Value: string(t.Importance)},
 		":s":   &types.AttributeValueMemberS{Value: string(t.State)},
 		":now": number(now.Unix()),
+		":was": &types.AttributeValueMemberS{Value: was.State},
 	}
 	var remove []string
 	field := func(name string, v *string) {
@@ -298,16 +325,16 @@ func (w *Writes) replacement(email string, t board.Task, keepTime bool, ends *in
 		TableName:                 aws.String(w.table),
 		Key:                       taskKey(email, t.ID),
 		UpdateExpression:          aws.String(expr),
-		ConditionExpression:       aws.String(liveCondition),
+		ConditionExpression:       aws.String(liveCondition + " AND #state = :was"),
 		ExpressionAttributeNames:  names,
 		ExpressionAttributeValues: values,
 	}
 }
 
 // Delete deletes the user's task with this id; found is false when they have none, or it is a
-// finished task past its week (#727). Its
-// attachments are detached in the same transaction rather than deleted, and kept for the undo
-// window (D3 on #204): the board's undo re-creates the task and names them.
+// finished task past its week (#727). Its attachments are detached in the same transaction rather
+// than deleted, and kept for the undo window (D3 on #204): the board's undo re-creates the task
+// and names them.
 func (w *Writes) Delete(ctx context.Context, email string, id int64) (bool, error) {
 	for range draftAttempts {
 		now := w.clock()
@@ -359,19 +386,19 @@ func (w *Writes) DeleteTask(ctx context.Context, email string, id int64) (board.
 	return it.task(), true, nil
 }
 
-// full says whether the user has board.MaxTasksPerUser tasks already (#607), counted from their
-// live TASK# items, read strongly consistent: a finished task past its week counts no more (#727). The count and the write are not one transaction: creates
-// at the same moment may each find one place left and pass it by a few, which a limit against a
-// script filling the table at will can afford.
-func (w *Writes) full(ctx context.Context, email string) (bool, error) {
+// full says whether the user has board.MaxTasksPerUser tasks already (#607) at now, counted from
+// their live TASK# items, read strongly consistent: a finished task past its week counts no more
+// (#727). The count and the write are not one transaction: creates at the same moment may each find
+// one place left and pass it by a few, which a limit against a script filling the table at will
+// can afford.
+func (w *Writes) full(ctx context.Context, email string, now time.Time) (bool, error) {
 	var count int32
 	var start map[string]types.AttributeValue
-	now := w.clock()
 	for {
 		out, err := w.client.Query(ctx, &dynamodb.QueryInput{
 			TableName:              aws.String(w.table),
 			KeyConditionExpression: aws.String("PK = :pk AND begins_with(SK, :task)"),
-			FilterExpression:       aws.String("attribute_not_exists(expiresAt) OR expiresAt > :now"),
+			FilterExpression:       aws.String(notExpired),
 			ExpressionAttributeValues: map[string]types.AttributeValue{
 				":pk":   &types.AttributeValueMemberS{Value: OwnerKey(email)},
 				":task": &types.AttributeValueMemberS{Value: "TASK#"},

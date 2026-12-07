@@ -219,3 +219,49 @@ func TestADraftAddedDoneGoesAWeekLaterWithItsAttachments(t *testing.T) {
 		t.Errorf("its attachment expires at %q", got)
 	}
 }
+
+func TestAnEditThatNeitherTicksNorReopensLeavesTheAttachmentsAlone(t *testing.T) {
+	// Only ticking and reopening change the attachments' expiry; any other edit stays one update,
+	// and races no upload for the attachments' version.
+	client, table := localTable(t)
+	w := NewWrites(client, table)
+	ctx := context.Background()
+	task, _ := w.Create(ctx, one, newTask("Pay the bill"))
+	attach(t, w, one, task.ID, link("The invoice"), started)
+	before, err := w.attachmentsVersionOf(ctx, one)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	edited := task
+	edited.Description = "Pay the electricity bill"
+	if _, found, err := w.Replace(ctx, one, edited, false); !found || err != nil {
+		t.Fatalf("edit: %v, %v", found, err)
+	}
+
+	after, _ := w.attachmentsVersionOf(ctx, one)
+	if !sameTime(before, after) {
+		t.Errorf("the attachments' version went from %d to %d", *before, *after)
+	}
+	if got := boardOf(t, New(client, table), one)[task.ID].Description; got != edited.Description {
+		t.Errorf("the description is %q", got)
+	}
+}
+
+func TestAPushReadsAFinishedTaskPastItsWeekAsGone(t *testing.T) {
+	client, table := localTable(t)
+	w, c := NewWrites(client, table), NewCurrent(client, table)
+	ctx := context.Background()
+	task, _ := w.Create(ctx, one, newTask("Pay the bill"))
+	at(w, started)
+	_, _, _ = w.Replace(ctx, one, done(task), false)
+
+	c.clock = func() time.Time { return started.Add(board.FinishedLifetime - time.Second) }
+	if _, ok, err := c.Task(ctx, OwnerKey(one), task.ID); !ok || err != nil {
+		t.Fatalf("within its week: %v, %v", ok, err)
+	}
+	c.clock = func() time.Time { return started.Add(board.FinishedLifetime + time.Second) }
+	if _, ok, err := c.Task(ctx, OwnerKey(one), task.ID); ok || err != nil {
+		t.Errorf("after its week: %v, %v", ok, err)
+	}
+}

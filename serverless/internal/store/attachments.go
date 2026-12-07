@@ -20,7 +20,8 @@ import (
 // An attachment is an ATT#<id> item in its owner's partition, with the id of the task or draft it
 // is on, and an expiresAt, the table's TTL attribute, for as long as it is not kept for good: an
 // upload not confirmed, a deleted task's attachment within the undo window, a draft's, which goes
-// with the draft, or a finished task's, which goes with the task a week after it was done (#727). Expiry is the sweeps of the Quarkus backend becoming DynamoDB deleting the
+// with the draft, or a finished task's, which goes with the task a week after it was done
+// (#727). Expiry is the sweeps of the Quarkus backend becoming DynamoDB deleting the
 // item; TTL takes up to about two days, so an attachment past its expiry is gone to every read and
 // write here, and counts no more.
 //
@@ -254,11 +255,18 @@ func (w *Writes) target(ctx context.Context, email string, taskID int64, now tim
 		}
 		return owner{found: d.ExpiresAt > now.Unix(), draft: true, expires: d.ExpiresAt}, nil
 	}
-	task, found, err := w.liveTask(ctx, email, taskID, now)
+	out, err := w.client.GetItem(ctx, &dynamodb.GetItemInput{
+		TableName: aws.String(w.table), Key: taskKey(email, taskID), ConsistentRead: aws.Bool(true),
+		ProjectionExpression: aws.String("PK, expiresAt"),
+	})
 	if err != nil {
 		return owner{}, fmt.Errorf("find the task: %w", err)
 	}
-	return owner{found: found, expires: orZero(task.ExpiresAt)}, nil
+	var task taskItem
+	if err := attributevalue.UnmarshalMap(out.Item, &task); err != nil {
+		return owner{}, fmt.Errorf("read the task: %w", err)
+	}
+	return owner{found: len(out.Item) > 0 && task.live(now), expires: aws.ToInt64(task.ExpiresAt)}, nil
 }
 
 // counts is how many live attachments are on the task and how many the user has altogether.
@@ -389,8 +397,13 @@ func notFoundUnless(err error) error {
 	return board.ErrNotFound
 }
 
-// liveCondition holds that an attachment item is there and not past its expiry at :now.
-const liveCondition = "attribute_exists(PK) AND (attribute_not_exists(expiresAt) OR expiresAt > :now)"
+// notExpired holds that an item, a task or an attachment, has no expiry or is not past it at :now:
+// the condition and filter form of taskItem.live and attachmentItem.live.
+const notExpired = "(attribute_not_exists(expiresAt) OR expiresAt > :now)"
+
+// liveCondition holds that an item, a task or an attachment, is there and not past its expiry at
+// :now.
+const liveCondition = "attribute_exists(PK) AND " + notExpired
 
 // Confirm makes the user's pending attachment id on taskID available, with or without a
 // thumbnail, once its upload has been found in storage; one already available stays as it is.
