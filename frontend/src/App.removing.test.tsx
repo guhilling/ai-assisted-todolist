@@ -5,7 +5,7 @@
  */
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { stubApi } from './testing/api'
+import { stubApi, type ApiStub } from './testing/api'
 import { ALICE, TODAY, bodyOf, isoIn, openMenu, renderSignedIn, task } from './testing/board'
 
 beforeEach(() => {
@@ -40,18 +40,26 @@ describe('removing tasks', () => {
   })
 
   it('takes a task the backend has already deleted as deleted (#727)', async () => {
-    // A completed task past its week, on a board left open, or one deleted on another device.
-    const fetchMock = stubApi({
-      me: ALICE,
-      tasks: [task({ id: 13, description: 'Long done', state: 'DONE' })],
-      del: { status: 404 },
-    })
-    await renderSignedIn(fetchMock)
+    // A completed task past its week, on a board left open, or one deleted on another device. The
+    // DELETE is held, so the row's going away at once is not mistaken for the answer's effect.
+    const backend = stubApi({ me: ALICE, tasks: [task({ id: 13, description: 'Long done', state: 'DONE' })] })
+    let answer: (status: number) => void = () => {}
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      init?.method === 'DELETE'
+        ? new Promise<Response>((resolve) => {
+            answer = (status) => resolve(new Response(null, { status }))
+          })
+        : backend(input, init),
+    )
+    await renderSignedIn(fetchMock as unknown as ApiStub)
 
     fireEvent.click(screen.getByText('Completed (1)'))
     fireEvent.click(screen.getByRole('button', { name: 'Clear completed' }))
+    await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true))
+    answer(404)
+    await act(() => new Promise((done) => setTimeout(done, 0)))
 
-    await waitFor(() => expect(screen.queryByText('Long done')).not.toBeInTheDocument())
+    expect(screen.queryByText('Long done')).not.toBeInTheDocument()
     expect(screen.queryByText('Unable to delete task.')).not.toBeInTheDocument()
   })
 
