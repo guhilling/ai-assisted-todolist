@@ -427,6 +427,9 @@ one.
 
 *Accepted · 2026-09-30 · #91*
 
+Revised in part: `.task-check` lost its `2px` nudge when the checkbox became a drawn box (#731,
+[The task checkbox is drawn, a rounded box](#the-task-checkbox-is-drawn-a-rounded-box)).
+
 **Decision.** `App.css` defines a strict 4px spacing grid and exactly four type sizes, and every
 padding, margin, gap and font size in the stylesheet comes from them.
 
@@ -452,7 +455,8 @@ and comparing the rendered cards before and after — the risk was `.user-avatar
 `:root`'s `font-size: 16px`, which defines what `1rem` means rather than being an entry in the
 scale; `.visually-hidden`'s `margin: -1px`, part of the standard clip idiom; and the `2px` top
 margins on `.task-check` and `.task-meta`, which are optical nudges that a scale step in either
-direction visibly misaligns.
+direction visibly misaligns. (`.task-check`'s is gone since the drawn checkbox, #731: its tick's
+`-2px` nudge and its sizes, the design's, are off the scale instead.)
 
 **Rejected: keeping every existing value and naming it.** A scale with `--space-7px` in it is a
 list, not a scale, and gives the design agent no reason to prefer one value over another. The
