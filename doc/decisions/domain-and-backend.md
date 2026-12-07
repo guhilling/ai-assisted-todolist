@@ -659,9 +659,11 @@ editing a finished task does not start the week again (Claude's reading). It nee
 minute.
 
 **How.** DynamoDB's TTL on `expiresAt`, which the table already had for drafts, sessions and
-attachments: ticking a task done sets it on the task and its attachments in one transaction, and
-the table's stream deletes the files once TTL deletes the items. The backend treats a task past
-its `expiresAt` as gone, as it does every other expired item, since TTL deletes a day or two late.
+attachments: ticking a task done sets it on the task and its attachments in one transaction, and the
+table's stream deletes the files once TTL deletes the items. The backend treats a task past its
+`expiresAt` as gone, as it does every other expired item, since TTL deletes a day or two late. A
+task finished before this change has no date: its week starts the first time its owner's board is
+read afterwards (Gunnar's choice, over leaving it until it is next changed or a one-off backfill).
 
 **Rejected:** a daily job deleting what is due, which needs another scheduled function and a read
 of every partition, and costs per run, where TTL's deletes cost nothing and needed no change to the

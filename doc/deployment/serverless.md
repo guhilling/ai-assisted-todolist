@@ -136,6 +136,10 @@ rules, `internal/api` the requests, `internal/store` the items.
   board, to a replace or a delete, and to the 500-task count, though TTL takes a day or two to
   delete it; the stream then deletes its attachments' files as for any other. TTL's deletes cost
   nothing, and send no push: the other devices see the task gone at their next refresh.
+- **A task finished before #727 starts its week when its owner's board is next read** (Gunnar's
+  choice): it has no `expiresAt`, so reading the board also queries the tasks done without one and
+  ticks each done again, beside the board's own reads. Once no account has one left, that query
+  can go.
 - **Validation is Java's, not Go's**, where they differ. A description is blank as `String.isBlank`
   says (Hibernate Validator 9.1's `@NotBlank`) and measured in UTF-16 code units, as `@Size`
   measures it. A time in a daylight-saving gap moves later and one in an overlap takes the earlier

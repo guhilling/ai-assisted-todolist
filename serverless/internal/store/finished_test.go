@@ -265,3 +265,39 @@ func TestAPushReadsAFinishedTaskPastItsWeekAsGone(t *testing.T) {
 		t.Errorf("after its week: %v, %v", ok, err)
 	}
 }
+
+func TestATaskFinishedBeforeTheWeekExistedStartsItWhenTheBoardIsRead(t *testing.T) {
+	// Tasks ticked done before #727 have no expiresAt; Gunnar's choice is that their week starts
+	// the first time their owner's board is read.
+	client, table := localTable(t)
+	w := NewWrites(client, table)
+	ctx := context.Background()
+	old, _ := w.Create(ctx, one, newTask("Done long ago"))
+	a := attach(t, w, one, old.ID, link("The invoice"), started)
+	openOne, _ := w.Create(ctx, one, newTask("Still open"))
+	put(t, client, table, map[string]any{"PK": OwnerKey(one), "SK": taskSortKey(old.ID), "id": old.ID,
+		"description": "Done long ago", "dueDate": "2099-11-30", "importance": "MEDIUM", "state": "DONE"})
+
+	at(w, started)
+	if err := w.StartFinishedWeeks(ctx, one); err != nil {
+		t.Fatal(err)
+	}
+	if got := taskExpiresAt(t, client, table, one, old.ID); got != unix(started.Add(board.FinishedLifetime)) {
+		t.Errorf("the old finished task expires at %q", got)
+	}
+	if got := expiresAt(t, client, table, one, a.ID); got != unix(started.Add(board.FinishedLifetime)) {
+		t.Errorf("its attachment expires at %q", got)
+	}
+	if got := taskExpiresAt(t, client, table, one, openOne.ID); got != "" {
+		t.Errorf("an open task expires at %s", got)
+	}
+
+	// Once started, the week stays as it is.
+	at(w, started.Add(time.Hour))
+	if err := w.StartFinishedWeeks(ctx, one); err != nil {
+		t.Fatal(err)
+	}
+	if got := taskExpiresAt(t, client, table, one, old.ID); got != unix(started.Add(board.FinishedLifetime)) {
+		t.Errorf("read again, it expires at %q", got)
+	}
+}

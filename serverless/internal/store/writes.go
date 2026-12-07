@@ -418,3 +418,42 @@ func (w *Writes) full(ctx context.Context, email string, now time.Time) (bool, e
 		start = out.LastEvaluatedKey
 	}
 }
+
+// StartFinishedWeeks starts the week of the user's tasks that were ticked done before a finished
+// task went after a week (#727), and so have no expiresAt: Gunnar's choice is that it starts when
+// their owner's board is next read. One Query, filtered to those tasks, then the replace that
+// ticking a task done is, for each. Once no account has such a task left, this can go.
+func (w *Writes) StartFinishedWeeks(ctx context.Context, email string) error {
+	in := &dynamodb.QueryInput{
+		TableName:                aws.String(w.table),
+		KeyConditionExpression:   aws.String("PK = :pk AND begins_with(SK, :task)"),
+		FilterExpression:         aws.String("#state = :done AND attribute_not_exists(expiresAt)"),
+		ExpressionAttributeNames: map[string]string{"#state": "state"},
+		ExpressionAttributeValues: map[string]types.AttributeValue{
+			":pk":   &types.AttributeValueMemberS{Value: OwnerKey(email)},
+			":task": &types.AttributeValueMemberS{Value: "TASK#"},
+			":done": &types.AttributeValueMemberS{Value: string(board.StateDone)},
+		},
+	}
+	for {
+		out, err := w.client.Query(ctx, in)
+		if err != nil {
+			return fmt.Errorf("find tasks finished without a week: %w", err)
+		}
+		var items []taskItem
+		if err := attributevalue.UnmarshalListOfMaps(out.Items, &items); err != nil {
+			return fmt.Errorf("read tasks finished without a week: %w", err)
+		}
+		for _, it := range items {
+			// As stored, its time and zone too: only the week is new.
+			if _, _, _, err := w.ReplaceFrom(ctx, email, it.task(), true); err != nil {
+				return err
+			}
+			slog.InfoContext(ctx, "a task finished before #727 starts its week", "task", it.ID)
+		}
+		if len(out.LastEvaluatedKey) == 0 {
+			return nil
+		}
+		in.ExclusiveStartKey = out.LastEvaluatedKey
+	}
+}
