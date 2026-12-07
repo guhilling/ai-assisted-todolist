@@ -21,6 +21,11 @@ type TaskRowProps = {
   onEdit?: (task: Task, changes: TaskEdit) => Promise<boolean>
   /** What the row may do with the task's files (#204); left out, it shows none. */
   attachments?: AttachmentActions
+  /**
+   * Whether where the row stands says its date already, as the week view's day columns do (#728):
+   * then the row shows the time alone, as under the list's Today and Tomorrow.
+   */
+  dateShownAround?: boolean
 }
 
 /**
@@ -32,14 +37,14 @@ type TaskRowProps = {
  * name carries the description, because a board of identically-named checkboxes is unusable
  * to anyone not looking at it.
  */
-function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments }: Readonly<TaskRowProps>) {
+function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments, dateShownAround }: Readonly<TaskRowProps>) {
   const { messages, locale } = useI18n()
   const done = task.state === 'DONE'
   const overdue = !done && daysBetween(today, task.dueDate) < 0
   // An open task due today or tomorrow sits under a heading that says exactly that, so its row
   // does not repeat it. Every other section spans several days (or, for completed tasks, none), so
   // there the row says which.
-  const dueSaidByHeading = !done && ['today', 'tomorrow'].includes(bucketOf(task.dueDate, today))
+  const dueSaidByHeading = dateShownAround || (!done && ['today', 'tomorrow'].includes(bucketOf(task.dueDate, today)))
   const weekday = weekdayBeside(task.dueDate, today, locale)
   const time = describeDueTime(task, messages.dates, locale)
   const zone = dueZone(task, messages.dates)

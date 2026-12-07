@@ -5,7 +5,7 @@
  */
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { addDays, weekStart } from './dates'
+import { addDays, describeDueDate, weekStart } from './dates'
 import { stubApi } from './testing/api'
 import { ALICE, TODAY, isoIn, renderSignedIn, task } from './testing/board'
 
@@ -84,6 +84,15 @@ describe('the week view (#728)', () => {
       'Mark "Done already" as done',
     ])
     expect(column(TODAY).getByText('3 open')).toBeInTheDocument()
+  })
+
+  it('shows only a task’s time in its day column, which says the day already (Gunnar, #728)', async () => {
+    await showWeek([{ ...task({ id: 1, description: 'Dentist', dueDate: day(9) }), dueTime: '15:00', timeZone: null }])
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }))
+
+    const row = column(day(9)).getByText('Dentist').closest('li')!
+    expect(within(row).getByText('15:00')).toBeInTheDocument()
+    expect(row.textContent).not.toContain(describeDueDate(day(9), TODAY))
   })
 
   it('moves to the next week and back, and Today returns to this one', async () => {
