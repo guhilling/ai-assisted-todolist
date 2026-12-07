@@ -171,9 +171,11 @@ function TaskRow({
         * such as an attachment, which keeps its own click, and a click that ended a selection, so
         * the text can still be copied. Text, not a button: the keyboard and screen readers have that
         * Edit already, and a second control named "Edit ..." in every row would be one more to
-        * pass. On a completed row, which is read-only, it is text alone.
+        * pass. On a completed row, which is read-only, it is text alone. Where the row opens its
+        * task elsewhere (`onOpen`, the week view's popup, #728), a click opens that instead, a
+        * completed row's too, and the menu's Details is the keyboard's way.
         */}
-      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a pointer convenience; the menu's Edit is the keyboard's way */}
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a pointer convenience; the menu's Edit or Details is the keyboard's way */}
       <div // NOSONAR -- S1082, S6848: as for oxlint above (doc/decisions/build-and-dependencies.md)
         className={`task-body${editable || onOpen ? ' task-body--edit' : ''}`}
         onClick={

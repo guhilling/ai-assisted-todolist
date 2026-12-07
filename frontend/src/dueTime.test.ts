@@ -3,6 +3,7 @@ import {
   browserZone,
   describeDueTime,
   dueClockHere,
+  describeDue,
   dueZone,
   forgetZones,
   offerable,
@@ -169,5 +170,14 @@ describe('the time a task is due here, for ordering a day (#728)', () => {
     expect(dueClockHere({ ...base, dueTime: '10:00', timeZone: null }, clockAt(1))).toBe('10:00')
     const newYork = { dueDate: '2026-12-18', dueTime: '09:00', timeZone: 'America/New_York', dueAt: '2026-12-18T14:00:00Z' }
     expect(dueClockHere(newYork, clockAt(1))).toBe('15:00')
+  })
+})
+
+describe('a due date with its time, as the week view says it (#728)', () => {
+  it('says the date, and the time after it when the task has one', () => {
+    expect(describeDue({ dueDate: '2026-12-18', dueTime: null, timeZone: null, dueAt: null }, '2026-12-07', en.dates, 'en-GB')).toBe('Fri 18 Dec')
+    expect(describeDue({ dueDate: '2026-12-18', dueTime: '16:00', timeZone: null, dueAt: null }, '2026-12-07', en.dates, 'en-GB')).toBe(
+      'Fri 18 Dec, 16:00',
+    )
   })
 })

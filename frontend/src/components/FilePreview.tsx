@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+import { useModalDialog } from '../modalDialog'
 import { useI18n } from '../i18n/context'
 
 /** The file a preview shows: its name, its type and a link that opens it. */
@@ -45,45 +46,8 @@ function FilePreview({ file, link, onClose, inlinePdf = showsPdfInline() }: Read
   const { messages } = useI18n()
   const [failed, setFailed] = useState(false)
   const [saving, setSaving] = useState(false)
-  const dialog = useRef<HTMLDialogElement>(null)
-  const close = useRef<HTMLButtonElement>(null)
-  // Whether the press now ending began on the backdrop: a selection begun on the file and let go
-  // beside it ends in a click there too, and must not close the preview.
-  const pressedOnBackdrop = useRef(false)
-
-  // Modal where the browser can (jsdom cannot), then the focus on Close; and back to what had it
-  // before, once the preview goes.
-  useLayoutEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const element = dialog.current
-    if (element && !element.open) {
-      if (typeof element.showModal === 'function') {
-        element.showModal()
-      } else {
-        element.setAttribute('open', '')
-      }
-    }
-    close.current?.focus()
-    return () => {
-      // Closed before the focus goes back: while the dialog is modal, the board is inert and
-      // cannot take it, and removing a dialog does not close it.
-      if (element?.open && typeof element.close === 'function') {
-        element.close()
-      }
-      opener?.focus()
-    }
-  }, [])
-
-  // Escape, which a modal dialog reports as a cancel and would act on by closing itself.
-  useEffect(() => {
-    const element = dialog.current
-    const onCancel = (event: Event) => {
-      event.preventDefault()
-      onClose()
-    }
-    element?.addEventListener('cancel', onCancel)
-    return () => element?.removeEventListener('cancel', onCancel)
-  }, [onClose])
+  // Modal, Escape and a press beside the file close it, and the focus goes back (`modalDialog.ts`).
+  const { dialog, firstFocus: close, backdrop } = useModalDialog(onClose)
 
   const download = () => {
     if (saving) {
@@ -104,15 +68,7 @@ function FilePreview({ file, link, onClose, inlinePdf = showsPdfInline() }: Read
       ref={dialog}
       className="file-preview-backdrop"
       aria-label={file.fileName}
-      onMouseDown={(event) => {
-        pressedOnBackdrop.current = event.target === event.currentTarget
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget && pressedOnBackdrop.current) {
-          onClose()
-        }
-        pressedOnBackdrop.current = false
-      }}
+      {...backdrop}
     >
       <div className="file-preview">
         {!isPdf ? (

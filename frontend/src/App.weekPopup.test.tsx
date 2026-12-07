@@ -118,3 +118,57 @@ describe('the week view’s task popup (#728)', () => {
     expect(screen.getByRole('form', { name: 'Edit "Dentist"' })).toBeInTheDocument()
   })
 })
+
+describe('the popup while a task is edited in it (#728)', () => {
+  async function editing() {
+    await showWeek([task({ id: 1, description: 'Dentist', dueDate: TODAY })], {
+      status: 200,
+      body: task({ id: 1, description: 'Dentist at four', dueDate: TODAY }),
+    })
+    fireEvent.click(screen.getByText('Dentist'))
+    fireEvent.click(popup().getByRole('button', { name: 'Edit' }))
+    fireEvent.change(popup().getByLabelText('Description'), { target: { value: 'Dentist at four' } })
+  }
+
+  it('keeps the edit on Escape, which is the editor’s and its popovers’', async () => {
+    await editing()
+
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+
+    expect(popup().getByLabelText('Description')).toHaveValue('Dentist at four')
+  })
+
+  it('keeps the edit on a click beside it, and offers no close button meanwhile', async () => {
+    await editing()
+
+    const backdrop = screen.getByRole('dialog')
+    fireEvent.mouseDown(backdrop)
+    fireEvent.click(backdrop)
+
+    expect(popup().getByLabelText('Description')).toHaveValue('Dentist at four')
+    expect(popup().queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+  })
+
+  it('hands focus to Edit once saved', async () => {
+    await editing()
+
+    fireEvent.click(popup().getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(popup().getByRole('button', { name: 'Edit' })).toHaveFocus())
+  })
+})
+
+describe('where focus goes when the popup closes (#728)', () => {
+  it('back to the row’s menu when it was opened by Details, which closes with the menu', async () => {
+    await showWeek([task({ id: 1, description: 'Dentist', dueDate: TODAY })])
+    const menu = screen.getByLabelText('Actions for "Dentist"')
+    fireEvent.click(menu)
+    const details = screen.getByRole('button', { name: 'Details' })
+    details.focus()
+    fireEvent.click(details)
+
+    fireEvent.click(popup().getByRole('button', { name: 'Close' }))
+
+    expect(menu).toHaveFocus()
+  })
+})

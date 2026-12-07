@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Task } from '../api'
-import { addDays, dayName, daysBetween, isoWeek, shortDate, shortWeekday, weekSpan, weekStart } from '../dates'
-import { describeDueTime, dueClockHere, dueZone } from '../dueTime'
+import { addDays, dayName, daysBetween, isoWeek, shortWeekday, weekSpan, weekStart } from '../dates'
+import { describeDue, dueClockHere } from '../dueTime'
 import { compareCompleted, compareOpen, compareWithinADay } from '../importance'
 import { useI18n } from '../i18n/context'
 import type { AttachmentActions } from './AttachmentList'
@@ -130,6 +130,9 @@ function WeekView({
   }, [menuOpen])
 
   const closePopup = useCallback(() => setOpenId(null), [])
+  /** Where the focus goes when what opened the popup is gone: the week's own heading. */
+  const heading = useRef<HTMLHeadingElement>(null)
+  const focusHeading = useCallback(() => heading.current?.focus(), [])
 
   const chooseFromMenu = (action: () => void) => {
     setMenuOpen(false)
@@ -142,7 +145,9 @@ function WeekView({
     <>
       <div className="week-bar">
         <div className="week-title">
-          <h2 className="heading-title">{weekSpan(monday, locale)}</h2>
+          <h2 className="heading-title" ref={heading} tabIndex={-1}>
+            {weekSpan(monday, locale)}
+          </h2>
           <span className="small week-number">{messages.week.number(isoWeek(monday))}</span>
         </div>
         <div className="week-nav">
@@ -331,9 +336,7 @@ function WeekView({
                 <span className="visually-hidden">{messages.importance.levels[task.importance]}</span>
                 <span className="week-later-title">{task.description}</span>
                 <span className="week-later-date">
-                  {/* As a row says it (#475, #523): a zoned task's zone first, its time there and here. */}
-                  {[dueZone(task, messages.dates), shortDate(task.dueDate, today, locale)].filter(Boolean).join(' ')}
-                  {task.dueTime ? `, ${describeDueTime(task, messages.dates, locale)}` : ''}
+                  {describeDue(task, today, messages.dates, locale)}
                 </span>
               </button>
             </li>
@@ -349,6 +352,7 @@ function WeekView({
           onToggleDone={onToggleDone}
           onEdit={onEdit}
           attachments={attachments}
+          fallbackFocus={focusHeading}
         />
       ) : null}
     </>

@@ -1,7 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { Task } from '../api'
-import { daysBetween, shortDate } from '../dates'
-import { describeDueTime, dueZone } from '../dueTime'
+import { daysBetween } from '../dates'
+import { describeDue } from '../dueTime'
+import { useModalDialog } from '../modalDialog'
 import { useI18n } from '../i18n/context'
 import AttachmentList, { type AttachmentActions } from './AttachmentList'
 import TaskEditor, { type TaskEdit } from './TaskEditor'
@@ -15,6 +16,8 @@ type TaskPopupProps = {
   onEdit: (task: Task, changes: TaskEdit) => Promise<boolean>
   /** What the popup may do with the task's files; left out, it shows none. */
   attachments?: AttachmentActions
+  /** Where the focus goes when what opened the popup is gone, as a Later item is once its task is done. */
+  fallbackFocus?: () => void
 }
 
 /**
@@ -24,51 +27,44 @@ type TaskPopupProps = {
  * the details, and saving shows them again.
  *
  * Gunnar's design in Claude; a popup in the week view only, where a day column is too narrow for
- * the list's inline editor. A modal `<dialog>`, as the file preview is, so the board behind it is
- * out of reach and the keyboard stays in it; Escape, and a click beside it, close it too.
+ * the list's inline editor. A modal `<dialog>`, as the file preview is (`modalDialog.ts`), so the
+ * board behind it is out of reach and the keyboard stays in it; Escape, and a click beside it,
+ * close it too -- but not while a task is edited in it, where Escape is the editor's and its
+ * popovers', and a stray click would throw the edit away.
  */
-function TaskPopup({ task, today, onClose, onToggleDone, onEdit, attachments }: Readonly<TaskPopupProps>) {
+function TaskPopup({
+  task,
+  today,
+  onClose,
+  onToggleDone,
+  onEdit,
+  attachments,
+  fallbackFocus,
+}: Readonly<TaskPopupProps>) {
   const { messages, locale } = useI18n()
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
-  const dialog = useRef<HTMLDialogElement>(null)
-  const close = useRef<HTMLButtonElement>(null)
   const titleId = useId()
-  // Whether the press now ending began on the backdrop, as in the file preview: a selection begun
-  // in the popup and let go beside it must not close it.
-  const pressedOnBackdrop = useRef(false)
   const done = task.state === 'DONE'
+  const {
+    dialog,
+    firstFocus: close,
+    backdrop,
+  } = useModalDialog(onClose, {
+    mayClose: () => !editing,
+    fallbackFocus,
+  })
 
-  // Modal where the browser can (jsdom cannot), the focus on Close, and back to what had it before.
-  useLayoutEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const element = dialog.current
-    if (element && !element.open) {
-      if (typeof element.showModal === 'function') {
-        element.showModal()
-      } else {
-        element.setAttribute('open', '')
-      }
-    }
-    close.current?.focus()
-    return () => {
-      if (element?.open && typeof element.close === 'function') {
-        element.close()
-      }
-      opener?.focus()
-    }
-  }, [])
-
-  // Escape, which a modal dialog reports as a cancel and would act on by closing itself.
+  // Leaving the editor, saved or cancelled, puts the focus on Edit, where it was, rather than
+  // letting it fall out of the dialog with the form, as the list's rows hand it to their menu.
+  const edit = useRef<HTMLButtonElement>(null)
+  const wasEditing = useRef(false)
   useEffect(() => {
-    const element = dialog.current
-    const onCancel = (event: Event) => {
-      event.preventDefault()
-      onClose()
+    if (wasEditing.current && !editing) {
+      edit.current?.focus()
     }
-    element?.addEventListener('cancel', onCancel)
-    return () => element?.removeEventListener('cancel', onCancel)
-  }, [onClose])
+    wasEditing.current = editing
+  }, [editing])
 
   const save = async (changes: TaskEdit) => {
     setSaving(true)
@@ -80,23 +76,13 @@ function TaskPopup({ task, today, onClose, onToggleDone, onEdit, attachments }: 
   }
 
   const overdue = !done && daysBetween(today, task.dueDate) < 0
-  const time = describeDueTime(task, messages.dates, locale)
-  const due = [dueZone(task, messages.dates), shortDate(task.dueDate, today, locale)].filter(Boolean).join(' ')
 
   return (
     <dialog // NOSONAR -- S1082, S6847: a pointer's way to close; the keyboard's is Escape
       ref={dialog}
       className="task-popup-backdrop"
       aria-labelledby={titleId}
-      onMouseDown={(event) => {
-        pressedOnBackdrop.current = event.target === event.currentTarget
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget && pressedOnBackdrop.current) {
-          onClose()
-        }
-        pressedOnBackdrop.current = false
-      }}
+      {...backdrop}
     >
       <div className="task-popup">
         <div className="task-popup-head">
@@ -104,28 +90,41 @@ function TaskPopup({ task, today, onClose, onToggleDone, onEdit, attachments }: 
           <span className="task-popup-state">
             {done ? messages.popup.completed : overdue ? messages.popup.overdue : messages.popup.open}
           </span>
-          <button ref={close} type="button" className="button-quiet task-popup-close" aria-label={messages.popup.close} onClick={onClose}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
+          {editing ? null : (
+            <button
+              ref={close}
+              type="button"
+              className="button-quiet task-popup-close"
+              aria-label={messages.popup.close}
+              onClick={onClose}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          )}
         </div>
         {editing ? (
           <>
             <h2 id={titleId} className="visually-hidden">
               {task.description}
             </h2>
-            <ul className="task-list">
-              <li className="task-row task-row--editing">
-                <TaskEditor
-                  task={task}
-                  saving={saving}
-                  onSave={(changes) => void save(changes)}
-                  onCancel={() => setEditing(false)}
-                  attachments={attachments}
-                />
-              </li>
-            </ul>
+            <TaskEditor
+              task={task}
+              saving={saving}
+              onSave={(changes) => void save(changes)}
+              onCancel={() => setEditing(false)}
+              attachments={attachments}
+            />
           </>
         ) : (
           <>
@@ -134,7 +133,9 @@ function TaskPopup({ task, today, onClose, onToggleDone, onEdit, attachments }: 
             </h2>
             <dl className="task-popup-facts">
               <dt>{messages.popup.due}</dt>
-              <dd className={overdue ? 'task-due--overdue' : undefined}>{time ? `${due}, ${time}` : due}</dd>
+              <dd className={overdue ? 'task-due--overdue' : undefined}>
+                {describeDue(task, today, messages.dates, locale)}
+              </dd>
               <dt>{messages.importance.label}</dt>
               <dd>{messages.importance.levels[task.importance]}</dd>
             </dl>
@@ -146,7 +147,7 @@ function TaskPopup({ task, today, onClose, onToggleDone, onEdit, attachments }: 
             ) : null}
             <div className="task-popup-actions">
               {done ? null : (
-                <button type="button" className="button-quiet" onClick={() => setEditing(true)}>
+                <button ref={edit} type="button" className="button-quiet" onClick={() => setEditing(true)}>
                   {messages.row.edit}
                 </button>
               )}
