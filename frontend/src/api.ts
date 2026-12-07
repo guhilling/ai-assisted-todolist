@@ -487,7 +487,12 @@ export async function putTask(task: Task) {
   }
 }
 
-/** Removes a task for good. The backend answers 204, so there is nothing to parse. */
+/**
+ * Removes a task for good. The backend answers 204, so there is nothing to parse.
+ *
+ * A 404 counts as done: the task is gone already, a completed one past its week (#727) on a board
+ * left open, or one deleted on another device, and gone is what was asked for.
+ */
 export async function deleteTask(task: Task) {
   const response = await fetch(taskUrl(task.id), {
     method: 'DELETE',
@@ -495,7 +500,7 @@ export async function deleteTask(task: Task) {
     headers: jsFetchHeaders,
   })
   ensureSession(response)
-  if (!response.ok) {
+  if (!response.ok && response.status !== 404) {
     throw new RequestError('deleteTask')
   }
 }

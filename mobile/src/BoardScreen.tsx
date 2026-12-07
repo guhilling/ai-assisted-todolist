@@ -286,7 +286,7 @@ export function BoardScreen({
                 </Pressable>
               ) : null}
             </View>
-            <Text style={styles.muted}>{messages.completed.note}</Text>
+            <Text style={[styles.muted, styles.sectionNote]}>{messages.completed.note}</Text>
             {board.completed.map((task) => row(task, true))}
           </View>
         ) : null}

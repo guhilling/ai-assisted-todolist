@@ -39,6 +39,22 @@ describe('removing tasks', () => {
     expect(screen.getByLabelText('Mark "Sticky" as done')).toBeInTheDocument()
   })
 
+  it('takes a task the backend has already deleted as deleted (#727)', async () => {
+    // A completed task past its week, on a board left open, or one deleted on another device.
+    const fetchMock = stubApi({
+      me: ALICE,
+      tasks: [task({ id: 13, description: 'Long done', state: 'DONE' })],
+      del: { status: 404 },
+    })
+    await renderSignedIn(fetchMock)
+
+    fireEvent.click(screen.getByText('Completed (1)'))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear completed' }))
+
+    await waitFor(() => expect(screen.queryByText('Long done')).not.toBeInTheDocument())
+    expect(screen.queryByText('Unable to delete task.')).not.toBeInTheDocument()
+  })
+
   it('offers to undo, and puts the task back', async () => {
     const gone = task({ id: 13, description: 'Deleted by mistake', dueDate: isoIn(4) })
     const fetchMock = stubApi({
