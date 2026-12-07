@@ -4,8 +4,8 @@
  */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import TaskPopup from './TaskPopup'
-import type { Task } from '../api'
+import TaskPopup from './components/TaskPopup'
+import type { Task } from './api'
 
 const OPEN: Task = { id: 1, description: 'Dentist', dueDate: '2026-12-09', importance: 'MEDIUM', state: 'TODO' }
 const noop = () => {}
