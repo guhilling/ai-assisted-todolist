@@ -6,6 +6,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
@@ -25,11 +26,14 @@ type QueryAPI interface {
 type Store struct {
 	client QueryAPI
 	table  string
+	// clock is when the board is read, which a finished task past its week is no longer on
+	// (#727); time.Now but in tests.
+	clock func() time.Time
 }
 
 // New returns a store on the named table.
 func New(client QueryAPI, table string) *Store {
-	return &Store{client: client, table: table}
+	return &Store{client: client, table: table, clock: time.Now}
 }
 
 // OwnerKey is the partition key of a user's items: a hash of the email that identifies them, so
@@ -50,6 +54,15 @@ type taskItem struct {
 	TimeZone    *string `dynamodbav:"timeZone,omitempty"`
 	Importance  string  `dynamodbav:"importance"`
 	State       string  `dynamodbav:"state"`
+	// ExpiresAt is the table's TTL attribute: a week after the task was ticked done (#727), none
+	// while it is open.
+	ExpiresAt *int64 `dynamodbav:"expiresAt,omitempty"`
+}
+
+// live says whether the task is still there at now: not finished longer than a week. TTL takes up
+// to a day or two to delete it, and the board does not wait for that.
+func (it taskItem) live(now time.Time) bool {
+	return it.ExpiresAt == nil || *it.ExpiresAt > now.Unix()
 }
 
 // task is the stored task as the domain's.
@@ -71,7 +84,8 @@ func taskItemOf(t board.Task) taskItem {
 }
 
 // Tasks returns every task of the user with this email, unordered: one Query on their partition,
-// page after page. Only TASK# items: a draft is a DRAFT# item, no task yet, and never listed.
+// page after page. Only TASK# items: a draft is a DRAFT# item, no task yet, and never listed; and
+// only live ones, not a finished task past its week.
 func (s *Store) Tasks(ctx context.Context, email string) ([]board.Task, error) {
 	in := &dynamodb.QueryInput{
 		TableName:              aws.String(s.table),
@@ -91,8 +105,11 @@ func (s *Store) Tasks(ctx context.Context, email string) ([]board.Task, error) {
 		if err := attributevalue.UnmarshalListOfMaps(out.Items, &items); err != nil {
 			return nil, fmt.Errorf("read tasks: %w", err)
 		}
+		now := s.clock()
 		for _, it := range items {
-			tasks = append(tasks, it.task())
+			if it.live(now) {
+				tasks = append(tasks, it.task())
+			}
 		}
 		if len(out.LastEvaluatedKey) == 0 {
 			return tasks, nil

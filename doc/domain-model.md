@@ -7,7 +7,7 @@
 | **Task** | A single thing its owner means to get done. With its attachments, the only thing this application stores on anyone's behalf. At most 500 per user; the next is refused, a draft added too (#607). |
 | **Owner** | The user a task belongs to. Every task has exactly one, and it never changes. |
 | **User** | Someone who owns tasks, identified by the verified email claim in their OIDC token. |
-| **State** | Whether a task is open (`TODO`) or done (`DONE`). `WORKING`, "in progress", is no longer offered (#334): the tasks that had it became open, and it stays in the API only until #345, because apps installed before then can still send it. The API accepts it and stores it as `TODO`, so no task is in progress again. |
+| **State** | Whether a task is open (`TODO`) or done (`DONE`). `WORKING`, "in progress", is no longer offered (#334): the tasks that had it became open, and it stays in the API only until #345, because apps installed before then can still send it. The API accepts it and stores it as `TODO`, so no task is in progress again. A task done goes, with its attachments, a week after it was ticked; reopened within the week, it stays (#727). |
 | **Importance** | How much a task matters to its owner: `LOW`, `MEDIUM` or `HIGH`. |
 | **Due date** | The day a task is meant to be finished. Always set, once the task is no draft. It keeps that meaning when the task also has a due time. |
 | **Due time** | The time of day, to the minute, a task is due at on its due date (#474). Optional: a task without one is **all day**, as every task was before. A time already past today is allowed. |
@@ -54,8 +54,9 @@ uploading is three steps -- announce, PUT straight to S3, confirm -- that each c
 attachment and never the task. And it outlives its task for the undo window: deleting a task
 *detaches* its attachments (`taskId` removed, `detachedAt` set), and the undo, which re-creates
 the task, names them in `attachmentIds` to attach them again. What stays detached past the window,
-and an upload never confirmed, is gone to every read at its `expiresAt`, deleted by DynamoDB's TTL,
-and its file by the table's stream ([serverless.md](deployment/serverless.md#attachments)).
+an upload never confirmed, and a finished task's, which goes with the task (#727), is gone to
+every read at its `expiresAt`, deleted by DynamoDB's TTL, and its file by the table's stream
+([serverless.md](deployment/serverless.md#attachments)).
 
 **Device is its own small aggregate** (#277), an item in the user's partition,
 `DEVICE#<installation id>`, that no task refers to. It belongs to the app session that registered
@@ -84,6 +85,7 @@ Paths are under `serverless/internal/`: the domain's rules are in `board`, and a
 | State and importance are always set | `board.Check` refuses a missing or unknown one; `WORKING` is stored as `TODO` (`board.Open`) |
 | A user's email is present and unique | `verifyIDToken` (`auth/tokens.go`) refuses a token without one; the partition is the SHA-256 of the email with A to Z lower-cased (`identity.Canonical`, `identity.EmailHash`), so one address is one user whatever case a provider sends it in; an account begun before that, under an email with capitals, keeps the partition of the email as sent (`Accounts.AccountEmail`, [#622](https://github.com/guhilling/ai-assisted-todolist/issues/622)) |
 | A user's name and picture are **not** domain state | Nothing stores them with the tasks; the website's session item keeps them for the session's life ([authentication.md](authentication.md#what-the-browser-learns-about-you)) |
+| A finished task goes, with its attachments, a week after it was ticked done; reopening it keeps it, editing it changes nothing (#727) | `board.FinishedLifetime`; `Writes.ReplaceFrom` reads the task and writes it and its attachments' `expiresAt` in one transaction under the attachments' version, and a task created or added done gets it too (`finishedUntil` in `store/writes.go`). Past it, the task is gone to every read and write and counts no more (`taskItem.live`); TTL deletes the items and the stream their files |
 | A user sees and changes only their own tasks | Every read and write is keyed on the caller's partition, and a replace or delete is conditional on the item being there |
 | An attachment is a PDF, JPEG, PNG, WebP or GIF file, or a link (#414) | `board.Kind`; a file's declared type is read by `board.KindOf` on announce, and any other is refused by `board.Admit` |
 | A link has a web address and no object; a file has an object and no address | `board.WebAddress`, with the contract's `pattern`, for a link's address; `Writes.Attach` gives an object key to a file alone (`store/attachments.go`) |
@@ -117,7 +119,8 @@ that does not exist — both yield 404 — which leaks nothing about other users
   dates it has no effect: the due date is what people plan against, so a low task due today stays
   above a high one due tomorrow. Otherwise importance sets the colour and fill of a dot on the row.
 - **No soft delete, no history.** A deleted task is gone, and a task keeps no `createdAt` or
-  `updatedAt`; its id, counted per user, is what gives creation order. The one exception is its
+  `updatedAt`; its id, counted per user, is what gives creation order. A finished task keeps one
+  date, the day it goes (#727), and only while it is finished. The one exception is its
   attachments, which wait out the undo window detached, because a file once deleted from S3
   cannot be brought back by re-creating the task the way its fields can.
 - **No registration.** Signing in creates no account. The user's `META` item appears with the

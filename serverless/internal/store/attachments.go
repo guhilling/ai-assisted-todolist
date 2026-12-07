@@ -19,8 +19,8 @@ import (
 
 // An attachment is an ATT#<id> item in its owner's partition, with the id of the task or draft it
 // is on, and an expiresAt, the table's TTL attribute, for as long as it is not kept for good: an
-// upload not confirmed, a deleted task's attachment within the undo window, or a draft's, which
-// goes with the draft. Expiry is the sweeps of the Quarkus backend becoming DynamoDB deleting the
+// upload not confirmed, a deleted task's attachment within the undo window, a draft's, which goes
+// with the draft, or a finished task's, which goes with the task a week after it was done (#727). Expiry is the sweeps of the Quarkus backend becoming DynamoDB deleting the
 // item; TTL takes up to about two days, so an attachment past its expiry is gone to every read and
 // write here, and counts no more.
 //
@@ -71,9 +71,10 @@ func (it attachmentItem) live(now time.Time) bool {
 func (it attachmentItem) on(taskID int64) bool { return it.TaskID != nil && *it.TaskID == taskID }
 
 // expiry is when the attachment stops existing unless something keeps it: an upload not confirmed
-// after the pending lifetime, a detached one after the undo window, a draft's when the draft
-// expires (draftExpires, 0 for a task), whichever comes first; nil when it is kept for good.
-func (it attachmentItem) expiry(draftExpires int64) *int64 {
+// after the pending lifetime, a detached one after the undo window, one on a draft or a finished
+// task when that goes (ownerExpires, 0 for an open task), whichever comes first; nil when it is
+// kept for good.
+func (it attachmentItem) expiry(ownerExpires int64) *int64 {
 	var ends []int64
 	if !it.Available {
 		ends = append(ends, it.CreatedAt+int64(board.PendingLifetime.Seconds()))
@@ -81,8 +82,8 @@ func (it attachmentItem) expiry(draftExpires int64) *int64 {
 	if it.DetachedAt != nil {
 		ends = append(ends, *it.DetachedAt+int64(board.UndoWindow.Seconds()))
 	}
-	if draftExpires != 0 {
-		ends = append(ends, draftExpires)
+	if ownerExpires != 0 {
+		ends = append(ends, ownerExpires)
 	}
 	if len(ends) == 0 {
 		return nil
@@ -229,31 +230,35 @@ func (w *Writes) bumpUpdate(email string, version *int64, remove, add []string, 
 	}
 }
 
-// target is the user's task or open draft with this id: found, and the draft's expiry, 0 for a
-// task. The draft is read first: a draft becomes a task, never the other way round, so a draft
-// added between the two reads is found as the task it became.
-func (w *Writes) target(ctx context.Context, email string, taskID int64, now time.Time) (int64, bool, error) {
+// owner is what an attachment is on: a task or an open draft, found or not, and when it goes, 0
+// for an open task.
+type owner struct {
+	found, draft bool
+	expires      int64
+}
+
+// target is the user's task or open draft with this id. The draft is read first: a draft becomes
+// a task, never the other way round, so a draft added between the two reads is found as the task
+// it became. A finished task past its week is not found (#727).
+func (w *Writes) target(ctx context.Context, email string, taskID int64, now time.Time) (owner, error) {
 	draft, err := w.client.GetItem(ctx, &dynamodb.GetItemInput{
 		TableName: aws.String(w.table), Key: draftKey(email, taskID), ConsistentRead: aws.Bool(true),
 	})
 	if err != nil {
-		return 0, false, fmt.Errorf("find the draft: %w", err)
+		return owner{}, fmt.Errorf("find the draft: %w", err)
 	}
 	if len(draft.Item) > 0 {
 		var d draftItem
 		if err := attributevalue.UnmarshalMap(draft.Item, &d); err != nil {
-			return 0, false, fmt.Errorf("read the draft: %w", err)
+			return owner{}, fmt.Errorf("read the draft: %w", err)
 		}
-		return d.ExpiresAt, d.ExpiresAt > now.Unix(), nil
+		return owner{found: d.ExpiresAt > now.Unix(), draft: true, expires: d.ExpiresAt}, nil
 	}
-	task, err := w.client.GetItem(ctx, &dynamodb.GetItemInput{
-		TableName: aws.String(w.table), Key: taskKey(email, taskID), ConsistentRead: aws.Bool(true),
-		ProjectionExpression: aws.String("PK"),
-	})
+	task, found, err := w.liveTask(ctx, email, taskID, now)
 	if err != nil {
-		return 0, false, fmt.Errorf("find the task: %w", err)
+		return owner{}, fmt.Errorf("find the task: %w", err)
 	}
-	return 0, len(task.Item) > 0, nil
+	return owner{found: found, expires: orZero(task.ExpiresAt)}, nil
 }
 
 // counts is how many live attachments are on the task and how many the user has altogether.
@@ -287,13 +292,13 @@ func (w *Writes) Attach(ctx context.Context, email string, taskID int64, a board
 	var id int64
 	var key string
 	for range draftAttempts {
-		var draftExpires int64
+		var on owner
 		state, err := w.readAttachments(ctx, email, func() error {
-			expires, found, err := w.target(ctx, email, taskID, now)
-			if err == nil && !found {
+			var err error
+			on, err = w.target(ctx, email, taskID, now)
+			if err == nil && !on.found {
 				err = board.ErrNotFound
 			}
-			draftExpires = expires
 			return err
 		})
 		if err != nil {
@@ -315,7 +320,7 @@ func (w *Writes) Attach(ctx context.Context, email string, taskID int64, a board
 		}
 		it := attachmentItem{ID: id, TaskID: &taskID, FileName: a.FileName, Kind: string(a.Kind),
 			SizeBytes: a.SizeBytes, ObjectKey: key, URL: a.URL, Available: !a.Kind.IsFile(), CreatedAt: now.Unix()}
-		it.ExpiresAt = it.expiry(draftExpires)
+		it.ExpiresAt = it.expiry(on.expires)
 		item, err := attributevalue.MarshalMap(it)
 		if err != nil {
 			return board.Attachment{}, fmt.Errorf("write the attachment: %w", err)
@@ -354,7 +359,7 @@ func (w *Writes) Attachment(ctx context.Context, email string, taskID, id int64,
 
 // attachmentOn reads the live attachment id on the user's task or open draft taskID.
 func (w *Writes) attachmentOn(ctx context.Context, email string, taskID, id int64, now time.Time) (attachmentItem, error) {
-	if _, found, err := w.target(ctx, email, taskID, now); err != nil || !found {
+	if on, err := w.target(ctx, email, taskID, now); err != nil || !on.found {
 		return attachmentItem{}, errors.Join(err, notFoundUnless(err))
 	}
 	out, err := w.client.GetItem(ctx, &dynamodb.GetItemInput{
@@ -392,25 +397,24 @@ const liveCondition = "attribute_exists(PK) AND (attribute_not_exists(expiresAt)
 // board.ErrNotFound when it is gone or not the user's.
 func (w *Writes) Confirm(ctx context.Context, email string, taskID, id int64, thumbnail bool, now time.Time) (board.Attachment, error) {
 	for range draftAttempts {
-		var draftExpires int64
-		var found bool
+		var on owner
 		state, err := w.readAttachments(ctx, email, func() error {
 			var err error
-			draftExpires, found, err = w.target(ctx, email, taskID, now)
+			on, err = w.target(ctx, email, taskID, now)
 			return err
 		})
 		if err != nil {
 			return board.Attachment{}, err
 		}
 		it, ok := state.find(id, now)
-		if !found || !ok || !it.on(taskID) {
+		if !on.found || !ok || !it.on(taskID) {
 			return board.Attachment{}, board.ErrNotFound
 		}
 		if it.Available {
 			return it.attachment(), nil
 		}
 		it.Available, it.Thumbnail = true, thumbnail
-		reasons, err := w.transact(ctx, w.bump(email, state.version), w.reexpire(email, it, draftExpires, now,
+		reasons, err := w.transact(ctx, w.bump(email, state.version), w.reexpire(email, it, on.expires, now,
 			[]string{"available = :yes", "thumbnail = :thumbnail"}, map[string]types.AttributeValue{
 				":yes": &types.AttributeValueMemberBOOL{Value: true}, ":thumbnail": &types.AttributeValueMemberBOOL{Value: thumbnail},
 			}, nil))
@@ -427,12 +431,12 @@ func (w *Writes) Confirm(ctx context.Context, email string, taskID, id int64, th
 	return board.Attachment{}, errors.New("confirm: lost every race for the count")
 }
 
-// reexpire is an update of a live attachment item that sets the expiry it has with draftExpires,
+// reexpire is an update of a live attachment item that sets the expiry it has with ownerExpires,
 // or removes it when it is kept for good, with more to set and remove.
-func (w *Writes) reexpire(email string, it attachmentItem, draftExpires int64, now time.Time, set []string,
+func (w *Writes) reexpire(email string, it attachmentItem, ownerExpires int64, now time.Time, set []string,
 	values map[string]types.AttributeValue, remove []string) types.TransactWriteItem {
 	values[":now"] = number(now.Unix())
-	if end := it.expiry(draftExpires); end != nil {
+	if end := it.expiry(ownerExpires); end != nil {
 		set = append(set, "expiresAt = :expires")
 		values[":expires"] = number(*end)
 	} else {
@@ -478,14 +482,13 @@ func (w *Writes) RemoveAttachment(ctx context.Context, email string, id int64) e
 // take. Anything else is ignored rather than refused, since undo is best effort by nature.
 func (w *Writes) Reattach(ctx context.Context, email string, taskID int64, ids []int64, now time.Time) error {
 	for range draftAttempts {
-		var found bool
+		var on owner
 		state, err := w.readAttachments(ctx, email, func() error {
 			var err error
-			draftExpires, ok, err := w.target(ctx, email, taskID, now)
-			found = ok && draftExpires == 0
+			on, err = w.target(ctx, email, taskID, now)
 			return err
 		})
-		if err != nil || !found {
+		if err != nil || !on.found || on.draft {
 			return err
 		}
 		onTask, _ := state.counts(taskID, now)
@@ -498,7 +501,7 @@ func (w *Writes) Reattach(ctx context.Context, email string, taskID int64, ids [
 				continue
 			}
 			it.TaskID, it.DetachedAt = &taskID, nil
-			op := w.reexpire(email, it, 0, now, []string{"taskId = :task"},
+			op := w.reexpire(email, it, on.expires, now, []string{"taskId = :task"},
 				map[string]types.AttributeValue{":task": number(taskID)}, []string{"detachedAt"})
 			op.Update.ConditionExpression = aws.String(liveCondition + " AND attribute_not_exists(taskId)")
 			items = append(items, op)

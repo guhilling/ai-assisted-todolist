@@ -33,6 +33,7 @@ commit that first wrote each one down. CI checks every line and that this index 
 - [The API contract is the source](domain-and-backend.md#the-api-contract-is-the-source)
 - [A removed security requirement is no breaking change](domain-and-backend.md#a-removed-security-requirement-is-no-breaking-change)
 - [At most 500 tasks per user, and the API throttled at 10 a second](domain-and-backend.md#at-most-500-tasks-per-user-and-the-api-throttled-at-10-a-second)
+- [A finished task goes a week after it was ticked done](domain-and-backend.md#a-finished-task-goes-a-week-after-it-was-ticked-done)
 
 ## [Authentication](authentication.md)
 
