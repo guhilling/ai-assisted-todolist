@@ -3,9 +3,10 @@
  * completed and later tasks in panels of their own, and the week moved by its arrows. Gunnar's
  * design in Claude is the source; what it leaves open he decided on the issue.
  */
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { addDays, describeDueDate, weekStart } from './dates'
+import App from './App'
+import { addDays, dayName, describeDueDate, isoWeek, weekStart } from './dates'
 import { stubApi } from './testing/api'
 import { ALICE, TODAY, isoIn, renderSignedIn, task } from './testing/board'
 
@@ -200,5 +201,95 @@ describe('the week view (#728)', () => {
 
     const view = within(screen.getByRole('group', { name: 'View' }))
     expect(view.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+describe('the week view on a narrow screen (#728)', () => {
+  /** A ResizeObserver that reports the week's columns `width` pixels wide, as a phone's are. */
+  function columnsWide(width: number) {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        private readonly report: ResizeObserverCallback
+        constructor(report: ResizeObserverCallback) {
+          this.report = report
+        }
+        observe(target: Element) {
+          this.report([{ target, contentRect: { width } } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver)
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+  }
+
+  it('shows only the days that fit, from today, and lists the others’ open tasks under Later', async () => {
+    columnsWide(390)
+    await showWeek([
+      task({ id: 1, description: 'Due today', dueDate: TODAY }),
+      task({ id: 2, description: 'Due tomorrow', dueDate: isoIn(1) }),
+    ])
+
+    expect(column(TODAY).getByText('Due today')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: dayName(isoIn(1), 'en-GB') })).not.toBeInTheDocument()
+    expect(panel('Later').getByText('Due tomorrow')).toBeInTheDocument()
+    vi.unstubAllGlobals()
+  })
+})
+
+describe('the week view’s details (#728)', () => {
+  it('keeps the view while a task is being added, so nothing typed is lost', async () => {
+    await renderSignedIn(stubApi({ me: ALICE, tasks: [] }))
+    fireEvent.click(screen.getByRole('button', { name: /add a task/i }))
+
+    const view = within(screen.getByRole('group', { name: 'View' }))
+    expect(view.getByRole('button', { name: 'Week' })).toBeDisabled()
+  })
+
+  it('closes the completed panel by its own button', async () => {
+    await showWeek([task({ id: 1, description: 'Done', dueDate: isoIn(30), state: 'DONE' })])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close completed tasks' }))
+
+    expect(screen.queryByRole('region', { name: 'Completed' })).not.toBeInTheDocument()
+  })
+
+  it('hands focus back to the board menu’s button after a command', async () => {
+    await showWeek([task({ id: 1, description: 'Done', dueDate: isoIn(30), state: 'DONE' })])
+    const menuButton = screen.getByRole('button', { name: 'Board menu' })
+
+    fireEvent.click(menuButton)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Hide completed tasks (1)' }))
+
+    expect(menuButton).toHaveFocus()
+  })
+
+  it('keeps the menus of a task shown twice apart', async () => {
+    // A completed task due this week is in its day column and in the Completed panel.
+    await showWeek([task({ id: 1, description: 'Done', dueDate: TODAY, state: 'DONE' })])
+    const [, inColumn] = screen.getAllByLabelText('Actions for "Done"')
+
+    fireEvent.click(inColumn)
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    expect(inColumn).toHaveFocus()
+  })
+
+  it('speaks German', async () => {
+    localStorage.setItem('taskfest.language', 'de')
+    globalThis.fetch = stubApi({
+      me: ALICE,
+      tasks: [task({ id: 1, description: 'Erledigt', dueDate: isoIn(30), state: 'DONE' })],
+    }) as unknown as typeof fetch
+    render(<App />)
+    await screen.findByRole('button', { name: 'Aufgabe hinzufügen' })
+    fireEvent.click(within(screen.getByRole('group', { name: 'Ansicht' })).getByRole('button', { name: 'Woche' }))
+
+    expect(screen.getByText(`KW ${isoWeek(TODAY)}`)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: dayName(TODAY, 'de-DE') })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Menü der Übersicht' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Erledigte ausblenden (1)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Menü der Übersicht' }))
+    expect(screen.getByRole('menuitem', { name: 'Erledigte einblenden (1)' })).toBeInTheDocument()
   })
 })

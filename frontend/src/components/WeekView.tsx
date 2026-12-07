@@ -1,11 +1,12 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Task } from '../api'
-import { addDays, dayName, daysBetween, isoWeek, shortDate, shortWeekday, weekDays, weekSpan, weekStart } from '../dates'
+import { addDays, dayName, daysBetween, isoWeek, shortDate, shortWeekday, weekSpan, weekStart } from '../dates'
 import { describeDueTime, dueClockHere, dueZone } from '../dueTime'
 import { compareCompleted, compareOpen, compareWithinADay } from '../importance'
 import { useI18n } from '../i18n/context'
 import type { AttachmentActions } from './AttachmentList'
 import TaskRow from './TaskRow'
+import { columnsFor, shownDays } from '../weekLayout'
 
 type WeekViewProps = {
   tasks: Task[]
@@ -62,14 +63,23 @@ function WeekView({
   const completedId = useId()
   const laterId = useId()
 
-  const sunday = addDays(monday, 6)
+  // The days' own width decides how many fit (`weekLayout.ts`), and so what Later must list.
+  const wrap = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    if (!wrap.current || typeof ResizeObserver === 'undefined') {
+      return
+    }
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
+    observer.observe(wrap.current)
+    return () => observer.disconnect()
+  }, [])
+  const columns = columnsFor(width)
+  const days = shownDays(monday, today, columns)
   const open = tasks.filter((task) => task.state !== 'DONE')
   const overdue = open.filter((task) => task.dueDate < today).sort(compareOpen)
   const completed = tasks.filter((task) => task.state === 'DONE').sort(compareCompleted)
-  const later = open
-    .filter((task) => task.dueDate >= today && (task.dueDate < monday || task.dueDate > sunday))
-    .sort(compareOpen)
-  const thisWeek = monday === weekStart(today)
+  const later = open.filter((task) => task.dueDate >= today && !days.includes(task.dueDate)).sort(compareOpen)
 
   /** A task's row; in a day column, whose heading says the day, the row shows its time alone. */
   const row = (task: Task, inDayColumn = false) => (
@@ -112,6 +122,8 @@ function WeekView({
 
   const chooseFromMenu = (action: () => void) => {
     setMenuOpen(false)
+    // The item chosen goes with the menu: focus returns to its button, as on Escape.
+    menuButton.current?.focus()
     action()
   }
 
@@ -256,16 +268,18 @@ function WeekView({
         ) : null}
       </div>
 
-      <div className="week-wrap">
-        <div className="week">
-          {weekDays(monday).map((iso, index) => {
+      <div className="week-wrap" ref={wrap}>
+        <div
+          className={columns === 6 ? 'week week--full' : 'week'}
+          style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+        >
+          {days.map((iso, index) => {
             const due = tasks.filter((task) => task.dueDate === iso).sort(compareInADay)
             const offset = daysBetween(today, iso)
             const relative = offset === 0 ? messages.dates.today : offset === 1 ? messages.dates.tomorrow : null
             const modifiers = [
               offset === 0 ? 'week-day--today' : '',
-              index >= 5 ? 'week-day--weekend' : '',
-              thisWeek && offset < 0 ? 'week-day--past' : '',
+              columns === 6 && index >= 5 ? 'week-day--weekend' : '',
             ]
             const openCount = due.filter((task) => task.state !== 'DONE').length
             return (

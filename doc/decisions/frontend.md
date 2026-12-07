@@ -788,13 +788,14 @@ stays the default; the choice is remembered per browser, as the language is. Gun
 the design left open: Overdue always counts from today, and Later is as above; on
 a narrow screen fewer days show, starting today, down to today alone on a phone; and a click on a
 task opens a popup in the week view only, where a column is too narrow for the list's inline
-editor.
+editor. The popup follows in its own pull request; until then a week-view row opens nothing.
 
 **Why.** The list answers "what is late, what is today"; a week answers "how full is the week",
 which the list hides below the next two days.
 
-**Cost.** The days that fit are the stylesheet's, by the columns' own width (a container query),
-and the days before today are left out first, then the last ones by `:nth-child(… of …)`, which
-counts only the days still shown: a browser without it shows every day from today on, wrapped
-into the columns that fit.
+**Cost.** The days that fit are decided in the code, from the columns' measured width
+(`weekLayout.ts`, a `ResizeObserver`), rather than by the stylesheet hiding columns: Later has to
+list the open tasks of the days left out, so the two must agree, and one place decides. Until the
+width is measured, and where it cannot be, every day shows. A task half typed in the add form
+keeps the view: the List/Week switch waits until the form closes, since switching would empty it.
 

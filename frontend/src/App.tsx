@@ -174,6 +174,8 @@ function Board() {
   const [explainColours, setExplainColours] = useState(() => !coloursExplained())
   /** The list or the week (#728), as this browser chose last. */
   const [view, setView] = useState<BoardView>(rememberedBoardView)
+  /** Whether the add form is open: the view stays while it is, as switching would empty it (#728). */
+  const [adding, setAdding] = useState(false)
   const chooseView = (chosen: BoardView) => {
     rememberBoardView(chosen)
     setView(chosen)
@@ -574,7 +576,9 @@ function Board() {
     )
   }
 
-  const addRow = <AddTaskRow today={today} saving={saving} onAdd={addTask} attachments={attachmentActions} />
+  const addRow = (
+    <AddTaskRow today={today} saving={saving} onAdd={addTask} attachments={attachmentActions} onOpenChange={setAdding} />
+  )
   const legend =
     explainColours && openTasks.length > 0 ? (
       <ColourLegend
@@ -597,6 +601,7 @@ function Board() {
           type="button"
           className={view === choice ? 'chip chip--active' : 'chip'}
           aria-pressed={view === choice}
+          disabled={adding}
           onClick={() => chooseView(choice)}
         >
           {label}

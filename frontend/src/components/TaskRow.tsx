@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { Task } from '../api'
 import { bucketOf, describeDueDate, daysBetween, weekdayBeside } from '../dates'
 import { describeDueTime, dueZone } from '../dueTime'
@@ -55,9 +55,10 @@ function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments, dat
       <span className="task-zone">{zone}</span>{'\u00a0'}
     </>
   ) : null
-  const inputId = `task-${task.id}`
-  const menuId = `task-menu-${task.id}`
-  const summaryId = `task-menu-summary-${task.id}`
+  // Per row, not per task: the week view shows a task twice, in its day column and a panel (#728).
+  const inputId = `task-${task.id}-${useId()}`
+  const menu = useRef<HTMLDetailsElement>(null)
+  const summary = useRef<HTMLElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -71,9 +72,9 @@ function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments, dat
   useEffect(() => {
     if (!editing && returnFocus.current) {
       returnFocus.current = false
-      document.getElementById(summaryId)?.focus()
+      summary.current?.focus()
     }
-  }, [editing, summaryId])
+  }, [editing])
 
   const closeEditor = () => {
     returnFocus.current = true
@@ -106,7 +107,7 @@ function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments, dat
     }
 
     const closeUnlessInside = (event: MouseEvent) => {
-      if ((event.target as HTMLElement).closest(`#${menuId}`) === null) {
+      if (!menu.current?.contains(event.target as Node)) {
         setMenuOpen(false)
       }
     }
@@ -114,7 +115,7 @@ function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments, dat
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setMenuOpen(false)
-        document.getElementById(summaryId)?.focus()
+        summary.current?.focus()
       }
     }
 
@@ -124,7 +125,7 @@ function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments, dat
       document.removeEventListener('click', closeUnlessInside)
       document.removeEventListener('keydown', closeOnEscape)
     }
-  }, [menuOpen, menuId, summaryId])
+  }, [menuOpen])
 
   if (editing) {
     return (
@@ -209,9 +210,9 @@ function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments, dat
         </p>
         {attachments ? <AttachmentList task={task} actions={attachments} removable={editable} /> : null}
       </div>
-      <details className="task-menu" id={menuId} open={menuOpen}>
+      <details className="task-menu" ref={menu} open={menuOpen}>
         <summary
-          id={summaryId}
+          ref={summary}
           aria-label={messages.row.actions(task.description)}
           onClick={(event) => {
             // The native toggle is suppressed so `menuOpen` is the only thing that decides,
