@@ -78,7 +78,7 @@ angeben, Wichtigkeit und Zustand jeder Aufgabe. Außer Ihnen kann niemand Ihre A
 Anwendung sehen.
 
 Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO. Gespeichert, bis Sie sie löschen oder Ihr Konto
-gelöscht wird.
+gelöscht wird. Eine erledigte Aufgabe wird eine Woche nach dem Erledigen gelöscht.
 
 Bitte geben Sie keine sensiblen Informationen ein (zum Beispiel Gesundheitsdaten oder
 personenbezogene Daten anderer) – dies ist eine Demonstration und weder für solche Daten gebaut
@@ -94,10 +94,11 @@ erzeugt und die nach wenigen Minuten nicht mehr funktionieren. Außer Ihnen kann
 Dateien in der Anwendung öffnen, und sie sind nie öffentlich.
 
 Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO. Gespeichert, bis Sie die Datei entfernen oder ihre
-Aufgabe löschen oder Ihr Konto gelöscht wird. Die Dateien einer gelöschten Aufgabe bleiben noch
-zehn Minuten erhalten, damit sich das Löschen rückgängig machen lässt, und werden dann gelöscht;
-eine Datei, deren Hochladen nie abgeschlossen wurde, nach einer Stunde. Gespeicherte Dateien
-werden nicht gesichert: Einmal gelöscht, ist eine Datei weg.
+Aufgabe löschen, ihre Aufgabe eine Woche nach dem Erledigen gelöscht wird oder Ihr Konto gelöscht
+wird. Die Dateien einer gelöschten Aufgabe bleiben noch zehn Minuten erhalten, damit sich das
+Löschen rückgängig machen lässt, und werden dann gelöscht; eine Datei, deren Hochladen nie
+abgeschlossen wurde, nach einer Stunde. Gespeicherte Dateien werden nicht gesichert: Einmal
+gelöscht, ist eine Datei weg.
 
 Für Dateien gilt dieselbe Bitte wie für Aufgaben: Hängen Sie bitte nichts Sensibles an.
 
@@ -285,4 +286,4 @@ Prinzenstraße 5<br>
 Diese Erklärung ist Teil der Projektdokumentation und wird öffentlich im Repository geändert. Das
 Datum unten ist das der letzten inhaltlichen Änderung.
 
-Stand: 1. Dezember 2026
+Stand: 7. Dezember 2026

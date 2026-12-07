@@ -648,3 +648,32 @@ environment. The alarm and its threshold of 20,000 below the throttle's 36,000 a
 Claude's reading of Gunnar's "add the alarm": the 50,000 first proposed lay above what the
 throttle lets through, and could not have fired.
 
+## A finished task goes a week after it was ticked done
+
+*Accepted · 2026-12-07 · #727*
+
+**Decision** (Gunnar). A task that has been done for a week is deleted with its attachments, for
+everyone and with no setting. The week starts when it is ticked done, not at its due date, so a
+task finished late does not vanish at once. Reopening it within the week keeps it for good;
+editing a finished task does not start the week again (Claude's reading). It need not be to the
+minute.
+
+**How.** DynamoDB's TTL on `expiresAt`, which the table already had for drafts, sessions and
+attachments: ticking a task done sets it on the task and its attachments in one transaction, and the
+table's stream deletes the files once TTL deletes the items. The backend treats a task past its
+`expiresAt` as gone, as it does every other expired item, since TTL deletes a day or two late. A
+task finished before this change has no date: its week starts the first time its owner's board is
+read afterwards (Gunnar's choice, over leaving it until it is next changed or a one-off backfill).
+
+**Rejected:** a daily job deleting what is due, which needs another scheduled function and a read
+of every partition, and costs per run, where TTL's deletes cost nothing and needed no change to the
+infrastructure.
+
+**Cost.** A finished task is the first task that keeps a date, against "no soft delete, no history"
+([domain-model.md](../domain-model.md#rules-that-deliberately-do-not-exist)), and only while it is
+finished. Ticking or reopening a task, one `UpdateItem` before, now reads the attachments' version,
+the task and its attachments, and writes a transaction; any other change reads the task first. At
+on-demand prices that is fractions of a cent a month. A task deleted by TTL is pushed to no device.
+An undo, which re-creates a deleted task, brings a finished one back for a week from the undo: the
+request does not carry the old day, and deleting and undoing a task to keep it is the user's choice
+to make.

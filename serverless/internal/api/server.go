@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"sync"
 	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -173,12 +174,36 @@ func orNull(s string) *string {
 	return &s
 }
 
-// GetApiTasks answers the board: the caller's tasks in board order.
+// finishedWeeksWithin bounds how long the board's answer waits for the weeks to start: an account
+// with many old finished tasks starts the rest at its next read, as each one started stays so.
+const finishedWeeksWithin = 3 * time.Second
+
+// FinishedWeeks is what TaskWrites also offers to start the week of the tasks a user ticked done
+// before a finished task went after a week (#727), which have no end yet.
+type FinishedWeeks interface {
+	StartFinishedWeeks(ctx context.Context, email string) error
+}
+
+// GetApiTasks answers the board: the caller's tasks in board order. Beside reading it, it starts
+// the week of the caller's tasks finished before #727, where Writes can, and waits for that before
+// it returns: Lambda stops what runs after the answer. Best effort, since the next read tries
+// again; the answer does not change, as a week just started is far from over.
 func (s *Server) GetApiTasks(w http.ResponseWriter, r *http.Request) {
 	email, ok := s.Caller(r)
 	if !ok {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
+	}
+	var starting sync.WaitGroup
+	defer starting.Wait()
+	if weeks, ok := s.Writes.(FinishedWeeks); ok {
+		starting.Go(func() {
+			ctx, cancel := context.WithTimeout(r.Context(), finishedWeeksWithin)
+			defer cancel()
+			if err := weeks.StartFinishedWeeks(ctx, email); err != nil {
+				slog.ErrorContext(r.Context(), "starting the weeks of finished tasks failed", "error", err)
+			}
+		})
 	}
 	tasks, err := s.Tasks.Tasks(r.Context(), email)
 	var attached map[int64][]board.Attachment

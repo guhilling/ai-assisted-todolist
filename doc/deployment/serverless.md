@@ -124,7 +124,22 @@ rules, `internal/api` the requests, `internal/store` the items.
   task's id is not given again. Quarkus's ids are unique across all users; nothing relied on that.
 - **Replace and delete are conditional** on the item existing in the caller's partition, so
   another user's task, or none, is a 404 and nothing is written. A replace that leaves out both
-  the due time and the zone keeps them (#497) by not touching them in the `UpdateItem`.
+  the due time and the zone keeps them (#497) by not touching them in the update.
+- **A finished task goes a week after it was ticked done** (#727): ticking it sets `expiresAt`,
+  the TTL attribute, on the task and on its attachments, reopening it removes it, and editing a
+  finished task keeps the day it had. So a replace reads the task first. Ticking or reopening
+  writes it in one transaction with its attachments, under `attachmentsVersion` like every other
+  write to them; any other change stays one `UpdateItem`. Both are conditional on the task still
+  being in the state they read, so neither writes over a tick it did not see. An attachment added
+  to a finished task takes the task's day too, and an undo brings a finished task back for a week
+  from the undo. Past it, the task is gone to the
+  board, to a replace or a delete, and to the 500-task count, though TTL takes a day or two to
+  delete it; the stream then deletes its attachments' files as for any other. TTL's deletes cost
+  nothing, and send no push: the other devices see the task gone at their next refresh.
+- **A task finished before #727 starts its week when its owner's board is next read** (Gunnar's
+  choice): it has no `expiresAt`, so reading the board also queries the tasks done without one and
+  ticks each done again, beside the board's own reads. Once no account has one left, that query
+  can go.
 - **Validation is Java's, not Go's**, where they differ. A description is blank as `String.isBlank`
   says (Hibernate Validator 9.1's `@NotBlank`) and measured in UTF-16 code units, as `@Size`
   measures it. A time in a daylight-saving gap moves later and one in an overlap takes the earlier
@@ -204,11 +219,12 @@ objects under `serverless/` only. Callers in the Go code name a file by its bare
   with `.thumbnail`.
 - **The sweeps are DynamoDB TTL** on the item's `expiresAt`, set for as long as it is not kept for
   good, whichever ends first: an upload not confirmed an hour after it was announced, a deleted
-  task's attachment ten minutes after the delete, the undo window, and a draft's when the draft
-  expires. A confirmed attachment on a task has none. Past it, an attachment is gone to every read
-  and write and no longer counts, as for drafts. Deleting a task detaches its attachments in the
-  same transaction, and the undo's `attachmentIds` puts them back on the new task; adding a draft
-  makes its attachments a task's, and discarding it deletes their items in its transaction.
+  task's attachment ten minutes after the delete, the undo window, a draft's when the draft expires,
+  and a finished task's when the task goes, a week after it was done (#727). A confirmed attachment
+  on a task has none. Past it, an attachment is gone to every read and write and no longer counts,
+  as for drafts. Deleting a task detaches its attachments in the same transaction, and the undo's
+  `attachmentIds` puts them back on the new task; adding a draft makes its attachments a task's, and
+  discarding it deletes their items in its transaction.
 - **The limits are counted from the items.** A write reads `attachmentsVersion` on `META`, then
   the task or draft, then the user's `ATT#` items, strongly consistent, and writes with the
   condition that the version is still the one it read, counting it up. Every write to attachments
@@ -692,7 +708,8 @@ both environments alike. The functions, the API and the table bill per request; 
 [cost.md](cost.md#now), the alarms most of it.
 
 - **The table**, `<project>-<env>-data`, on demand. TTL on `expiresAt` deletes ended sessions,
-  sign-ins under way, session links and devices; the stream carries what a deleted item held,
+  sign-ins under way, session links and devices, drafts, attachments left behind, and finished
+  tasks a week after they were done (#727); the stream carries what a deleted item held,
   for the `streams` function; point-in-time recovery is on in prod, for
   [restoring](#restoring-the-table), at fractions of a cent a GB-month, and off in qa
   (`table_point_in_time_recovery`, #553); and deletion protection keeps a destroy from taking

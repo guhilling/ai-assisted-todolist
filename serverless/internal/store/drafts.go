@@ -125,7 +125,7 @@ func (w *Writes) AddDraftOrRetry(ctx context.Context, email string, t board.Task
 	// A draft becoming a task is a create, and counts (#607). A task with this id already, an add
 	// retried after it went through, only takes the values: Replace finds it, and writes nothing
 	// when there is none. Neither a task nor an open draft is not found, full board or not.
-	if full, err := w.full(ctx, email); err != nil {
+	if full, err := w.full(ctx, email, now); err != nil {
 		return board.Task{}, false, false, err
 	} else if full {
 		if replaced, found, err := w.Replace(ctx, email, t, false); found || err != nil {
@@ -140,7 +140,7 @@ func (w *Writes) AddDraftOrRetry(ctx context.Context, email string, t board.Task
 		}
 		return board.Task{}, false, false, board.ErrTooManyTasks
 	}
-	put, err := w.newTask(email, t)
+	put, err := w.newTask(email, t, now)
 	if err != nil {
 		return board.Task{}, false, false, err
 	}
@@ -153,7 +153,9 @@ func (w *Writes) AddDraftOrRetry(ctx context.Context, email string, t board.Task
 			w.forget(email, t.ID, state.version)}
 		for _, it := range state.items {
 			if it.live(now) && it.on(t.ID) {
-				items = append(items, w.reexpire(email, it, 0, now, nil, map[string]types.AttributeValue{}, nil))
+				// They last as the task does: for good, or a week if it is added done (#727).
+				items = append(items, w.reexpire(email, it, aws.ToInt64(finishedUntil(t, nil, now)), now, nil,
+					map[string]types.AttributeValue{}, nil))
 			}
 		}
 		reasons, err := w.transact(ctx, items...)
