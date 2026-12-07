@@ -47,6 +47,22 @@ export function dueZone(task: Pick<TaskResponse, 'dueTime' | 'timeZone'>, words:
 }
 
 /** A day and a time on a clock, as the API writes them: `yyyy-mm-dd` and `HH:mm`. */
+/**
+ * When a task is due on this device's clock, to the minute, for ordering a day's tasks (#728): a
+ * floating task's own time, a zoned task's moment read here; null for an all-day task. A zoned
+ * task whose moment cannot be read here keeps its own time.
+ */
+export function dueClockHere(
+  task: Pick<TaskResponse, 'dueTime' | 'timeZone' | 'dueAt'>,
+  clock: (instant: Date) => LocalTime = localTime,
+): string | null {
+  if (!task.dueTime) {
+    return null
+  }
+  const moment = task.timeZone && task.dueAt ? new Date(task.dueAt) : null
+  return moment && !Number.isNaN(moment.getTime()) ? clock(moment).time : task.dueTime
+}
+
 export type LocalTime = { date: string; time: string }
 
 /** A moment on this device's own clock. */

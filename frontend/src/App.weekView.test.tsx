@@ -112,6 +112,31 @@ describe('the week view (#728)', () => {
     expect(column(TODAY)).toBeTruthy()
   })
 
+  it('lists under Later every open task from today on that the columns do not show (Gunnar, #728)', async () => {
+    await showWeek([task({ id: 1, description: 'Due today', dueDate: TODAY })])
+    expect(screen.queryByRole('region', { name: 'Later' })).toBeInTheDocument()
+    expect(panel('Later').queryByText('Due today')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }))
+
+    expect(panel('Later').getByText('Due today')).toBeInTheDocument()
+  })
+
+  it('closes the board menu on Escape and on a click elsewhere', async () => {
+    await showWeek([task({ id: 1, description: 'Done', dueDate: TODAY, state: 'DONE' })])
+    const menuButton = screen.getByRole('button', { name: 'Board menu' })
+
+    fireEvent.click(menuButton)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(menuButton).toHaveFocus()
+
+    fireEvent.click(menuButton)
+    fireEvent.click(document.body)
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
   it('keeps overdue tasks in a panel of their own, counted from today in any week', async () => {
     await showWeek([
       task({ id: 1, description: 'Late', dueDate: isoIn(-10) }),

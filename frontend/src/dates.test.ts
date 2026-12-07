@@ -7,7 +7,7 @@
  * identical to a correct render unless it is asserted.
  */
 import { describe, expect, it } from 'vitest'
-import { addDays, bucketOf, daysBetween, describeDueDate, quickDates, todayIso, calendarParts, describeDueDateWithWeekday, sectionWeekday, weekdayBeside, typedDate, readTypedDate, weekStart, weekDays, isoWeek, weekSpan, shortDate } from './dates'
+import { addDays, bucketOf, daysBetween, describeDueDate, quickDates, todayIso, calendarParts, describeDueDateWithWeekday, sectionWeekday, weekdayBeside, typedDate, readTypedDate, weekStart, weekDays, isoWeek, weekSpan, shortDate, dayName } from './dates'
 import { de } from './i18n/messages'
 
 /** A Thursday, chosen so "within this week" crosses a weekend and a month end. */
@@ -225,5 +225,12 @@ describe('the week view’s short dates (#728)', () => {
     expect(shortDate('2026-12-18', '2026-12-07', 'en-GB')).toBe('Fri 18 Dec')
     expect(shortDate('2027-01-08', '2026-12-07', 'en-GB')).toBe('Fri, 8 Jan 2027')
     expect(shortDate('2026-12-18', '2026-12-07', 'de-DE')).toBe('Fr., 18. Dez.')
+  })
+})
+
+describe('a day column’s name (#728)', () => {
+  it('says the weekday, the day and the month in the language spoken', () => {
+    expect(dayName('2026-12-07', 'en-GB')).toBe('Monday 7 December')
+    expect(dayName('2026-12-07', 'de-DE')).toBe('Montag, 7. Dezember')
   })
 })

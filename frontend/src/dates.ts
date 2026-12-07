@@ -288,3 +288,11 @@ export function shortDate(iso: string, today: string, locale = DISPLAY_LOCALE) {
     timeZone: 'UTC',
   })
 }
+
+/**
+ * A day column's name in the week view (#728), as a screen reader reads it and a test finds the
+ * column by: "Monday 7 December", "Montag, 7. Dezember".
+ */
+export function dayName(iso: string, locale = DISPLAY_LOCALE) {
+  return atUtcMidnight(iso).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+}

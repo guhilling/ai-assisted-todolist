@@ -1485,7 +1485,12 @@ a.attachment-open {
     grid-row: auto;
   }
 
-  .week-day--past,
+  /* A rule of its own: a browser that cannot read `of …` drops only the next one, and so still
+     leaves out the days before today, showing the rest from today on. */
+  .week-day--past {
+    display: none;
+  }
+
   .week > :nth-child(n + 6 of :not(.week-day--past)) {
     display: none;
   }

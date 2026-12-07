@@ -1,7 +1,8 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { Task } from '../api'
-import { addDays, daysBetween, isoWeek, shortDate, shortWeekday, weekDays, weekSpan, weekStart } from '../dates'
-import { compareCompleted, compareOpen, importanceRank } from '../importance'
+import { addDays, dayName, daysBetween, isoWeek, shortDate, shortWeekday, weekDays, weekSpan, weekStart } from '../dates'
+import { describeDueTime, dueClockHere, dueZone } from '../dueTime'
+import { compareCompleted, compareOpen, compareWithinADay } from '../importance'
 import { useI18n } from '../i18n/context'
 import type { AttachmentActions } from './AttachmentList'
 import TaskRow from './TaskRow'
@@ -23,20 +24,22 @@ type WeekViewProps = {
 
 /**
  * A day's tasks in the order the week view lists them (Gunnar's design, #728): open before done,
- * then by due time, a timed task before an all-day one, then by importance and creation order.
+ * then by when they are due on this device's clock, a timed task before an all-day one, then as
+ * the list orders a day, by importance and creation order.
  */
 function compareInADay(left: Task, right: Task) {
   const done = Number(left.state === 'DONE') - Number(right.state === 'DONE')
-  const time = (left.dueTime ?? '99:99').localeCompare(right.dueTime ?? '99:99')
-  return done || time || importanceRank[right.importance] - importanceRank[left.importance] || left.id - right.id
+  const time = (dueClockHere(left) ?? '99:99').localeCompare(dueClockHere(right) ?? '99:99')
+  return done || time || compareWithinADay(left, right)
 }
 
 /**
  * The board as a week (#728), from Gunnar's design in Claude: the week's span and number with
- * arrows to move it, a column per day, and panels for what the columns leave out -- overdue tasks,
- * completed ones and those due after the week on screen.
+ * arrows to move it, a column per day, and panels for overdue tasks, completed ones, and the open
+ * ones the columns do not show.
  *
- * Overdue counts from today in any week, and Later from the end of the week shown (Gunnar, #728).
+ * Overdue counts from today in any week; Later holds every open task from today on that is not in
+ * the week shown, before it or after it, so nothing drops out of sight (Gunnar, #728).
  * The weekend shares one column, as the design halves it. Narrow screens show fewer days, starting
  * today in this week: that is the stylesheet's, by the width the columns have.
  */
@@ -63,7 +66,9 @@ function WeekView({
   const open = tasks.filter((task) => task.state !== 'DONE')
   const overdue = open.filter((task) => task.dueDate < today).sort(compareOpen)
   const completed = tasks.filter((task) => task.state === 'DONE').sort(compareCompleted)
-  const later = open.filter((task) => task.dueDate > sunday).sort(compareOpen)
+  const later = open
+    .filter((task) => task.dueDate >= today && (task.dueDate < monday || task.dueDate > sunday))
+    .sort(compareOpen)
   const thisWeek = monday === weekStart(today)
 
   /** A task's row; in a day column, whose heading says the day, the row shows its time alone. */
@@ -78,6 +83,32 @@ function WeekView({
       dateShownAround={inDayColumn}
     />
   )
+
+  const menu = useRef<HTMLDivElement>(null)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  // Closed by a click anywhere else and by Escape, which hands focus back, as a row's menu is.
+  useEffect(() => {
+    if (!menuOpen) {
+      return
+    }
+    const closeUnlessInside = (event: MouseEvent) => {
+      if (!menu.current?.contains(event.target as Node)) {
+        setMenuOpen(false)
+      }
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+        menuButton.current?.focus()
+      }
+    }
+    document.addEventListener('click', closeUnlessInside)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('click', closeUnlessInside)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [menuOpen])
 
   const chooseFromMenu = (action: () => void) => {
     setMenuOpen(false)
@@ -138,8 +169,9 @@ function WeekView({
         </div>
         <div className="week-actions">
           {viewSwitch}
-          <div className="week-menu">
+          <div className="week-menu" ref={menu}>
             <button
+              ref={menuButton}
               className="button-quiet"
               type="button"
               aria-label={messages.week.menu}
@@ -240,12 +272,7 @@ function WeekView({
               <section
                 key={iso}
                 className={['week-day', ...modifiers].filter(Boolean).join(' ')}
-                aria-label={new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                  timeZone: 'UTC',
-                })}
+                aria-label={dayName(iso, locale)}
               >
                 <h3 className="week-day-head">
                   <span className="week-day-num">{Number(iso.slice(8))}</span>
@@ -278,8 +305,9 @@ function WeekView({
               <span className="visually-hidden">{messages.importance.levels[task.importance]}</span>
               <span className="week-later-title">{task.description}</span>
               <span className="week-later-date">
-                {shortDate(task.dueDate, today, locale)}
-                {task.dueTime ? `, ${task.dueTime}` : ''}
+                {/* As a row says it (#475, #523): a zoned task's zone first, its time there and here. */}
+                {[dueZone(task, messages.dates), shortDate(task.dueDate, today, locale)].filter(Boolean).join(' ')}
+                {task.dueTime ? `, ${describeDueTime(task, messages.dates, locale)}` : ''}
               </span>
             </li>
           ))}
