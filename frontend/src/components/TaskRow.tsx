@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { Task } from '../api'
 import { bucketOf, describeDueDate, daysBetween, weekdayBeside } from '../dates'
 import { describeDueTime, dueZone } from '../dueTime'
@@ -21,6 +21,11 @@ type TaskRowProps = {
   onEdit?: (task: Task, changes: TaskEdit) => Promise<boolean>
   /** What the row may do with the task's files (#204); left out, it shows none. */
   attachments?: AttachmentActions
+  /**
+   * Whether where the row stands says its date already, as the week view's day columns do (#728):
+   * then the row shows the time alone, as under the list's Today and Tomorrow.
+   */
+  dateShownAround?: boolean
 }
 
 /**
@@ -32,14 +37,14 @@ type TaskRowProps = {
  * name carries the description, because a board of identically-named checkboxes is unusable
  * to anyone not looking at it.
  */
-function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments }: Readonly<TaskRowProps>) {
+function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments, dateShownAround }: Readonly<TaskRowProps>) {
   const { messages, locale } = useI18n()
   const done = task.state === 'DONE'
   const overdue = !done && daysBetween(today, task.dueDate) < 0
   // An open task due today or tomorrow sits under a heading that says exactly that, so its row
   // does not repeat it. Every other section spans several days (or, for completed tasks, none), so
   // there the row says which.
-  const dueSaidByHeading = !done && ['today', 'tomorrow'].includes(bucketOf(task.dueDate, today))
+  const dueSaidByHeading = dateShownAround || (!done && ['today', 'tomorrow'].includes(bucketOf(task.dueDate, today)))
   const weekday = weekdayBeside(task.dueDate, today, locale)
   const time = describeDueTime(task, messages.dates, locale)
   const zone = dueZone(task, messages.dates)
@@ -50,9 +55,10 @@ function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments }: R
       <span className="task-zone">{zone}</span>{'\u00a0'}
     </>
   ) : null
-  const inputId = `task-${task.id}`
-  const menuId = `task-menu-${task.id}`
-  const summaryId = `task-menu-summary-${task.id}`
+  // Per row, not per task: the week view shows a task twice, in its day column and a panel (#728).
+  const inputId = `task-${task.id}-${useId()}`
+  const menu = useRef<HTMLDetailsElement>(null)
+  const summary = useRef<HTMLElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -66,9 +72,9 @@ function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments }: R
   useEffect(() => {
     if (!editing && returnFocus.current) {
       returnFocus.current = false
-      document.getElementById(summaryId)?.focus()
+      summary.current?.focus()
     }
-  }, [editing, summaryId])
+  }, [editing])
 
   const closeEditor = () => {
     returnFocus.current = true
@@ -101,7 +107,7 @@ function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments }: R
     }
 
     const closeUnlessInside = (event: MouseEvent) => {
-      if ((event.target as HTMLElement).closest(`#${menuId}`) === null) {
+      if (!menu.current?.contains(event.target as Node)) {
         setMenuOpen(false)
       }
     }
@@ -109,7 +115,7 @@ function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments }: R
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setMenuOpen(false)
-        document.getElementById(summaryId)?.focus()
+        summary.current?.focus()
       }
     }
 
@@ -119,7 +125,7 @@ function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments }: R
       document.removeEventListener('click', closeUnlessInside)
       document.removeEventListener('keydown', closeOnEscape)
     }
-  }, [menuOpen, menuId, summaryId])
+  }, [menuOpen])
 
   if (editing) {
     return (
@@ -204,9 +210,9 @@ function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments }: R
         </p>
         {attachments ? <AttachmentList task={task} actions={attachments} removable={editable} /> : null}
       </div>
-      <details className="task-menu" id={menuId} open={menuOpen}>
+      <details className="task-menu" ref={menu} open={menuOpen}>
         <summary
-          id={summaryId}
+          ref={summary}
           aria-label={messages.row.actions(task.description)}
           onClick={(event) => {
             // The native toggle is suppressed so `menuOpen` is the only thing that decides,

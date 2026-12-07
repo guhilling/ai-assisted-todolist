@@ -18,6 +18,8 @@ type AddTaskRowProps = {
   onAdd: (input: TaskInput) => Promise<Task | false>
   /** Attaching files while adding (#216); left out, the row offers none. */
   attachments?: AttachmentActions
+  /** Told when the form opens and closes, so the board keeps its view while a task is half typed (#728). */
+  onOpenChange?: (open: boolean) => void
 }
 
 /** A new task's due time until one is set: all day. */
@@ -41,9 +43,10 @@ const NO_TIME: DueTimeValue = { time: '', zone: null }
  * lost when it clears or closes. Escape does nothing from the moment Add is pressed, while the task is
  * created as well: closed then, the row would have its files go up for a row no longer there.
  */
-function AddTaskRow({ today, saving, onAdd, attachments }: Readonly<AddTaskRowProps>) {
+function AddTaskRow({ today, saving, onAdd, attachments, onOpenChange }: Readonly<AddTaskRowProps>) {
   const { messages } = useI18n()
   const [open, setOpen] = useState(false)
+  useEffect(() => onOpenChange?.(open), [open, onOpenChange])
   const [description, setDescription] = useState('')
   const [dueDate, setDueDate] = useState(addDays(today, 1))
   // The shortcuts picked, so the date field shows a pick even of the date it holds (#588).

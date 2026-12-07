@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   browserZone,
   describeDueTime,
+  dueClockHere,
   dueZone,
   forgetZones,
   offerable,
@@ -158,5 +159,15 @@ describe('the zones a task can be tied to (#476)', () => {
       Object.defineProperty(Intl, 'supportedValuesOf', { value: list, configurable: true, writable: true })
       forgetZones()
     }
+  })
+})
+
+describe('the time a task is due here, for ordering a day (#728)', () => {
+  it('is a floating task’s own time, and a zoned task’s moment on this clock', () => {
+    const base = { dueDate: '2026-12-18', dueAt: null }
+    expect(dueClockHere({ ...base, dueTime: null, timeZone: null }, clockAt(1))).toBeNull()
+    expect(dueClockHere({ ...base, dueTime: '10:00', timeZone: null }, clockAt(1))).toBe('10:00')
+    const newYork = { dueDate: '2026-12-18', dueTime: '09:00', timeZone: 'America/New_York', dueAt: '2026-12-18T14:00:00Z' }
+    expect(dueClockHere(newYork, clockAt(1))).toBe('15:00')
   })
 })

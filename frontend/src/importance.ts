@@ -29,7 +29,7 @@ export const importanceByRank = (Object.keys(importanceRank) as TaskImportance[]
 )
 
 /** Within a day: what matters most first, then creation order, so alike tasks never reshuffle. */
-function compareWithinADay(left: Task, right: Task) {
+export function compareWithinADay(left: Task, right: Task) {
   return importanceRank[right.importance] - importanceRank[left.importance] || left.id - right.id
 }
 
