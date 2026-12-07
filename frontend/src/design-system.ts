@@ -43,6 +43,7 @@ export type { TaskEdit } from './components/TaskEditor'
 export { default as TaskRow } from './components/TaskRow'
 export { default as TaskSection } from './components/TaskSection'
 export { default as UndoToast } from './components/UndoToast'
+export { default as WeekView } from './components/WeekView'
 export { default as UserAvatar } from './components/UserAvatar'
 
 /** The due-date words and arithmetic the rows render. Pure, and every function takes today. */

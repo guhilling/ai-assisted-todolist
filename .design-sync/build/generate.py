@@ -115,6 +115,14 @@ def shared_imports(props, shared_names):
     return f"import type {{ {', '.join(used)} }} from '../index';\n" if used else ""
 
 
+def react_qualified(props):
+    """
+    `props` with React's `ReactNode` named through the `React` namespace that the type files import,
+    so a prop that takes markup, as `WeekView`'s do (#728), compiles there.
+    """
+    return re.sub(r"(?<![\w.])ReactNode\b", "React.ReactNode", props)
+
+
 def main():
     repo, out, ref = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
     front = repo / "frontend"
@@ -383,6 +391,7 @@ def main():
         else:
             inline = re.search(rf"declare function {name}\(\{{[^}}]*\}}: Readonly<(\{{.*?\}})>\)", text, re.S)
             props = f"export type {props_name} = {inline.group(1) if inline else '{}'};"
+        props = react_qualified(props)
         decls.append(props)
         decls.append(f"export declare const {name}: React.ComponentType<{props_name}>;")
         guides[name] = (doc, props)

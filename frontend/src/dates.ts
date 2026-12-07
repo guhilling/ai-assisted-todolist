@@ -240,3 +240,51 @@ export function readTypedDate(text: string, locale = DISPLAY_LOCALE): string | n
   }
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
+
+/** The Monday of the week `iso` is in (#728): weeks start on Monday, as ISO 8601 and the week view count them. */
+export function weekStart(iso: string) {
+  // getUTCDay counts from Sunday, 0; days since Monday are that shifted by six, modulo seven.
+  return addDays(iso, -((atUtcMidnight(iso).getUTCDay() + 6) % 7))
+}
+
+/** The seven days of the week starting on the Monday `monday`, in order. */
+export function weekDays(monday: string) {
+  return Array.from({ length: 7 }, (_, offset) => addDays(monday, offset))
+}
+
+/**
+ * The ISO 8601 number of the week `iso` is in: the week belongs to the year its Thursday is in, so
+ * the last days of December can be week 1 and the first days of January week 52 or 53.
+ */
+export function isoWeek(iso: string) {
+  const thursday = addDays(weekStart(iso), 3)
+  const januaryFirst = `${calendarParts(thursday).year}-01-01`
+  return Math.floor(daysBetween(januaryFirst, thursday) / 7) + 1
+}
+
+/**
+ * The span of the week starting on `monday`, as the week view's heading says it: "7–13 December
+ * 2026", or "28 December 2026 – 3 January 2027" across a year. The locale's own range format
+ * decides what is said once, read at UTC midnight so no time zone shifts a day.
+ */
+export function weekSpan(monday: string, locale = DISPLAY_LOCALE) {
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).formatRange(
+    atUtcMidnight(monday),
+    atUtcMidnight(addDays(monday, 6)),
+  )
+}
+
+/**
+ * A date as the week view's Later list says it (#728): "Fri 18 Dec", with the year only when it
+ * is not today's, "Fri 8 Jan 2027". A date in a list of dates, so no "Tomorrow" or "In 2 weeks".
+ */
+export function shortDate(iso: string, today: string, locale = DISPLAY_LOCALE) {
+  const otherYear = calendarParts(iso).year !== calendarParts(today).year
+  return atUtcMidnight(iso).toLocaleDateString(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: otherYear ? 'numeric' : undefined,
+    timeZone: 'UTC',
+  })
+}

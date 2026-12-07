@@ -1292,6 +1292,279 @@ a.attachment-open {
   color: var(--danger);
 }
 
+/* ---------- week view (#728) ---------- */
+
+/* Gunnar's design in Claude: a week's columns need the width a list does not. */
+.app--week {
+  max-width: 1440px;
+}
+
+.week-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  margin: var(--space-4) 0;
+}
+
+.week-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.week-title h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--font-title);
+  font-weight: 600;
+}
+
+.week-number,
+.week-panel-note,
+.week-empty {
+  font-size: var(--font-small);
+  color: var(--text-muted);
+}
+
+.week-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.week-actions,
+.view-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.week-menu {
+  position: relative;
+}
+
+.week-menu-items {
+  top: calc(100% + var(--space-1));
+  z-index: 10;
+  min-width: 240px;
+}
+
+.week-top {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-2) var(--space-6);
+  align-items: start;
+}
+
+.week-panel,
+.week-day {
+  min-width: 0;
+  padding: 0 var(--space-2) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.week-panel {
+  margin-top: var(--space-2);
+}
+
+.week-panel-head,
+.week-day-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-2)) var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface-raised);
+  font-family: var(--font-heading);
+  font-size: var(--font-small);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.week-panel-head h3 {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.week-panel--overdue .week-panel-head {
+  color: var(--danger);
+}
+
+.week-count {
+  margin-left: auto;
+  font-family: var(--font-text);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.week-panel-close {
+  min-height: var(--space-8);
+  padding: 0 var(--space-2);
+}
+
+.week-empty {
+  margin: 0;
+  padding: var(--space-3) var(--space-1);
+}
+
+.week-panel-note {
+  margin: var(--space-2) var(--space-1) 0;
+}
+
+/* The columns' own width decides how many days fit: a container, not the window. */
+.week-wrap {
+  container-type: inline-size;
+  margin-top: var(--space-6);
+}
+
+/* Six columns, the weekend's two days sharing the last: a weekday spans both its rows. */
+.week {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.week-day {
+  grid-row: span 2;
+  min-height: calc(var(--space-16) * 7);
+}
+
+.week-day--weekend {
+  grid-row: span 1;
+  min-height: 0;
+}
+
+.week-day--today {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.week-day-head {
+  margin-top: 0;
+}
+
+.week-day--today .week-day-head {
+  color: var(--accent);
+}
+
+.week-day-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-8);
+  height: var(--space-8);
+  border-radius: 999px;
+  font-size: var(--font-title);
+  letter-spacing: 0;
+  color: var(--text);
+}
+
+.week-day--today .week-day-num {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+/* Fewer days as the columns narrow, starting today in this week (Gunnar, #728): the days before
+   it go first, then the last ones. `:nth-child(… of …)` counts only the days still shown. */
+@container (max-width: 1259px) {
+  .week {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .week-day {
+    grid-row: auto;
+  }
+
+  .week-day--past,
+  .week > :nth-child(n + 6 of :not(.week-day--past)) {
+    display: none;
+  }
+}
+
+@container (max-width: 1047px) {
+  .week {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .week > :nth-child(n + 5 of :not(.week-day--past)) {
+    display: none;
+  }
+}
+
+@container (max-width: 835px) {
+  .week {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .week > :nth-child(n + 4 of :not(.week-day--past)) {
+    display: none;
+  }
+}
+
+@container (max-width: 623px) {
+  .week {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .week > :nth-child(n + 3 of :not(.week-day--past)) {
+    display: none;
+  }
+}
+
+@container (max-width: 411px) {
+  .week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .week > :nth-child(n + 2 of :not(.week-day--past)) {
+    display: none;
+  }
+}
+
+.week-later {
+  margin-top: var(--space-6);
+}
+
+.week-later-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  column-gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-later-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border-bottom: 1px solid var(--border);
+}
+
+.week-later-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.week-later-date {
+  font-size: var(--font-small);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 /* ---------- row menu ---------- */
 
 .task-menu {

@@ -79,6 +79,7 @@ commit that first wrote each one down. CI checks every line and that this index 
 - [A click on a task's description opens its editor](frontend.md#a-click-on-a-tasks-description-opens-its-editor)
 - [The whole task section opens the editor](frontend.md#the-whole-task-section-opens-the-editor)
 - [The task checkbox is drawn, a rounded box](frontend.md#the-task-checkbox-is-drawn-a-rounded-box)
+- [The board has a week view beside the list](frontend.md#the-board-has-a-week-view-beside-the-list)
 
 ## [Testing](testing.md)
 

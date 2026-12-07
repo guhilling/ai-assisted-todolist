@@ -125,3 +125,15 @@ class SharedImports(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReactTypes(unittest.TestCase):
+    """A prop typed with one of React's own types compiles in a file that imports React as a namespace."""
+
+    def test_names_reactnode_through_the_namespace(self):
+        props = "export type P = {\n  addRow: ReactNode\n  legend?: ReactNode\n}"
+        self.assertEqual(generate.react_qualified(props), "export type P = {\n  addRow: React.ReactNode\n  legend?: React.ReactNode\n}")
+
+    def test_leaves_a_qualified_name_and_other_names_alone(self):
+        props = "export type P = { a: React.ReactNode; b: MyReactNode; c: string }"
+        self.assertEqual(generate.react_qualified(props), props)

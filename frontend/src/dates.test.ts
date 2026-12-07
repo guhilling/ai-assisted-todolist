@@ -7,7 +7,7 @@
  * identical to a correct render unless it is asserted.
  */
 import { describe, expect, it } from 'vitest'
-import { addDays, bucketOf, daysBetween, describeDueDate, quickDates, todayIso, calendarParts, describeDueDateWithWeekday, sectionWeekday, weekdayBeside, typedDate, readTypedDate } from './dates'
+import { addDays, bucketOf, daysBetween, describeDueDate, quickDates, todayIso, calendarParts, describeDueDateWithWeekday, sectionWeekday, weekdayBeside, typedDate, readTypedDate, weekStart, weekDays, isoWeek, weekSpan, shortDate } from './dates'
 import { de } from './i18n/messages'
 
 /** A Thursday, chosen so "within this week" crosses a weekend and a month end. */
@@ -187,5 +187,43 @@ describe('a date typed on a desktop (#588)', () => {
     expect(readTypedDate('31.02.2027', 'de-DE')).toBeNull()
     expect(readTypedDate('14.11.26', 'de-DE')).toBeNull()
     expect(readTypedDate('tomorrow', 'en-GB')).toBeNull()
+  })
+})
+
+describe('the week view’s weeks (#728)', () => {
+  it('starts a week on its Monday, from any day in it', () => {
+    expect(weekStart('2026-12-07')).toBe('2026-12-07') // a Monday
+    expect(weekStart('2026-12-10')).toBe('2026-12-07')
+    expect(weekStart('2026-12-13')).toBe('2026-12-07') // the Sunday belongs to the week before it
+    expect(weekStart('2027-01-01')).toBe('2026-12-28') // across a year's end
+  })
+
+  it('lists a week’s seven days from its Monday', () => {
+    expect(weekDays('2026-12-28')).toEqual([
+      '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03',
+    ])
+  })
+
+  it('numbers a week as ISO 8601 does, by the year its Thursday is in', () => {
+    expect(isoWeek('2026-12-07')).toBe(50)
+    expect(isoWeek('2026-12-28')).toBe(53) // 2026 has 53 weeks: it begins on a Thursday
+    expect(isoWeek('2027-01-03')).toBe(53)
+    expect(isoWeek('2027-01-04')).toBe(1)
+    expect(isoWeek('2024-12-30')).toBe(1) // the week 2025 begins in
+  })
+
+  it('says a week’s span in the language spoken, its month and year once where they are shared', () => {
+    // English sets the en dash between thin spaces (U+2009), German closes it up.
+    expect(weekSpan('2026-12-07', 'en-GB')).toBe('7\u2009–\u200913 December 2026')
+    expect(weekSpan('2026-12-07', 'de-DE')).toBe('7.–13. Dezember 2026')
+    expect(weekSpan('2026-12-28', 'en-GB')).toBe('28 December 2026\u2009–\u20093 January 2027')
+  })
+})
+
+describe('the week view’s short dates (#728)', () => {
+  it('names a weekday, day and month, and the year only when it is not this one', () => {
+    expect(shortDate('2026-12-18', '2026-12-07', 'en-GB')).toBe('Fri 18 Dec')
+    expect(shortDate('2027-01-08', '2026-12-07', 'en-GB')).toBe('Fri, 8 Jan 2027')
+    expect(shortDate('2026-12-18', '2026-12-07', 'de-DE')).toBe('Fr., 18. Dez.')
   })
 })

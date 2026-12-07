@@ -1,0 +1,170 @@
+/**
+ * The week view (#728): the board as seven day columns beside the list, with the overdue,
+ * completed and later tasks in panels of their own, and the week moved by its arrows. Gunnar's
+ * design in Claude is the source; what it leaves open he decided on the issue.
+ */
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { addDays, weekStart } from './dates'
+import { stubApi } from './testing/api'
+import { ALICE, TODAY, isoIn, renderSignedIn, task } from './testing/board'
+
+beforeEach(() => {
+  vi.restoreAllMocks()
+  localStorage.clear()
+})
+
+const MONDAY = weekStart(TODAY)
+
+/** A day of the shown week, as `offset` days from its Monday. */
+const day = (offset: number) => addDays(MONDAY, offset)
+
+/** A day column, by the date it stands for: "Monday 7 December". */
+function column(iso: string) {
+  const name = new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  })
+  return within(screen.getByRole('region', { name }))
+}
+
+/** One of the week view's panels, by its heading. */
+const panel = (name: string) => within(screen.getByRole('region', { name }))
+
+async function showWeek(tasks: object[]) {
+  const fetchMock = stubApi({ me: ALICE, tasks })
+  await renderSignedIn(fetchMock)
+  fireEvent.click(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'Week' }))
+  return fetchMock
+}
+
+describe('the week view (#728)', () => {
+  it('is reached by its switch beside the list, which stays the default', async () => {
+    await renderSignedIn(stubApi({ me: ALICE, tasks: [task({ id: 1, description: 'Due today', dueDate: TODAY })] }))
+    const view = within(screen.getByRole('group', { name: 'View' }))
+    expect(view.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(view.getByRole('button', { name: 'Week' }))
+
+    // The switch moves into the week's own bar, so it is looked up again.
+    const switched = within(screen.getByRole('group', { name: 'View' }))
+    expect(switched.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
+    expect(column(TODAY).getByText('Due today')).toBeInTheDocument()
+  })
+
+  it('shows each day of the week, Monday to Sunday, with the tasks due on it', async () => {
+    await showWeek([
+      task({ id: 1, description: 'On Monday', dueDate: day(0) }),
+      task({ id: 2, description: 'On Sunday', dueDate: day(6) }),
+    ])
+
+    expect(column(day(0)).getByText('On Monday')).toBeInTheDocument()
+    expect(column(day(6)).getByText('On Sunday')).toBeInTheDocument()
+    expect(column(day(3)).getByText('Nothing due.')).toBeInTheDocument()
+    expect(column(day(3)).getByText('Free')).toBeInTheDocument()
+  })
+
+  it('orders a day’s tasks open before done, then by due time, then by importance', async () => {
+    await showWeek([
+      task({ id: 1, description: 'Done already', dueDate: TODAY, state: 'DONE' }),
+      task({ id: 2, description: 'Low, all day', dueDate: TODAY, importance: 'LOW' }),
+      { ...task({ id: 3, description: 'At nine', dueDate: TODAY }), dueTime: '09:00', timeZone: null },
+      task({ id: 4, description: 'High, all day', dueDate: TODAY, importance: 'HIGH' }),
+    ])
+
+    const order = column(TODAY)
+      .getAllByRole('listitem')
+      .map((row) => within(row).getByRole('checkbox').getAttribute('aria-label'))
+    expect(order).toEqual([
+      'Mark "At nine" as done',
+      'Mark "High, all day" as done',
+      'Mark "Low, all day" as done',
+      'Mark "Done already" as done',
+    ])
+    expect(column(TODAY).getByText('3 open')).toBeInTheDocument()
+  })
+
+  it('moves to the next week and back, and Today returns to this one', async () => {
+    await showWeek([task({ id: 1, description: 'Next week', dueDate: day(7) })])
+    expect(panel('Later').getByText('Next week')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }))
+    expect(column(day(7)).getByText('Next week')).toBeInTheDocument()
+    // Later is what comes after the week on screen (Gunnar, #728).
+    expect(panel('Later').queryByText('Next week')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous week' }))
+    expect(column(TODAY)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+    expect(column(TODAY)).toBeTruthy()
+  })
+
+  it('keeps overdue tasks in a panel of their own, counted from today in any week', async () => {
+    await showWeek([
+      task({ id: 1, description: 'Late', dueDate: isoIn(-10) }),
+      task({ id: 2, description: 'Late but done', dueDate: isoIn(-10), state: 'DONE' }),
+    ])
+    expect(panel('Overdue').getByText('Late')).toBeInTheDocument()
+    expect(panel('Overdue').queryByText('Late but done')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }))
+
+    expect(panel('Overdue').getByText('Late')).toBeInTheDocument()
+  })
+
+  it('shows completed tasks in a panel the board menu hides and shows', async () => {
+    await showWeek([task({ id: 1, description: 'Done', dueDate: isoIn(30), state: 'DONE' })])
+    expect(panel('Completed').getByText('Done')).toBeInTheDocument()
+    expect(panel('Completed').getByText('Deleted automatically a week after they were completed.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Board menu' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Hide completed tasks (1)' }))
+    expect(screen.queryByRole('region', { name: 'Completed' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Board menu' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Show completed tasks (1)' }))
+    expect(panel('Completed').getByText('Done')).toBeInTheDocument()
+  })
+
+  it('clears the completed tasks from the board menu, with the usual offer to undo', async () => {
+    const fetchMock = await showWeek([task({ id: 1, description: 'Done', dueDate: TODAY, state: 'DONE' })])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Board menu' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Clear completed' }))
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url, init]) => init?.method === 'DELETE' && String(url).endsWith('/1'))).toBe(true),
+    )
+    expect(screen.getByText('Task deleted')).toBeInTheDocument()
+  })
+
+  it('lists what comes after the week under Later, soonest first', async () => {
+    await showWeek([
+      task({ id: 1, description: 'In a month', dueDate: isoIn(40) }),
+      task({ id: 2, description: 'In two weeks', dueDate: day(14) }),
+    ])
+
+    const later = panel('Later')
+      .getAllByRole('listitem')
+      .map((item) => item.textContent)
+    expect(later[0]).toContain('In two weeks')
+    expect(later[1]).toContain('In a month')
+    expect(panel('Later').getByText('2 tasks')).toBeInTheDocument()
+  })
+
+  it('is remembered in this browser', async () => {
+    const tasks = [task({ id: 1, description: 'Due today', dueDate: TODAY })]
+    await showWeek(tasks)
+    expect(localStorage.getItem('taskfest.boardView')).toBe('week')
+
+    cleanup()
+    await renderSignedIn(stubApi({ me: ALICE, tasks }))
+
+    const view = within(screen.getByRole('group', { name: 'View' }))
+    expect(view.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
+  })
+})

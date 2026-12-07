@@ -49,6 +49,8 @@ import { coloursExplained, rememberColoursExplained } from './coloursExplained'
 import TaskSection from './components/TaskSection'
 import UserAvatar from './components/UserAvatar'
 import UndoToast from './components/UndoToast'
+import WeekView from './components/WeekView'
+import { rememberBoardView, rememberedBoardView, type BoardView } from './boardView'
 import { bucketOf, sectionWeekday, todayIso, type DueBucket } from './dates'
 import { compareCompleted, compareOpen } from './importance'
 import { useI18n } from './i18n/context'
@@ -170,6 +172,12 @@ function Board() {
 
   /** Whether the colours still need explaining: until dismissed once, in this browser (#335). */
   const [explainColours, setExplainColours] = useState(() => !coloursExplained())
+  /** The list or the week (#728), as this browser chose last. */
+  const [view, setView] = useState<BoardView>(rememberedBoardView)
+  const chooseView = (chosen: BoardView) => {
+    rememberBoardView(chosen)
+    setView(chosen)
+  }
   const openTasks = useMemo(
     () =>
       [...tasks]
@@ -566,8 +574,39 @@ function Board() {
     )
   }
 
+  const addRow = <AddTaskRow today={today} saving={saving} onAdd={addTask} attachments={attachmentActions} />
+  const legend =
+    explainColours && openTasks.length > 0 ? (
+      <ColourLegend
+        onDismiss={() => {
+          rememberColoursExplained()
+          setExplainColours(false)
+        }}
+      />
+    ) : null
+  const viewSwitch = (
+    <div className="view-switch" role="group" aria-label={messages.views.label}>
+      {(
+        [
+          ['list', messages.views.list],
+          ['week', messages.views.week],
+        ] as const
+      ).map(([choice, label]) => (
+        <button
+          key={choice}
+          type="button"
+          className={view === choice ? 'chip chip--active' : 'chip'}
+          aria-pressed={view === choice}
+          onClick={() => chooseView(choice)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+
   return (
-    <main className="app">
+    <main className={view === 'week' ? 'app app--week' : 'app'}>
       <header className="app-header">
         <h1 className="app-title">TaskFest</h1>
         <div className="app-identity">
@@ -589,40 +628,48 @@ function Board() {
         <p className="board-note">{messages.board.loading}</p>
       ) : (
         <>
-          <AddTaskRow today={today} saving={saving} onAdd={addTask} attachments={attachmentActions} />
-
-          {explainColours && openTasks.length > 0 ? (
-            <ColourLegend
-              onDismiss={() => {
-                rememberColoursExplained()
-                setExplainColours(false)
-              }}
-            />
-          ) : null}
-
-          {sections.map((section) => (
-            <TaskSection
-              key={section.bucket}
-              title={messages.sections[section.bucket]}
-              weekday={sectionWeekday(section.bucket, today, locale)}
-              overdue={section.overdue}
+          {view === 'week' ? (
+            <WeekView
+              tasks={tasks}
               today={today}
-              tasks={openTasks.filter((task) => bucketOf(task.dueDate, today) === section.bucket)}
+              addRow={addRow}
+              viewSwitch={viewSwitch}
+              legend={legend}
               onToggleDone={toggleDone}
               onDelete={removeTask}
-              onEdit={editTask}
+              onClearCompleted={() => void clearCompleted()}
               attachments={attachmentActions}
             />
-          ))}
+          ) : (
+            <>
+              <div className="week-bar">{viewSwitch}</div>
+              {addRow}
+              {legend}
+              {sections.map((section) => (
+                <TaskSection
+                  key={section.bucket}
+                  title={messages.sections[section.bucket]}
+                  weekday={sectionWeekday(section.bucket, today, locale)}
+                  overdue={section.overdue}
+                  today={today}
+                  tasks={openTasks.filter((task) => bucketOf(task.dueDate, today) === section.bucket)}
+                  onToggleDone={toggleDone}
+                  onDelete={removeTask}
+                  onEdit={editTask}
+                  attachments={attachmentActions}
+                />
+              ))}
 
-          <CompletedSection
-            tasks={completedTasks}
-            today={today}
-            onToggleDone={toggleDone}
-            onDelete={removeTask}
-            onClear={clearCompleted}
-            attachments={attachmentActions}
-          />
+              <CompletedSection
+                tasks={completedTasks}
+                today={today}
+                onToggleDone={toggleDone}
+                onDelete={removeTask}
+                onClear={clearCompleted}
+                attachments={attachmentActions}
+              />
+            </>
+          )}
 
           {tasks.length === 0 ? <p className="board-note">{messages.board.empty}</p> : null}
         </>
