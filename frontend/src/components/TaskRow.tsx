@@ -26,6 +26,11 @@ type TaskRowProps = {
    * then the row shows the time alone, as under the list's Today and Tomorrow.
    */
   dateShownAround?: boolean
+  /**
+   * Opens the task elsewhere, as the week view's popup does (#728): given, a click on the task
+   * opens it rather than the inline editor, and the menu offers Details, the keyboard's way there.
+   */
+  onOpen?: (task: Task) => void
 }
 
 /**
@@ -37,7 +42,16 @@ type TaskRowProps = {
  * name carries the description, because a board of identically-named checkboxes is unusable
  * to anyone not looking at it.
  */
-function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments, dateShownAround }: Readonly<TaskRowProps>) {
+function TaskRow({
+  task,
+  today,
+  onToggleDone,
+  onDelete,
+  onEdit,
+  attachments,
+  dateShownAround,
+  onOpen,
+}: Readonly<TaskRowProps>) {
   const { messages, locale } = useI18n()
   const done = task.state === 'DONE'
   const overdue = !done && daysBetween(today, task.dueDate) < 0
@@ -161,9 +175,9 @@ function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments, dat
         */}
       {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a pointer convenience; the menu's Edit is the keyboard's way */}
       <div // NOSONAR -- S1082, S6848: as for oxlint above (doc/decisions/build-and-dependencies.md)
-        className={`task-body${editable ? ' task-body--edit' : ''}`}
+        className={`task-body${editable || onOpen ? ' task-body--edit' : ''}`}
         onClick={
-          editable
+          editable || onOpen
             ? (event) => {
                 // A control keeps its own click: anything focusable, or with a role of its own.
                 const target = event.target
@@ -174,7 +188,11 @@ function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments, dat
                   return
                 }
                 setMenuOpen(false)
-                setEditing(true)
+                if (onOpen) {
+                  onOpen(task)
+                } else {
+                  setEditing(true)
+                }
               }
             : undefined
         }
@@ -224,7 +242,18 @@ function TaskRow({ task, today, onToggleDone, onDelete, onEdit, attachments, dat
           ⋯
         </summary>
         <div className="task-menu-items">
-          {editable ? (
+          {onOpen ? (
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false)
+                onOpen(task)
+              }}
+            >
+              {messages.row.details}
+            </button>
+          ) : null}
+          {editable && !onOpen ? (
             <button
               type="button"
               onClick={() => {

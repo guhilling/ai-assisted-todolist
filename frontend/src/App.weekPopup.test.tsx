@@ -1,0 +1,120 @@
+/**
+ * The week view's task popup (#728): a click on a task in the week opens it, with what the task
+ * is, when it is due and its files, and Edit and Complete. The list view keeps its inline editor
+ * (Gunnar, #728): a day column is too narrow for it.
+ */
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { stubApi } from './testing/api'
+import { ALICE, TODAY, bodyOf, isoIn, renderSignedIn, task } from './testing/board'
+
+beforeEach(() => {
+  vi.restoreAllMocks()
+  localStorage.clear()
+})
+
+async function showWeek(tasks: object[], put?: { status: number; body?: unknown }) {
+  const fetchMock = stubApi({ me: ALICE, tasks, put })
+  await renderSignedIn(fetchMock)
+  fireEvent.click(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'Week' }))
+  return fetchMock
+}
+
+const popup = () => within(screen.getByRole('dialog'))
+
+describe('the week view’s task popup (#728)', () => {
+  it('opens on a click on a task, and says what it is and when it is due', async () => {
+    await showWeek([{ ...task({ id: 1, description: 'Dentist', dueDate: TODAY, importance: 'HIGH' }), dueTime: '15:00', timeZone: null }])
+
+    fireEvent.click(screen.getByText('Dentist'))
+
+    expect(popup().getByRole('heading', { name: 'Dentist' })).toBeInTheDocument()
+    expect(popup().getByText('Open')).toBeInTheDocument()
+    expect(popup().getByText('High')).toBeInTheDocument()
+    expect(popup().getByText(/15:00/)).toBeInTheDocument()
+  })
+
+  it('opens from a row’s menu too, the keyboard’s way', async () => {
+    await showWeek([task({ id: 1, description: 'Dentist', dueDate: TODAY })])
+
+    fireEvent.click(screen.getByLabelText('Actions for "Dentist"'))
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+
+    expect(popup().getByRole('heading', { name: 'Dentist' })).toBeInTheDocument()
+  })
+
+  it('opens from the Later list', async () => {
+    await showWeek([task({ id: 1, description: 'Far ahead', dueDate: isoIn(40) })])
+
+    fireEvent.click(screen.getByRole('button', { name: /Far ahead/ }))
+
+    expect(popup().getByRole('heading', { name: 'Far ahead' })).toBeInTheDocument()
+  })
+
+  it('says an overdue task is overdue', async () => {
+    await showWeek([task({ id: 1, description: 'Late', dueDate: isoIn(-3) })])
+
+    fireEvent.click(screen.getAllByText('Late')[0])
+
+    expect(popup().getByText('Open · overdue')).toBeInTheDocument()
+  })
+
+  it('completes a task, and closes', async () => {
+    const fetchMock = await showWeek([task({ id: 1, description: 'Dentist', dueDate: TODAY })], {
+      status: 200,
+      body: task({ id: 1, description: 'Dentist', dueDate: TODAY, state: 'DONE' }),
+    })
+    fireEvent.click(screen.getByText('Dentist'))
+
+    fireEvent.click(popup().getByRole('button', { name: 'Complete' }))
+
+    await waitFor(() => expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ state: 'DONE' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('edits a task in place of its details, and shows the details again once saved', async () => {
+    const fetchMock = await showWeek([task({ id: 1, description: 'Dentist', dueDate: TODAY })], {
+      status: 200,
+      body: task({ id: 1, description: 'Dentist at four', dueDate: TODAY }),
+    })
+    fireEvent.click(screen.getByText('Dentist'))
+
+    fireEvent.click(popup().getByRole('button', { name: 'Edit' }))
+    fireEvent.change(popup().getByLabelText('Description'), { target: { value: 'Dentist at four' } })
+    fireEvent.click(popup().getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(popup().getByRole('heading', { name: 'Dentist at four' })).toBeInTheDocument())
+    expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ description: 'Dentist at four' })
+  })
+
+  it('offers a completed task reopening, and no editing, as the list does', async () => {
+    await showWeek([task({ id: 1, description: 'Done', dueDate: isoIn(30), state: 'DONE' })])
+    fireEvent.click(screen.getByText('Done'))
+
+    expect(popup().getByText('Completed')).toBeInTheDocument()
+    expect(popup().getByRole('button', { name: 'Reopen' })).toBeInTheDocument()
+    expect(popup().queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  })
+
+  it('closes by its button and on Escape', async () => {
+    await showWeek([task({ id: 1, description: 'Dentist', dueDate: TODAY })])
+
+    fireEvent.click(screen.getByText('Dentist'))
+    fireEvent.click(popup().getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('Dentist'))
+    // A modal dialog reports Escape as a cancel.
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('leaves the list view’s inline editor as it is', async () => {
+    await renderSignedIn(stubApi({ me: ALICE, tasks: [task({ id: 1, description: 'Dentist', dueDate: TODAY })] }))
+
+    fireEvent.click(screen.getByText('Dentist'))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Edit "Dentist"' })).toBeInTheDocument()
+  })
+})

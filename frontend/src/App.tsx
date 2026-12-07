@@ -643,6 +643,7 @@ function Board() {
               onToggleDone={toggleDone}
               onDelete={removeTask}
               onClearCompleted={() => void clearCompleted()}
+              onEdit={editTask}
               attachments={attachmentActions}
             />
           ) : (
