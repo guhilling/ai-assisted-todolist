@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"testing"
+	"time"
 )
 
 // weekStartingBoard is a memBoard that also starts the week of tasks finished before #727, as the
@@ -41,5 +42,29 @@ func TestTheBoardIsAnsweredWhenStartingTheWeeksFails(t *testing.T) {
 
 	if rec.Code != http.StatusOK {
 		t.Errorf("got %d", rec.Code)
+	}
+}
+
+// deadlineBoard records whether starting the weeks had a deadline of its own.
+type deadlineBoard struct {
+	*memBoard
+	within time.Duration
+}
+
+func (b *deadlineBoard) StartFinishedWeeks(ctx context.Context, _ string) error {
+	if deadline, ok := ctx.Deadline(); ok {
+		b.within = time.Until(deadline)
+	}
+	return nil
+}
+
+func TestStartingTheWeeksHasADeadlineOfItsOwn(t *testing.T) {
+	// Many old finished tasks must not make the board's answer time out; the next read goes on.
+	b := &deadlineBoard{memBoard: newMemBoard()}
+
+	get(&Server{Caller: as(alice), Tasks: b, Writes: b, Now: noon}, "/api/tasks")
+
+	if b.within <= 0 || b.within > finishedWeeksWithin {
+		t.Errorf("a deadline %v away", b.within)
 	}
 }

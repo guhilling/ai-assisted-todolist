@@ -301,3 +301,80 @@ func TestATaskFinishedBeforeTheWeekExistedStartsItWhenTheBoardIsRead(t *testing.
 		t.Errorf("read again, it expires at %q", got)
 	}
 }
+
+// interleaving lets another device's change land just before a replace's single UpdateItem.
+type interleaving struct {
+	ItemAPI
+	before func()
+}
+
+func (c *interleaving) UpdateItem(ctx context.Context, in *dynamodb.UpdateItemInput, opts ...func(*dynamodb.Options)) (*dynamodb.UpdateItemOutput, error) {
+	if c.before != nil {
+		hook := c.before
+		c.before = nil
+		hook()
+	}
+	return c.ItemAPI.UpdateItem(ctx, in, opts...)
+}
+
+func TestAnEditDoesNotWriteBackTheDayOfATaskFinishedAgainMeanwhile(t *testing.T) {
+	client, table := localTable(t)
+	other := NewWrites(client, table)
+	racing := &interleaving{ItemAPI: client}
+	w := NewWrites(racing, table)
+	ctx := context.Background()
+	task, _ := other.Create(ctx, one, newTask("Pay the bill"))
+	a := attach(t, other, one, task.ID, link("The invoice"), started)
+	at(other, started)
+	_, _, _ = other.Replace(ctx, one, done(task), false)
+
+	again := started.Add(2 * time.Hour)
+	racing.before = func() {
+		at(other, again)
+		_, _, _ = other.Replace(ctx, one, open(task), false)
+		_, _, _ = other.Replace(ctx, one, done(task), false)
+	}
+	at(w, started.Add(time.Hour))
+	edited := done(task)
+	edited.Description = "Pay the electricity bill"
+	if _, found, err := w.Replace(ctx, one, edited, false); !found || err != nil {
+		t.Fatalf("edit: %v, %v", found, err)
+	}
+
+	want := unix(again.Add(board.FinishedLifetime))
+	if got := taskExpiresAt(t, client, table, one, task.ID); got != want {
+		t.Errorf("the task expires at %q, not %s", got, want)
+	}
+	if got := expiresAt(t, client, table, one, a.ID); got != want {
+		t.Errorf("its attachment expires at %q, not %s", got, want)
+	}
+}
+
+func TestAnEditThatKeepsTheTimeAnswersWithTheTimeItKept(t *testing.T) {
+	client, table := localTable(t)
+	other := NewWrites(client, table)
+	racing := &interleaving{ItemAPI: client}
+	w := NewWrites(racing, table)
+	ctx := context.Background()
+	eight, nine, zone := "08:00", "09:00", "Europe/Berlin"
+	task := newTask("Stand-up")
+	task.DueTime, task.TimeZone = &eight, &zone
+	task, _ = other.Create(ctx, one, task)
+
+	racing.before = func() {
+		moved := task
+		moved.DueTime = &nine
+		_, _, _ = other.Replace(ctx, one, moved, false)
+	}
+	edited := task
+	edited.Description = "Stand-up notes"
+	edited.DueTime, edited.TimeZone = nil, nil
+	got, found, err := w.Replace(ctx, one, edited, true)
+
+	if !found || err != nil {
+		t.Fatalf("edit: %v, %v", found, err)
+	}
+	if got.DueTime == nil || *got.DueTime != nine {
+		t.Errorf("answered with the time %v, not the 09:00 it kept", got.DueTime)
+	}
+}

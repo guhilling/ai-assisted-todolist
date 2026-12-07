@@ -257,6 +257,14 @@ func finishedUntil(t board.Task, was *taskItem, now time.Time) *int64 {
 	return &ends
 }
 
+// text is s as a DynamoDB string, or nil for none.
+func text(s *string) types.AttributeValue {
+	if s == nil {
+		return nil
+	}
+	return &types.AttributeValueMemberS{Value: *s}
+}
+
 // sameTime says whether two expiries are the same, both none included.
 func sameTime(a, b *int64) bool {
 	return (a == nil && b == nil) || (a != nil && b != nil && *a == *b)
@@ -282,7 +290,9 @@ func (w *Writes) liveTask(ctx context.Context, email string, id int64, now time.
 }
 
 // replacement is the update a replace writes, with the task's expiry ends (nil: none), on the
-// condition that the task is there, not past its week, and still in the state was it was read in.
+// condition that the task is there, not past its week, and still as was was read: its state, its
+// expiry, and, when it keeps them, its time and zone. So a replace never writes over a change it
+// did not see, a tick's new expiry or a time another device set, and answers with what it kept.
 func (w *Writes) replacement(email string, t board.Task, keepTime bool, was taskItem, ends *int64,
 	now time.Time) *types.Update {
 	set := "SET #description = :d, #dueDate = :dd, #importance = :i, #state = :s"
@@ -307,9 +317,27 @@ func (w *Writes) replacement(email string, t board.Task, keepTime bool, was task
 		set += ", #" + name + " = :" + name
 		values[":"+name] = &types.AttributeValueMemberS{Value: *v}
 	}
-	if !keepTime {
+	condition := liveCondition + " AND #state = :was"
+	unchanged := func(name, placeholder string, v types.AttributeValue) {
+		if v == nil {
+			condition += " AND attribute_not_exists(" + name + ")"
+			return
+		}
+		condition += " AND " + name + " = " + placeholder
+		values[placeholder] = v
+	}
+	if keepTime {
+		names["#dueTime"], names["#timeZone"] = "dueTime", "timeZone"
+		unchanged("#dueTime", ":wasTime", text(was.DueTime))
+		unchanged("#timeZone", ":wasZone", text(was.TimeZone))
+	} else {
 		field("dueTime", t.DueTime)
 		field("timeZone", t.TimeZone)
+	}
+	if was.ExpiresAt != nil {
+		unchanged("expiresAt", ":wasExpires", number(*was.ExpiresAt))
+	} else {
+		unchanged("expiresAt", "", nil)
 	}
 	if ends != nil {
 		set += ", expiresAt = :expires"
@@ -325,7 +353,7 @@ func (w *Writes) replacement(email string, t board.Task, keepTime bool, was task
 		TableName:                 aws.String(w.table),
 		Key:                       taskKey(email, t.ID),
 		UpdateExpression:          aws.String(expr),
-		ConditionExpression:       aws.String(liveCondition + " AND #state = :was"),
+		ConditionExpression:       aws.String(condition),
 		ExpressionAttributeNames:  names,
 		ExpressionAttributeValues: values,
 	}

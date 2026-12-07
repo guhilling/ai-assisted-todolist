@@ -174,6 +174,10 @@ func orNull(s string) *string {
 	return &s
 }
 
+// finishedWeeksWithin bounds how long the board's answer waits for the weeks to start: an account
+// with many old finished tasks starts the rest at its next read, as each one started stays so.
+const finishedWeeksWithin = 3 * time.Second
+
 // FinishedWeeks is what TaskWrites also offers to start the week of the tasks a user ticked done
 // before a finished task went after a week (#727), which have no end yet.
 type FinishedWeeks interface {
@@ -194,7 +198,9 @@ func (s *Server) GetApiTasks(w http.ResponseWriter, r *http.Request) {
 	defer starting.Wait()
 	if weeks, ok := s.Writes.(FinishedWeeks); ok {
 		starting.Go(func() {
-			if err := weeks.StartFinishedWeeks(r.Context(), email); err != nil {
+			ctx, cancel := context.WithTimeout(r.Context(), finishedWeeksWithin)
+			defer cancel()
+			if err := weeks.StartFinishedWeeks(ctx, email); err != nil {
 				slog.ErrorContext(r.Context(), "starting the weeks of finished tasks failed", "error", err)
 			}
 		})

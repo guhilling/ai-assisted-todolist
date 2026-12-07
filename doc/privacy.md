@@ -72,7 +72,8 @@ you delete it is described under *Your rights*.
 What you enter: each task's description, due date, due time and its time zone if you give one,
 importance and state. Nobody but you can see your tasks in the application.
 
-Legal basis: Art. 6(1)(b) GDPR. Kept until you delete them, or your account is deleted.
+Legal basis: Art. 6(1)(b) GDPR. Kept until you delete them, or your account is deleted. A
+completed task is deleted a week after it was completed.
 
 Please do not enter sensitive information (for example health data, or other people's personal
 data) — this is a demonstration, and it is not built or operated for such data.
@@ -86,10 +87,10 @@ storage and fetches it from there, through links the application creates for you
 stop working after a few minutes. Nobody but you can open your files in the application, and they
 are never public.
 
-Legal basis: Art. 6(1)(b) GDPR. Kept until you remove the file or delete its task, or your account
-is deleted. A deleted task's files are kept for ten more minutes so that the deletion can be
-undone, then deleted; a file whose upload never finished is deleted after an hour. Stored files
-are not backed up: once deleted, a file is gone.
+Legal basis: Art. 6(1)(b) GDPR. Kept until you remove the file or delete its task, its task is
+deleted a week after it was completed, or your account is deleted. A deleted task's files are kept
+for ten more minutes so that the deletion can be undone, then deleted; a file whose upload never
+finished is deleted after an hour. Stored files are not backed up: once deleted, a file is gone.
 
 The same request applies to files as to tasks: please attach nothing sensitive.
 
@@ -265,4 +266,4 @@ Prinzenstraße 5<br>
 This policy is part of the project's documentation and is changed in the open, in the
 repository. The date below is the date of the last change to its content.
 
-Last changed: 1 December 2026
+Last changed: 7 December 2026
