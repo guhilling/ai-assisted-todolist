@@ -752,3 +752,21 @@ attachment, its remove button or a link. A click that ended a selection still op
 control in the section that is neither focusable nor given a role would open the editor as well
 as doing its own thing. The tests click an attachment, its remove button and a link to hold that.
 
+## The task checkbox is drawn, a rounded box
+
+*Accepted · 2026-12-07 · #731*
+
+**Decision** (Gunnar, in his designs in Claude). A task's checkbox is a rounded box 24 px square,
+drawn by the website's CSS rather than the browser's own: a muted edge while the task is open,
+filled in `--brand-strong` with a tick in `--accent-contrast` once it is done. It stays a real
+`<input type="checkbox">`, so its keyboard handling and role are the browser's.
+
+**Why.** The app is to look like the website (#731), and a browser's checkbox, tinted with
+`accent-color`, looks different in every browser and on every system, so the app could match none
+of them. Gunnar's week view and phone designs both draw this one.
+
+**Rejected:** keeping the browser's checkbox, for the reason above.
+
+**Cost.** `appearance: none` drops the browser's drawing everywhere, high-contrast modes included,
+where the drawn colours are replaced: there `forced-colors` puts the browser's own checkbox back.
+

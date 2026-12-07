@@ -980,15 +980,54 @@ html {
   border-bottom: 1px solid var(--border);
 }
 
+/* The rounded box of Gunnar's designs (#731), drawn rather than the browser's own, so the website
+   and the app can look alike: a muted edge while open, filled in --brand-strong with a tick in
+   --accent-contrast once done. 24px tall, a line of body text, so it sits on the first line. */
 .task-check {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
   flex: none;
-  width: 20px;
-  height: 20px;
-  /* Not spacing: an optical nudge that sits the 20px box on the first line of text.
-     A scale step in either direction visibly misaligns it. */
-  margin: 2px 0 0;
-  accent-color: var(--brand-strong);
+  width: var(--space-6);
+  height: var(--space-6);
+  margin: 0;
+  border: 2px solid var(--text-muted);
+  border-radius: var(--space-2);
+  background: none;
   cursor: pointer;
+}
+
+.task-check:checked {
+  background: var(--brand-strong);
+  border-color: var(--brand-strong);
+}
+
+.task-check:checked::after {
+  content: '';
+  width: 6px;
+  height: 11px;
+  /* Not spacing: an optical nudge that centres the rotated tick in the box. */
+  margin-top: -2px;
+  border: solid var(--accent-contrast);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+
+.task-check:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* High-contrast modes drop the drawn box's colours: the browser's own checkbox shows there. */
+@media (forced-colors: active) {
+  .task-check {
+    appearance: auto;
+    border: none;
+  }
+
+  .task-check:checked::after {
+    content: none;
+  }
 }
 
 .task-body {
