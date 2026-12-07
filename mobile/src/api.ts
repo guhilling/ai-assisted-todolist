@@ -201,9 +201,19 @@ export async function updateTask(caller: Caller, task: Task, fetchImpl: typeof f
   return readTask(await send(caller, 'PUT', `/api/tasks/${task.id}`, fetchImpl, body))
 }
 
-/** Deletes a task. Its files stay detached on the backend for a while, for an undo. */
+/**
+ * Deletes a task. Its files stay detached on the backend for a while, for an undo. A 404 counts as
+ * done: the task is gone already, a completed one past its week (#727) or one deleted on another
+ * device, and gone is what was asked for.
+ */
 export async function deleteTask(caller: Caller, task: Task, fetchImpl: typeof fetch = fetch): Promise<void> {
-  await send(caller, 'DELETE', `/api/tasks/${task.id}`, fetchImpl)
+  try {
+    await send(caller, 'DELETE', `/api/tasks/${task.id}`, fetchImpl)
+  } catch (error) {
+    if (!(error instanceof RequestFailedError && error.status === 404)) {
+      throw error
+    }
+  }
 }
 
 /**

@@ -69,7 +69,12 @@ describe('changing tasks, as the app asks the backend (#271)', () => {
 
   it('says how the backend refused a change', async () => {
     await expect(createTask(caller, aTask, respond([400, {}]))).rejects.toEqual(new RequestFailedError(400))
-    await expect(deleteTask(caller, aTask, respond([404]))).rejects.toEqual(new RequestFailedError(404))
+    await expect(deleteTask(caller, aTask, respond([409]))).rejects.toEqual(new RequestFailedError(409))
+  })
+
+  it('takes a task the backend has already deleted as deleted (#727)', async () => {
+    // A completed task past its week, or one deleted on another device: what was asked for holds.
+    await expect(deleteTask(caller, aTask, respond([404]))).resolves.toBeUndefined()
   })
 
   it('refuses a stored task that does not match the schema', async () => {

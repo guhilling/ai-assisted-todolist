@@ -17,7 +17,8 @@ type CompletedSectionProps = {
  *
  * Collapsed by default because a completed task has served its purpose the moment it is
  * ticked, but kept rather than hidden so a mis-click can be undone by ticking it back. The
- * count on the summary is what makes the section worth opening.
+ * count on the summary is what makes the section worth opening. It says that the backend deletes
+ * a completed task a week after it was ticked (#727), so that nobody counts on finding it later.
  */
 function CompletedSection({
   tasks,
@@ -38,6 +39,7 @@ function CompletedSection({
         <span className="section-title">{messages.completed.title(tasks.length)}</span>
       </summary>
       <div className="completed-actions">
+        <p className="completed-note">{messages.completed.note}</p>
         <button type="button" className="button-quiet" onClick={onClear}>
           {messages.completed.clear}
         </button>

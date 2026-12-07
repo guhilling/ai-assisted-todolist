@@ -253,6 +253,7 @@ export const en = {
   completed: {
     title: (count: number) => `Completed (${count})`,
     clear: 'Clear completed',
+    note: 'Deleted automatically a week after they were completed.',
   },
   undo: {
     deleted: (count: number) => (count === 1 ? 'Task deleted' : `${count} tasks deleted`),
@@ -503,6 +504,7 @@ export const de: Messages = {
   completed: {
     title: (count: number) => `Erledigt (${count})`,
     clear: 'Erledigte entfernen',
+    note: 'Erledigte Aufgaben werden eine Woche nach dem Erledigen automatisch gelöscht.',
   },
   undo: {
     deleted: (count: number) => (count === 1 ? 'Aufgabe gelöscht' : `${count} Aufgaben gelöscht`),

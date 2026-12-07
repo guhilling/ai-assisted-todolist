@@ -34,6 +34,8 @@ export function stylesFor(theme: Theme) {
     boardContent: { paddingVertical: 16, gap: 24 },
     section: { gap: 8 },
     sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    /** A line about the whole section under its heading, smaller than a row's, so it is not read as one. */
+    sectionNote: { fontSize: 14 },
     heading: { fontSize: 18, fontFamily: font.heading, color: theme.text },
     /** A section's heading and the weekday beside it (#337). */
     headingLine: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
