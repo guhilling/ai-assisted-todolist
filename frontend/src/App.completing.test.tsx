@@ -62,6 +62,15 @@ describe('completing a task', () => {
     await waitFor(() => expect(screen.queryByText(/^Completed/)).not.toBeInTheDocument())
   })
 
+  it('says that completed tasks are deleted automatically a week after they were completed (#727)', async () => {
+    const fetchMock = stubApi({ me: ALICE, tasks: [task({ id: 8, description: 'Done thing', state: 'DONE' })] })
+    await renderSignedIn(fetchMock)
+
+    fireEvent.click(await screen.findByText('Completed (1)'))
+
+    expect(screen.getByText('Deleted automatically a week after they were completed.')).toBeVisible()
+  })
+
   it('rolls the tick back and explains itself when the save fails', async () => {
     const fetchMock = stubApi({
       me: ALICE,

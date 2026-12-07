@@ -228,6 +228,13 @@ describe('changing the board from the app (#271)', () => {
     }
   })
 
+  it('says that completed tasks are deleted automatically a week after they were completed (#727)', async () => {
+    const done = { ...water, id: 4, description: 'Post the letter', state: 'DONE' as const }
+    await showBoard(backend(), { fetchTasks: jest.fn().mockResolvedValue([water, done]) })
+
+    expect(screen.getByText('Deleted automatically a week after they were completed.')).toBeOnTheScreen()
+  })
+
   it('clears the completed tasks, and offers to put them back', async () => {
     const done = { ...water, id: 4, description: 'Post the letter', state: 'DONE' as const }
     const changes = backend()
