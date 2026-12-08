@@ -98,6 +98,13 @@ for warm_up in warm-up-app warm-up-photos; do
 done
 simulator_log "$started" "$out/warm-up-simulator.log"
 
+# TEMPORARY (#699), reverted before the merge: the app crashed once, to see that its crash report
+# is found on GitHub's runner.
+pid=$(xcrun simctl launch "$udid" de.hilling.taskfest.dev | awk '{print $NF}')
+sleep 5
+kill -ABRT "$pid"
+sleep 10
+
 echo "### iOS share" >>"$summary"
 status=0
 crashed=0
