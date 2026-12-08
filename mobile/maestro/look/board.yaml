@@ -1,7 +1,7 @@
-# The board as the design #731 matches the app against shows it: after a delete, with the undo
-# offer, and with the add form open and a description typed in. Screenshots only, in the theme
-# look/run.sh has given the emulator ($THEME); it has seeded the design's tasks, and the app is
-# still signed in from the board share's flows.
+# The board as the design #731 matches the app against shows it: from the top, after a delete with
+# the undo offer, and with the add form open and a description typed in. Screenshots only, in the
+# theme look/run.sh has given the emulator ($THEME); it has seeded the design's tasks, and the app
+# is still signed in from the board share's flows.
 appId: de.hilling.taskfest.dev
 name: The board as the design shows it
 ---
@@ -10,15 +10,21 @@ name: The board as the design shows it
 - extendedWaitUntil:
     visible: "Pay the electricity bill"
     timeout: 30000
+- takeScreenshot: look-${THEME}-1-top
+# The screen is 640 dp tall and the design's board 940: the task the design deletes is below.
+- scrollUntilVisible:
+    element:
+      text: "Buy the concert tickets"
+    centerElement: true
 - tapOn: "Buy the concert tickets"
 - tapOn: "Delete"
 - extendedWaitUntil:
     visible: "Task deleted"
     timeout: 10000
-- takeScreenshot: look-${THEME}-1-deleted
+- takeScreenshot: look-${THEME}-2-deleted
 - tapOn: "Add a task"
 - tapOn:
     id: "task-description"
 - inputText: "Renew the parking permit"
 - hideKeyboard
-- takeScreenshot: look-${THEME}-2-add
+- takeScreenshot: look-${THEME}-3-add

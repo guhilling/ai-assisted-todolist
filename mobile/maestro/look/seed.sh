@@ -12,7 +12,9 @@ call() {
   curl -sS --fail -H "Authorization: Bearer $token" -H 'Content-Type: application/json' "$@"
 }
 
-for id in $(call "$api/tasks" | jq -r '.[].id'); do
+# Read first, so that a board that cannot be read stops the seeding rather than seeding on top.
+tasks=$(call "$api/tasks")
+for id in $(jq -r '.[].id' <<<"$tasks"); do
   call -X DELETE "$api/tasks/$id" > /dev/null
 done
 
