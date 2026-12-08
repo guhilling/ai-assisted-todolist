@@ -98,6 +98,11 @@ case "$share" in
     flows maestro-share-link.xml mobile/maestro/share/link.yaml
     # A due time tied to a zone (#477), last: its row would push the others' below the screen.
     flows maestro-due-time.xml mobile/maestro/due-time.yaml
+    # The board as the design #731 matches the app against shows it, light and dark: after the
+    # flows above, as it clears the board. Screenshots for a person to compare, not a check, so a
+    # failure is a warning.
+    bash "$here/look/run.sh" ||
+      echo "::warning title=No look screenshots::look/run.sh failed; the board's flows passed (#731)."
     exit 0
     ;;
   others) ;;
