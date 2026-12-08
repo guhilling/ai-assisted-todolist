@@ -111,7 +111,7 @@ export function BoardScreen({
               style={[styles.check, done && styles.checked]}
               onPress={() => onToggle(task)}
             >
-              {done ? <Text style={styles.tick}>✓</Text> : null}
+              {done ? <View testID="tick" style={styles.tick} /> : null}
             </Pressable>
           ) : null}
           <Pressable
