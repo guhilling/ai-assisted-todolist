@@ -73,7 +73,8 @@ close_apps() {
 # A retry runs on a restarted simulator: a restart ends every app and daemon, Maestro's XCTest
 # runner among them, so the retry inherits nothing the failed attempt left -- a photo Photos never
 # finished preparing, a runner that lost the app in front, iOS's question still open. A simulator
-# that does not come back fails the attempt, not the run.
+# that does not come back is warned of, and the attempt runs anyway: it fails if the simulator
+# really is not there, and the run goes on.
 restart() {
   xcrun simctl shutdown "$udid" 2>/dev/null || true
   xcrun simctl bootstatus "$udid" -b ||

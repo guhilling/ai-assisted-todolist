@@ -153,7 +153,7 @@ class RunOnSimulatorTest(unittest.TestCase):
             self.assertNotIn("xcrun simctl shutdown SIMULATOR", first)
         self.assertIn("xcrun simctl shutdown SIMULATOR", photo_retry)
 
-    def test_a_simulator_that_does_not_restart_fails_the_attempt_not_the_run(self):
+    def test_a_simulator_that_does_not_restart_does_not_end_the_run(self):
         self.env["BOOT_FAILS"] = "1"
 
         status, printed = self.share("share-photo=fail,pass")

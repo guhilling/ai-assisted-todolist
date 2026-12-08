@@ -138,10 +138,13 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
   runs a flow that failed again, up to three attempts, each retry on a freshly restarted simulator,
   whatever the failure was. Each retry is a warning, and the step summary lists each flow's attempts
   with the line each one failed on. The one failure never run again is TaskFest crashing: macOS
-  writes a crash report for a simulator's process as for any other, and one naming TaskFest's
-  bundle, the app's or the extension's, written during the run fails it at once, even after a flow
-  that passed. A failure every time still fails, after three attempts; one of TaskFest's that comes
-  and goes and is no crash passes on a retry, with a warning only, as Gunnar decided:
+  writes a crash report for a simulator's process as for any other, within seconds, and one naming
+  TaskFest's bundle, the app's or the extension's, fails the run without a retry, even after a flow
+  that passed. The runner looks for one after each attempt and once more at the end, so a crash is
+  found after the attempt it came in, one in the warm-ups after the first attempt; a crash in the
+  run's last seconds, reported after that last look, is not seen. A failure every time still fails,
+  after three attempts; one of TaskFest's that comes and goes and is no crash passes on a retry,
+  with a warning only, as Gunnar decided:
   [the decision](../decisions/mobile-app.md#the-ios-share-check-retries-every-failure-but-a-crash).
   Within each flow, a share that hands nothing over in 90 s is still made once more from a
   restarted Photos or Safari, and *Open* is tapped again while iOS still asks. The flows wait up to
