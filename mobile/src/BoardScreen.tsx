@@ -1,4 +1,4 @@
-import { Fragment, useEffect } from 'react'
+import { Fragment, useEffect, type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import type { BoardTask } from './api'
 import { FileStrip, type FileLinkSource } from './Attachments'
@@ -95,30 +95,37 @@ export function BoardScreen({
     // where the heading says the date.
     const zoneLabel = zone ? <Text style={styles.zone}>{`${zone} `}</Text> : null
     const overdue = !done && bucketOf(task.dueDate, today) === 'overdue'
-    const weekday = weekdayBeside(task.dueDate, today, locale)
     // The meta line under the description, after the importance dot (#731), as the website's: the
-    // date and its weekday where the heading does not say them, and the time.
-    const items = [
-      ...(sayWhen
-        ? [
-            <Text key="date" style={[styles.metaText, overdue && styles.overdueDate]}>
-              {zoneLabel}
-              {describeDueDate(task.dueDate, today, messages.dates, locale)}
-            </Text>,
-            ...(weekday ? [<Text key="weekday" style={styles.metaText}>{weekday}</Text>] : []),
-          ]
-        : []),
-      ...(time
-        ? [
-            <Text key="time" style={[styles.metaText, styles.time]}>
-              {sayWhen ? null : zoneLabel}
-              {time}
-            </Text>,
-          ]
-        : []),
-      // A state a newer backend added (#268): kept open, and said to be unknown.
-      ...(task.unknown?.includes('state') ? [<Text key="state" style={styles.metaText}>{messages.row.unknown}</Text>] : []),
-    ]
+    // date and its weekday where the heading does not say them, the time, and a state a newer
+    // backend added (#268), kept open and said to be unknown.
+    const items: { key: string; item: ReactNode }[] = []
+    if (sayWhen) {
+      items.push({
+        key: 'date',
+        item: (
+          <Text style={[styles.metaText, overdue && styles.overdueDate]}>
+            {zoneLabel}
+            {describeDueDate(task.dueDate, today, messages.dates, locale)}
+          </Text>
+        ),
+      })
+      const weekday = weekdayBeside(task.dueDate, today, locale)
+      if (weekday) items.push({ key: 'weekday', item: <Text style={styles.metaText}>{weekday}</Text> })
+    }
+    if (time) {
+      items.push({
+        key: 'time',
+        item: (
+          <Text style={[styles.metaText, styles.time]}>
+            {sayWhen ? null : zoneLabel}
+            {time}
+          </Text>
+        ),
+      })
+    }
+    if (task.unknown?.includes('state')) {
+      items.push({ key: 'state', item: <Text style={styles.metaText}>{messages.row.unknown}</Text> })
+    }
     return (
       // The files stand below the row's button, not inside it: a button's contents are one element
       // to a screen reader, and each file must be reachable on its own.
@@ -136,7 +143,11 @@ export function BoardScreen({
             >
               {done ? <View testID="tick" style={styles.tick} /> : null}
             </Pressable>
-          ) : null}
+          ) : (
+            // No box for a task the app cannot change (#268), but its room, so that its
+            // description and files line up with the rows around it.
+            <View style={styles.checkRoom} />
+          )}
           <Pressable
             accessibilityRole={changeable ? 'button' : undefined}
             accessibilityLabel={
@@ -158,12 +169,20 @@ export function BoardScreen({
               ) : (
                 <View style={[styles.dot, styles[`importance${task.importance}`]]} />
               )}
-              {items.map((item, index) => (
-                <Fragment key={index}>
-                  {index > 0 ? <Text style={styles.metaText}>·</Text> : null}
-                  {item}
-                </Fragment>
-              ))}
+              {items.map(({ key, item }, index) =>
+                index === 0 ? (
+                  <Fragment key={key}>{item}</Fragment>
+                ) : (
+                  // The "·" before an item wraps with it, as the website's ::before does, and is
+                  // not read aloud.
+                  <View key={key} style={styles.metaItem}>
+                    <Text aria-hidden style={styles.metaText}>
+                      ·
+                    </Text>
+                    {item}
+                  </View>
+                ),
+              )}
             </View>
             {changeable ? null : <Text style={styles.metaText}>{messages.row.updateToChange}</Text>}
           </Pressable>

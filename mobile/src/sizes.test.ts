@@ -1,3 +1,4 @@
+import { font } from './fonts'
 import { stylesFor } from './styles'
 import { cssName, websiteBlock } from './testing'
 import { light, type Theme } from './theme'
@@ -93,6 +94,12 @@ describe('the app’s task row', () => {
     })
   })
 
+  it('has its files where the website’s are: under the meta line, as far in as the description', () => {
+    expect(styles.rowWithFiles.gap).toBe(px(rule('.attachment-list').margin.split(/\s+/)[0]))
+    expect(styles.fileStrip.paddingLeft).toBe(styles.check.width + styles.taskRow.gap)
+    expect(styles.checkRoom.width).toBe(styles.check.width)
+  })
+
   it('says its description in the website’s body text', () => {
     expect(styles.taskDescription).toMatchObject({ fontSize: px(root['font-size']), color: colour(root.color) })
     expect(styles.taskDescription.lineHeight).toBeCloseTo(px(root['font-size']) * Number(root['line-height']))
@@ -100,6 +107,8 @@ describe('the app’s task row', () => {
 
   it('has the website’s meta line under it', () => {
     const meta = rule('.task-meta')
+
+    expect(styles.metaItem.gap).toBe(px(rule('.task-meta > * + *::before')['margin-right']))
 
     expect(styles.meta).toMatchObject({
       gap: px(meta.gap),
@@ -109,6 +118,9 @@ describe('the app’s task row', () => {
     })
     expect(styles.metaText).toMatchObject({ fontSize: px(meta['font-size']), color: colour(meta.color) })
     expect(styles.metaText.lineHeight).toBeCloseTo(px(meta['font-size']) * Number(root['line-height']))
+    // A zone's own face, regular even beside an overdue date's bold.
+    expect(rule('.task-zone')['font-weight']).toBe('400')
+    expect(styles.zone).toMatchObject({ color: colour(rule('.task-zone').color), fontFamily: font.text })
   })
 
   it('marks importance with the website’s dot, ringed on every level', () => {

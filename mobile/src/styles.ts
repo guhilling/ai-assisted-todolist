@@ -44,7 +44,7 @@ export function stylesFor(theme: Theme) {
     // A task's row, and its files below it (#274), between one line and the next: the website's
     // spacing and rule (#731).
     rowWithFiles: {
-      gap: 6,
+      gap: 8,
       paddingVertical: 8,
       paddingHorizontal: 4,
       borderBottomWidth: 1,
@@ -67,6 +67,8 @@ export function stylesFor(theme: Theme) {
       justifyContent: 'center',
     },
     checked: { backgroundColor: theme.brandStrong, borderColor: theme.brandStrong },
+    /** The box's room on a row without one. */
+    checkRoom: { width: 24 },
     // The website's tick: an L of two borders turned 45°. Its margin of -2, which the centring
     // halves as the website's grid does, raises it by 1: the turned L's corner sits low.
     tick: {
@@ -86,6 +88,8 @@ export function stylesFor(theme: Theme) {
     // The line under it (#731): the importance dot, then when the task is due, its items apart.
     // 2 below the description: the website's optical nudge.
     meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 2 },
+    /** An item of the meta line after the first, with the "·" before it. */
+    metaItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     metaText: { fontSize: 14, lineHeight: 19.6, fontFamily: font.text, color: theme.textMuted },
     /** A due time (#476): its digits keep their width, so rows' times line up, as on the website. */
     time: { fontVariant: ['tabular-nums'] },
@@ -145,7 +149,8 @@ export function stylesFor(theme: Theme) {
     signedOutHead: { position: 'absolute', top: 8, right: 0, zIndex: 1 },
     brand: { fontSize: 20, fontFamily: font.brand, color: theme.brandStrong },
     /** A zoned task's zone on its row (#523), in the green of the name above the board. */
-    zone: { color: theme.brandStrong },
+    // Its own face, neither red nor bold beside an overdue date, as on the website.
+    zone: { color: theme.brandStrong, fontFamily: font.text },
     account: { gap: 8 },
     dangerButton: { borderWidth: 1, borderColor: theme.danger, borderRadius: 6, paddingVertical: 12, paddingHorizontal: 16 },
     offerButtons: { flexDirection: 'row', justifyContent: 'flex-end' },
