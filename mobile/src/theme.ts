@@ -7,6 +7,8 @@
  */
 export type Theme = {
   bg: string
+  /** What a field or a chip stands on (#731): the page's colour, in either theme. */
+  surface: string
   surfaceRaised: string
   border: string
   text: string
@@ -24,6 +26,7 @@ export type Theme = {
 
 export const light: Theme = {
   bg: '#ffffff',
+  surface: '#ffffff',
   surfaceRaised: '#f2f2f2',
   border: '#f2f2f2',
   text: '#111111',
@@ -40,6 +43,7 @@ export const light: Theme = {
 
 export const dark: Theme = {
   bg: '#111111',
+  surface: '#111111',
   surfaceRaised: '#2d2d2d',
   border: '#2d2d2d',
   text: '#f2f2f2',

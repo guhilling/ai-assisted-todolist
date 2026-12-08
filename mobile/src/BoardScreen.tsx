@@ -368,8 +368,14 @@ export function BoardScreen({
         ) : null}
       </View>
       <View style={styles.footer}>
-        <Pressable accessibilityRole="button" style={styles.button} onPress={onAdd}>
-          <Text style={styles.buttonText}>{messages.addRow.open}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={messages.addRow.open}
+          style={({ pressed }) => [styles.addRow, pressed && styles.addRowPressed]}
+          onPress={onAdd}
+        >
+          <Text style={styles.addRowText}>+</Text>
+          <Text style={styles.addRowText}>{messages.addRow.open}</Text>
         </Pressable>
       </View>
     </View>

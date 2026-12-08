@@ -254,17 +254,17 @@ export function TaskForm({
     <View ref={sheet} style={styles.formScreen} onLayout={() => sheet.current?.measureInWindow((_x, y) => setSheetTop(y))}>
       <View testID="task-form-head" style={styles.formHead}>
         <View testID="task-form-buttons" style={styles.formButtons}>
-          <Pressable accessibilityRole="button" style={styles.quietButton} onPress={onCancel}>
-            <Text style={styles.quietButtonText}>{editing ? messages.editor.cancel : messages.addRow.cancel}</Text>
+          <Pressable accessibilityRole="button" style={({ pressed }) => [styles.mutedButton, pressed && styles.pressed]} onPress={onCancel}>
+            <Text style={styles.mutedButtonText}>{editing ? messages.editor.cancel : messages.addRow.cancel}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ disabled: !savable }}
             disabled={!savable}
-            style={[styles.button, !savable && styles.disabled]}
+            style={({ pressed }) => [styles.primaryButton, !savable && styles.disabled, pressed && styles.pressed]}
             onPress={save}
           >
-            <Text style={styles.buttonText}>{saveLabel}</Text>
+            <Text style={styles.primaryButtonText}>{saveLabel}</Text>
           </Pressable>
         </View>
         {failure ? <Text style={styles.notice}>{failure}</Text> : null}
@@ -285,7 +285,7 @@ export function TaskForm({
           <Text accessibilityRole="header" style={styles.formTitle}>{editing ? messages.editor.label(task.description) : messages.addRow.open}</Text>
           <TextInput
             testID="task-description"
-            style={styles.input}
+            style={styles.descriptionInput}
             accessibilityLabel={editing ? messages.editor.description : messages.addRow.description}
             placeholder={messages.addRow.placeholder}
             placeholderTextColor={theme.textMuted}
@@ -297,7 +297,7 @@ export function TaskForm({
             onSubmitEditing={() => savable && void save()}
           />
 
-          <Text style={styles.label}>{messages.dueDate.label}</Text>
+          <Text style={styles.fieldLabel}>{messages.dueDate.label}</Text>
           <View style={styles.chips}>
             {shortcuts.map((quick) => chip(quick.label, quick.iso === dueDate, () => setDueDate(quick.iso)))}
             {chip(otherDate, otherDate !== messages.dueDate.other, () => setPicking(true))}
@@ -363,7 +363,7 @@ export function TaskForm({
           )}
           {dueTime === null || timeZone === null ? null : (
             <>
-              <Text style={styles.label}>{messages.dueTime.zone}</Text>
+              <Text style={styles.fieldLabel}>{messages.dueTime.zone}</Text>
               <View style={styles.chips}>
                 {chip(shownZone(timeZone), true, toggleZoneSearch)}
               </View>
@@ -371,7 +371,7 @@ export function TaskForm({
                 <>
                   <TextInput
                     testID="zone-search"
-                    style={styles.input}
+                    style={styles.field}
                     accessibilityLabel={messages.dueTime.search}
                     placeholder={messages.dueTime.search}
                     placeholderTextColor={theme.textMuted}
@@ -392,7 +392,7 @@ export function TaskForm({
             </>
           )}
 
-          <Text style={styles.label}>{messages.importance.label}</Text>
+          <Text style={styles.fieldLabel}>{messages.importance.label}</Text>
           <View style={styles.chips}>
             {importanceLevels.map((level) =>
               chip(messages.importance.levels[level], level === importance, () => setImportance(level)),
@@ -401,14 +401,14 @@ export function TaskForm({
 
           {editing ? (
             <>
-              <Text style={styles.label}>{messages.taskState.label}</Text>
+              <Text style={styles.fieldLabel}>{messages.taskState.label}</Text>
               <View style={styles.chips}>
                 {STATES.map((value) => chip(stateLabels[value], value === state, () => setState(value)))}
               </View>
             </>
           ) : null}
 
-          {files.length > 0 || attachable ? <Text style={styles.label}>{messages.attachments.title}</Text> : null}
+          {files.length > 0 || attachable ? <Text style={styles.fieldLabel}>{messages.attachments.title}</Text> : null}
           {task?.attachments ? (
             <EditorFiles
               attachments={task.attachments}

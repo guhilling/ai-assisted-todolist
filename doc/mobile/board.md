@@ -52,8 +52,10 @@ and the sign-in has it at its top as well (#384).
   when either changed, then both, `null` for none, since an update that leaves both out keeps them
   (#497).
 
-- **Add a task** — the button below the board opens a form: the description, the due date, an
-  optional time, and the importance. The due date is one of the website's shortcuts (today, tomorrow, in one or two weeks)
+- **Add a task** — the website's quiet "+ Add a task" row below the board, in reach of the thumb
+  (#731), opens a form: the description, the due date, an optional time, and the importance. The
+  form has the website's look: the description on an underline, its choices as pills, Add as a
+  filled pill. The due date is one of the website's shortcuts (today, tomorrow, in one or two weeks)
   or any day from the platform's own calendar — a dialog on Android, a calendar in the form on
   iOS. A new task starts tomorrow, of medium importance, and not started, as on the website; it
   cannot be dated in the past, which the backend refuses.
@@ -72,7 +74,7 @@ and the sign-in has it at its top as well (#384).
   completed task shows filled in the website's green with a tick drawn in it. It stands beside the
   description's first line, however many lines it wraps to (#731).
 - **Delete a task** — from its form, at once and without "are you sure?": an offer to undo stands
-  for eight seconds, the website's toast floating over the end of the board, above the add button
+  for eight seconds, the website's toast floating over the end of the board, above the add row
   (#731); the board leaves room for it at its end. **Clear completed** deletes every completed task
   the same way.
   The completed section is closed until its title is tapped, as the website's (#731), and closed
