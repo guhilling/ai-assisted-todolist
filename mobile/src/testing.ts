@@ -199,5 +199,5 @@ export function cssName(key: string) {
  * for a test that reaches a completed task.
  */
 export async function openCompleted() {
-  await fireEvent.press(screen.getByRole('button', { name: /^Completed \(\d+\)$/ }))
+  await fireEvent.press(screen.getByRole('button', { name: /^Completed \(\d+\)$/, expanded: false }))
 }
