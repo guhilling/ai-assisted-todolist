@@ -6,7 +6,8 @@
 # The simulator stumbles now and then, in a new way each month (#401, #473, #500, #533, #699).
 # Rather than a rule for each, a flow that fails runs again, up to three attempts; every attempt
 # after a failed one, the next flow's included, runs on a freshly restarted simulator, warmed up
-# again. Every retry is a warning, and the step summary lists each flow's attempts.
+# again. Every retry is a warning, and the step summary lists each flow's attempts and why each
+# failed, from Maestro's console and the attempt's JUnit report.
 # The one failure never run again is TaskFest crashing, the app or its share extension: macOS writes
 # a crash report for a simulator's process as for any other, and one of TaskFest's written during
 # the run fails it, even after a flow that passed, and is kept in the artifact.

@@ -75,6 +75,14 @@ case $outcome in
     echo "[Failed] $flow (Assertion is false: \\"Sign in with Keycloak\\" is visible)"
     echo '<testsuites><testsuite><testcase><failure>Assertion is false: &quot;Sign in with Keycloak&quot; is visible</failure></testcase></testsuite></testsuites>' > "$report_to"
     exit 1 ;;
+  no-report)
+    echo "[Failed] $flow (18s)"
+    rm -f "$report_to"
+    exit 1 ;;
+  broken-report)
+    echo "[Failed] $flow (18s)"
+    echo '<testsuites><testsuite><testcase><failure>maestro.Device' > "$report_to"
+    exit 1 ;;
 esac
 if [[ $outcome == pass || $outcome == *-passed ]]; then
   echo "[Passed] $flow"
@@ -256,6 +264,14 @@ class RunOnSimulatorTest(unittest.TestCase):
 
         self.assertIn('Attempt 1: [Failed] share-link (Assertion is false: "Sign in with Keycloak" is visible)\n',
                       self.summary.read_text())
+
+    def test_a_report_missing_or_half_written_adds_nothing_and_the_run_goes_on(self):
+        status, _ = self.share("share-link=no-report,broken-report,pass")
+
+        self.assertEqual(status, 0)
+        summary = self.summary.read_text()
+        self.assertIn("Attempt 1: [Failed] share-link (18s)\n", summary)
+        self.assertIn("Attempt 2: [Failed] share-link (18s)\n", summary)
 
     def test_the_step_summary_after_a_crash(self):
         self.share("share-photo=crash")
