@@ -286,6 +286,8 @@ export function TaskForm({
           <TextInput
             testID="task-description"
             style={styles.descriptionInput}
+            // The website's one line under it, without Android's own.
+            underlineColorAndroid="transparent"
             accessibilityLabel={editing ? messages.editor.description : messages.addRow.description}
             placeholder={messages.addRow.placeholder}
             placeholderTextColor={theme.textMuted}

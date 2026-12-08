@@ -282,6 +282,7 @@ describe('the app’s way to add a task', () => {
       paddingHorizontal: px(row.padding.split(/\s+/)[1]),
       borderRadius: px(row['border-radius']),
     })
+    expect(styles.addRowPressed.backgroundColor).toBe(colour(rule('.add-row:hover').background))
     expect(styles.addRowText).toMatchObject({
       color: colour(row.color),
       fontFamily: face({ 'font-family': 'var(--font-text)', 'font-weight': row['font-weight'] }),

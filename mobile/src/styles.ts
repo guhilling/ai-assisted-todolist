@@ -5,6 +5,8 @@ import { googleSignInButton } from './web'
 
 /** The app's styles in one theme's colours: one set for every screen, made once per theme. */
 export function stylesFor(theme: Theme) {
+  // What is typed into the form's fields (#731): the page's text, as on the website.
+  const fieldText = { fontSize: 16, fontFamily: font.text, color: theme.text } as const
   // A board section's title and the weekday beside it (#731): 14 pt, upper case, spaced 0.06 em.
   const sectionText = {
     fontSize: 14,
@@ -199,13 +201,11 @@ export function stylesFor(theme: Theme) {
     chipTextActive: { fontFamily: font.strong, fontSize: 14, color: theme.accentContrast },
     // The form's description (#731): the website's, no box, on a line in the accent colour.
     descriptionInput: {
+      ...fieldText,
       minHeight: 44,
       paddingHorizontal: 4,
       borderBottomWidth: 2,
       borderBottomColor: theme.accent,
-      fontSize: 16,
-      fontFamily: font.text,
-      color: theme.text,
     },
     // The form's other fields and their names (#731), as the website's: small, muted names over
     // fields with a field's edge on the page's surface.
@@ -217,9 +217,7 @@ export function stylesFor(theme: Theme) {
       borderColor: theme.fieldEdge,
       borderRadius: 6,
       backgroundColor: theme.surface,
-      fontSize: 16,
-      fontFamily: font.text,
-      color: theme.text,
+      ...fieldText,
     },
     /** The website's primary button (#731): a pill filled in the accent colour. */
     primaryButton: {
@@ -236,6 +234,8 @@ export function stylesFor(theme: Theme) {
     addRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingHorizontal: 8, borderRadius: 6 },
     addRowPressed: { backgroundColor: theme.surfaceRaised },
     addRowText: { fontSize: 16, fontFamily: font.medium, color: theme.accent },
+    /** Its words, which wrap rather than leave the screen, in German or with large text. */
+    addRowWords: { flexShrink: 1 },
     // Wrapped rather than pushing Add off a narrow screen, in German or with large text (#679).
     formButtons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
     formDelete: { alignSelf: 'flex-start' },

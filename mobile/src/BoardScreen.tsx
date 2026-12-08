@@ -390,7 +390,7 @@ export function BoardScreen({
           onPress={onAdd}
         >
           <Text style={styles.addRowText}>+</Text>
-          <Text style={styles.addRowText}>{messages.addRow.open}</Text>
+          <Text style={[styles.addRowText, styles.addRowWords]}>{messages.addRow.open}</Text>
         </Pressable>
       </View>
     </View>
