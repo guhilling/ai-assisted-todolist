@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, userEvent, within } from '@testing-library/react-native'
-import { AppState } from 'react-native'
+import { AppState, StyleSheet } from 'react-native'
 import { RequestFailedError, SignedOutError, TimedOutError, type BoardTask } from './api'
 import type { Session } from './session'
 import { TaskFestApp, type Dependencies, type TaskChanges } from './TaskFestApp'
@@ -179,6 +179,26 @@ describe('changing the board from the app (#271)', () => {
     expect(changes.restore).toHaveBeenCalledWith({ baseUrl: BASE, token: 'stored' }, train, TODAY)
     expect(await screen.findByText('Book the train')).toBeOnTheScreen()
     expect(screen.queryByText('Task deleted')).toBeNull()
+  })
+
+  it('leaves room at the board’s end while the offer to undo floats over it (#731)', async () => {
+    const user = await showBoard(backend())
+    const end = () => {
+      const style = StyleSheet.flatten(screen.getByTestId('board').props.contentContainerStyle)
+      return style.paddingBottom ?? style.paddingVertical
+    }
+    const without = end()
+
+    await user.press(screen.getByRole('button', { name: 'Edit "Book the train"' }))
+    await user.press(screen.getByRole('button', { name: 'Delete' }))
+    // Called itself: fireEvent passes nothing to a view that lets taps through (`box-none`).
+    await act(() => screen.getByTestId('undo-place').props.onLayout({ nativeEvent: { layout: { height: 76 } } }))
+
+    expect(end()).toBe(without + 76)
+
+    await user.press(screen.getByRole('button', { name: 'Undo' }))
+
+    expect(end()).toBe(without)
   })
 
   it('puts a task back when the backend refuses to delete it, and says so', async () => {

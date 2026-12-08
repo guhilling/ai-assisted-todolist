@@ -1,4 +1,4 @@
-import { Fragment, useEffect, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import type { BoardTask } from './api'
 import { FileStrip, type FileLinkSource } from './Attachments'
@@ -81,6 +81,8 @@ export function BoardScreen({
   legend?: { onDismiss: () => void }
 }) {
   const board = boardOf(tasks, today)
+  /** How much of the board's end the offer to undo covers while it stands. */
+  const [undoRoom, setUndoRoom] = useState(0)
   const clearable = board.completed.some(isChangeable)
 
   const locale = localeOf(language)
@@ -211,125 +213,142 @@ export function BoardScreen({
           </Pressable>
         </View>
       </View>
-      <ScrollView style={styles.board} contentContainerStyle={styles.boardContent}>
-        {kept?.failed ? (
-          <View accessibilityRole="alert" style={styles.offline}>
-            <Text style={styles.description}>{messages.offline.note(kept.since)}</Text>
-            <Pressable accessibilityRole="button" style={styles.quietButton} onPress={onRetry}>
-              <Text style={styles.quietButtonText}>{messages.board.retry}</Text>
-            </Pressable>
-          </View>
-        ) : kept ? (
-          <Text style={styles.muted}>{messages.board.loading}</Text>
-        ) : null}
-        {offer ? (
-          // What comes, and that the phone asks next: its question alone did not say why (#336).
-          <Offer
-            title={messages.reminders.offer}
-            explain={messages.reminders.explain}
-            yes={messages.reminders.turnOn}
-            onYes={offer.onTurnOn}
-            onNotNow={offer.onNotNow}
-            messages={messages}
-            styles={styles}
-          />
-        ) : null}
-        {late ? (
-          <Offer
-            title={messages.reminders.late}
-            explain={messages.reminders.lateExplain}
-            yes={messages.reminders.openSettings}
-            onYes={late.onOpenSettings}
-            onNotNow={late.onNotNow}
-            messages={messages}
-            styles={styles}
-          />
-        ) : null}
-        {legend && board.sections.length > 0 ? (
-          <View style={styles.legend}>
-            {/*
-              * One text with the dots inline, read aloud as one -- the dots say nothing to a screen
-              * reader -- and with no "High" of its own for anything looking for the form's.
-              */}
-            <Text
-              style={styles.muted}
-              accessibilityLabel={messages.legend.spoken(
-                messages.importance.label,
-                importanceByRank.map((level) => messages.importance.levels[level]),
-              )}
-            >
-              {messages.importance.label}:
-              {importanceByRank.map((level) => (
-                <Fragment key={level}>
-                  {'  '}
-                  <View style={[styles.dot, styles.legendDot, styles[`importance${level}`]]} /> {messages.importance.levels[level]}
-                </Fragment>
-              ))}
-            </Text>
-            <Text style={styles.muted}>{messages.legend.overdue}</Text>
-            <View style={styles.offerButtons}>
-              <Pressable accessibilityRole="button" style={styles.quietButton} onPress={legend.onDismiss}>
-                <Text style={styles.quietButtonText}>{messages.legend.dismiss}</Text>
+      {/* The board, and the offer to undo floating over its end: inside the area it floats in, where
+          Android delivers its taps, which it does not to a view drawn outside its parent. */}
+      <View style={styles.board}>
+        <ScrollView
+          testID="board"
+          style={styles.board}
+          // Room at the end while the offer stands, so the last rows can be scrolled from under it.
+          contentContainerStyle={[styles.boardContent, deleted ? { paddingBottom: styles.boardContent.paddingVertical + undoRoom } : null]}
+        >
+          {kept?.failed ? (
+            <View accessibilityRole="alert" style={styles.offline}>
+              <Text style={styles.description}>{messages.offline.note(kept.since)}</Text>
+              <Pressable accessibilityRole="button" style={styles.quietButton} onPress={onRetry}>
+                <Text style={styles.quietButtonText}>{messages.board.retry}</Text>
               </Pressable>
             </View>
-          </View>
-        ) : null}
-        {failure ? (
-          <Text accessibilityRole="alert" style={styles.notice}>
-            {failure}
-          </Text>
-        ) : null}
-        {board.sections.length === 0 && board.completed.length === 0 ? (
-          <Text style={styles.muted}>{messages.board.emptyShort}</Text>
-        ) : null}
-        {board.sections.map((section) => {
-          const title = messages.sections[section.bucket]
-          const weekday = sectionWeekday(section.bucket, today, locale)
-          return (
-            <View key={section.bucket} style={styles.section}>
+          ) : kept ? (
+            <Text style={styles.muted}>{messages.board.loading}</Text>
+          ) : null}
+          {offer ? (
+            // What comes, and that the phone asks next: its question alone did not say why (#336).
+            <Offer
+              title={messages.reminders.offer}
+              explain={messages.reminders.explain}
+              yes={messages.reminders.turnOn}
+              onYes={offer.onTurnOn}
+              onNotNow={offer.onNotNow}
+              messages={messages}
+              styles={styles}
+            />
+          ) : null}
+          {late ? (
+            <Offer
+              title={messages.reminders.late}
+              explain={messages.reminders.lateExplain}
+              yes={messages.reminders.openSettings}
+              onYes={late.onOpenSettings}
+              onNotNow={late.onNotNow}
+              messages={messages}
+              styles={styles}
+            />
+          ) : null}
+          {legend && board.sections.length > 0 ? (
+            <View style={styles.legend}>
               {/*
-                * The weekday beside the heading rather than in it (#337): the heading names the
-                * section. Read aloud as one, so a screen reader hears the day with it.
+                * One text with the dots inline, read aloud as one -- the dots say nothing to a screen
+                * reader -- and with no "High" of its own for anything looking for the form's.
                 */}
-              <View
-                style={styles.headingLine}
-                accessible={weekday !== null}
-                accessibilityLabel={weekday ? messages.dates.withWeekday(title, weekday) : undefined}
+              <Text
+                style={styles.muted}
+                accessibilityLabel={messages.legend.spoken(
+                  messages.importance.label,
+                  importanceByRank.map((level) => messages.importance.levels[level]),
+                )}
               >
-                <Text style={[styles.sectionTitle, section.bucket === 'overdue' && styles.overdue]}>{title}</Text>
-                {weekday ? (
-                  <View style={styles.weekdayItem}>
-                    <Text style={styles.sectionWeekday}>·</Text>
-                    <Text testID={`weekday-${section.bucket}`} style={styles.sectionWeekday}>
-                      {weekday}
-                    </Text>
-                  </View>
+                {messages.importance.label}:
+                {importanceByRank.map((level) => (
+                  <Fragment key={level}>
+                    {'  '}
+                    <View style={[styles.dot, styles.legendDot, styles[`importance${level}`]]} /> {messages.importance.levels[level]}
+                  </Fragment>
+                ))}
+              </Text>
+              <Text style={styles.muted}>{messages.legend.overdue}</Text>
+              <View style={styles.offerButtons}>
+                <Pressable accessibilityRole="button" style={styles.quietButton} onPress={legend.onDismiss}>
+                  <Text style={styles.quietButtonText}>{messages.legend.dismiss}</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+          {failure ? (
+            <Text accessibilityRole="alert" style={styles.notice}>
+              {failure}
+            </Text>
+          ) : null}
+          {board.sections.length === 0 && board.completed.length === 0 ? (
+            <Text style={styles.muted}>{messages.board.emptyShort}</Text>
+          ) : null}
+          {board.sections.map((section) => {
+            const title = messages.sections[section.bucket]
+            const weekday = sectionWeekday(section.bucket, today, locale)
+            return (
+              <View key={section.bucket} style={styles.section}>
+                {/*
+                  * The weekday beside the heading rather than in it (#337): the heading names the
+                  * section. Read aloud as one, so a screen reader hears the day with it.
+                  */}
+                <View
+                  style={styles.headingLine}
+                  accessible={weekday !== null}
+                  accessibilityLabel={weekday ? messages.dates.withWeekday(title, weekday) : undefined}
+                >
+                  <Text style={[styles.sectionTitle, section.bucket === 'overdue' && styles.overdue]}>{title}</Text>
+                  {weekday ? (
+                    <View style={styles.weekdayItem}>
+                      <Text style={styles.sectionWeekday}>·</Text>
+                      <Text testID={`weekday-${section.bucket}`} style={styles.sectionWeekday}>
+                        {weekday}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+                {/* As on the website, the heading already says when a task is due today or tomorrow. */}
+                {section.tasks.map((task) => row(task, section.bucket !== 'today' && section.bucket !== 'tomorrow'))}
+              </View>
+            )
+          })}
+          {board.completed.length > 0 ? (
+            <View style={styles.section}>
+              <View style={styles.sectionHead}>
+                <Text style={styles.sectionTitle}>{messages.completed.title(board.completed.length)}</Text>
+                {clearable ? (
+                  <Pressable accessibilityRole="button" style={styles.quietButton} onPress={onClearCompleted}>
+                    <Text style={styles.quietButtonText}>{messages.completed.clear}</Text>
+                  </Pressable>
                 ) : null}
               </View>
-              {/* As on the website, the heading already says when a task is due today or tomorrow. */}
-              {section.tasks.map((task) => row(task, section.bucket !== 'today' && section.bucket !== 'tomorrow'))}
+              <Text style={[styles.muted, styles.sectionNote]}>{messages.completed.note}</Text>
+              {board.completed.map((task) => row(task, true))}
             </View>
-          )
-        })}
-        {board.completed.length > 0 ? (
-          <View style={styles.section}>
-            <View style={styles.sectionHead}>
-              <Text style={styles.sectionTitle}>{messages.completed.title(board.completed.length)}</Text>
-              {clearable ? (
-                <Pressable accessibilityRole="button" style={styles.quietButton} onPress={onClearCompleted}>
-                  <Text style={styles.quietButtonText}>{messages.completed.clear}</Text>
-                </Pressable>
-              ) : null}
-            </View>
-            <Text style={[styles.muted, styles.sectionNote]}>{messages.completed.note}</Text>
-            {board.completed.map((task) => row(task, true))}
-          </View>
-        ) : null}
-      </ScrollView>
-      <View style={styles.footer}>
+          ) : null}
+        </ScrollView>
         {deleted ? (
-          <UndoOffer key={deleted.key} count={deleted.count} messages={messages} styles={styles} onUndo={onUndo} onDismiss={onDismissUndo} />
+          <UndoOffer
+            key={deleted.key}
+            count={deleted.count}
+            messages={messages}
+            styles={styles}
+            onUndo={onUndo}
+            onDismiss={onDismissUndo}
+            onRoom={setUndoRoom}
+          />
         ) : null}
+      </View>
+      <View style={styles.footer}>
         <Pressable accessibilityRole="button" style={styles.button} onPress={onAdd}>
           <Text style={styles.buttonText}>{messages.addRow.open}</Text>
         </Pressable>
@@ -382,12 +401,15 @@ function UndoOffer({
   styles,
   onUndo,
   onDismiss,
+  onRoom,
 }: {
   count: number
   messages: Messages
   styles: Styles
   onUndo: () => void
   onDismiss: () => void
+  /** Told how much of the board's end the offer covers, its distance from that end included. */
+  onRoom: (room: number) => void
 }) {
   useEffect(() => {
     const timer = setTimeout(onDismiss, UNDO_FOR_MS)
@@ -396,10 +418,15 @@ function UndoOffer({
 
   return (
     // Taps beside the toast reach the board under it.
-    <View pointerEvents="box-none" style={styles.undoPlace}>
+    <View testID="undo-place" style={styles.undoPlace} onLayout={(event) => onRoom(event.nativeEvent.layout.height)}>
       <View accessibilityRole="alert" style={styles.undo}>
         <Text style={styles.undoText}>{messages.undo.deleted(count)}</Text>
-        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.undoAction, pressed && styles.pressed]} onPress={onUndo}>
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={6}
+          style={({ pressed }) => [styles.undoAction, pressed && styles.pressed]}
+          onPress={onUndo}
+        >
           <Text style={styles.undoActionText}>{messages.undo.undo}</Text>
         </Pressable>
         <Pressable

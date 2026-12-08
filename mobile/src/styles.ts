@@ -122,8 +122,9 @@ export function stylesFor(theme: Theme) {
     done: { color: theme.textMuted, textDecorationLine: 'line-through' },
     footer: { paddingVertical: 8, gap: 8 },
     // The website's undo toast (#731): the page's colours turned round, on a shadow, floating 24
-    // above the add button over the board's end, so that the button stays in reach.
-    undoPlace: { position: 'absolute', left: 0, right: 0, bottom: '100%', alignItems: 'center', paddingBottom: 24 },
+    // above the board's end, as the website's above the window's, so that the add button below
+    // stays in reach. Taps beside it reach the board.
+    undoPlace: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', paddingBottom: 24, pointerEvents: 'box-none' },
     undo: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -139,7 +140,7 @@ export function stylesFor(theme: Theme) {
     undoAction: { minHeight: 36, paddingHorizontal: 12, borderRadius: 8, justifyContent: 'center' },
     undoActionText: { fontSize: 16, fontFamily: font.strong, color: theme.bg },
     undoDismiss: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-    undoDismissText: { fontSize: 16, lineHeight: 16, fontFamily: font.text, color: theme.bg },
+    undoDismissText: { fontSize: 16, fontFamily: font.text, color: theme.bg },
     formScreen: { flex: 1, backgroundColor: theme.bg },
     form: { padding: 16, gap: 16 },
     formTitle: { fontSize: 20, fontFamily: font.heading, color: theme.text },
