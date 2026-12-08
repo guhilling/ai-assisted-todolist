@@ -7,6 +7,10 @@
 export const font = {
   brand: 'Quicksand-Bold',
   heading: 'SpaceGrotesk-Bold',
+  /** The board's section titles (#731), as the website's: 600, which Space Grotesk names no face for. */
+  sectionTitle: 'SpaceGrotesk-SemiBold',
+  /** The weekday beside Today and Tomorrow (#731). */
+  sectionWeekday: 'SpaceGrotesk-Regular',
   text: 'InterTight-Regular',
   strong: 'InterTight-SemiBold',
 } as const

@@ -277,9 +277,10 @@ export function BoardScreen({
                 accessible={weekday !== null}
                 accessibilityLabel={weekday ? messages.dates.withWeekday(title, weekday) : undefined}
               >
-                <Text style={[styles.heading, section.bucket === 'overdue' && styles.overdue]}>{title}</Text>
+                <Text style={[styles.sectionTitle, section.bucket === 'overdue' && styles.overdue]}>{title}</Text>
+                {weekday ? <Text style={styles.sectionWeekday}>·</Text> : null}
                 {weekday ? (
-                  <Text testID={`weekday-${section.bucket}`} style={styles.headingWeekday}>
+                  <Text testID={`weekday-${section.bucket}`} style={styles.sectionWeekday}>
                     {weekday}
                   </Text>
                 ) : null}
@@ -292,7 +293,7 @@ export function BoardScreen({
         {board.completed.length > 0 ? (
           <View style={styles.section}>
             <View style={styles.sectionHead}>
-              <Text style={styles.heading}>{messages.completed.title(board.completed.length)}</Text>
+              <Text style={styles.sectionTitle}>{messages.completed.title(board.completed.length)}</Text>
               {clearable ? (
                 <Pressable accessibilityRole="button" style={styles.quietButton} onPress={onClearCompleted}>
                   <Text style={styles.quietButtonText}>{messages.completed.clear}</Text>

@@ -31,15 +31,30 @@ export function stylesFor(theme: Theme) {
     dangerText: { color: theme.danger, fontFamily: font.strong, textAlign: 'center' },
     disabled: { opacity: 0.5 },
     board: { flex: 1 },
-    boardContent: { paddingVertical: 16, gap: 24 },
-    section: { gap: 8 },
+    // The website's 16 between sections, and 4 between a section's title and its rows (#731).
+    boardContent: { paddingVertical: 16, gap: 16 },
+    section: { gap: 4 },
     sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     /** A line about the whole section under its heading, smaller than a row's, so it is not read as one. */
     sectionNote: { fontSize: 14 },
     heading: { fontSize: 18, fontFamily: font.heading, color: theme.text },
-    /** A section's heading and the weekday beside it (#337). */
+    /** A board section's title (#731): the website's, small, upper case and spaced, in the muted colour. */
+    sectionTitle: {
+      fontSize: 14,
+      fontFamily: font.sectionTitle,
+      textTransform: 'uppercase',
+      letterSpacing: 0.84,
+      color: theme.textMuted,
+    },
+    /** A section's title and the weekday beside it (#337), a dot between them, 8 apart. */
     headingLine: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-    headingWeekday: { fontSize: 15, fontFamily: font.text, color: theme.textMuted },
+    sectionWeekday: {
+      fontSize: 14,
+      fontFamily: font.sectionWeekday,
+      textTransform: 'uppercase',
+      letterSpacing: 0.84,
+      color: theme.textMuted,
+    },
     overdue: { color: theme.danger },
     // A task's row, and its files below it (#274), between one line and the next: the website's
     // spacing and rule (#731).

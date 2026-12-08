@@ -40,8 +40,30 @@ cut_font() {
       700) name=Bold ;;
       *) echo "make-fonts.sh: no name for weight $weight" >&2 && exit 1 ;;
     esac
-    fonttools varLib.instancer -q --update-name-table -o "$work/$stem-$name.ttf" "$work/$stem.ttf" \
-      "wght=$weight"
+    if [[ $stem-$weight == SpaceGrotesk-600 ]]; then
+      # Space Grotesk names no 600, which the website's section titles use, so the instancer cannot
+      # name it: the cut is named here, as the instancer names the others.
+      fonttools varLib.instancer -q -o "$work/$stem-$name.ttf" "$work/$stem.ttf" "wght=$weight"
+      python3 -I - "$work/$stem-$name.ttf" "$stem" "$name" <<'PYTHON'
+import sys
+from fontTools.ttLib import TTFont
+
+path, stem, style = sys.argv[1:]
+font = TTFont(path)
+names = font["name"]
+# The typographic family: name 1 is the variable font's default instance, "Space Grotesk Light".
+family = names.getDebugName(16)
+for record in [r for r in names.names if r.nameID in (16, 17, 25)]:
+    names.removeNames(nameID=record.nameID)
+for nameID, value in {1: f"{family} {style}", 2: "Regular", 3: f"{stem}-{style}",
+                      4: f"{family} {style}", 6: f"{stem}-{style}", 16: family, 17: style}.items():
+    names.setName(value, nameID, 3, 1, 0x409)
+font.save(path)
+PYTHON
+    else
+      fonttools varLib.instancer -q --update-name-table -o "$work/$stem-$name.ttf" "$work/$stem.ttf" \
+        "wght=$weight"
+    fi
     pyftsubset "$work/$stem-$name.ttf" --unicodes="$latin" --layout-features='*' --name-IDs='*' \
       --output-file="$work/out/$stem-$name.ttf"
   done
@@ -50,6 +72,6 @@ cut_font() {
 upstream="https://raw.githubusercontent.com/andrew-paglinawan/QuicksandFamily/$quicksand"
 curl -sfL -o "$work/out/Quicksand-Bold.ttf" "$upstream/fonts/statics/Quicksand-Bold.ttf"
 curl -sfL -o "$work/out/Quicksand-OFL.txt" "$upstream/OFL.txt"
-cut_font spacegrotesk SpaceGrotesk 700
+cut_font spacegrotesk SpaceGrotesk 400 600 700
 cut_font intertight InterTight 400 600
 mv "$work"/out/* .

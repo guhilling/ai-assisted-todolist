@@ -19,7 +19,9 @@ and the sign-in has it at its top as well (#384).
 
 - **A task's row** (#731) — as on the website: the description, and under it one line with the
   importance dot, the date where the section's heading does not say it, *Today* and *Tomorrow*
-  with their weekday, and the time, each apart from the next by a "·".
+  with their weekday, and the time, each apart from the next by a "·". The sections' titles are the
+  website's too: small, upper case and spaced, in Space Grotesk at the website's weight, muted but
+  for Overdue's red, with *Today*'s and *Tomorrow*'s weekday after a "·".
 
 - **A task's due time** (#475) — a task with a time shows it in the line under its description:
   "10:00" for one that follows wherever its owner is. **A task tied to a time zone names its zone
