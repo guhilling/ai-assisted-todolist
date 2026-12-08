@@ -6,7 +6,8 @@
 # The simulator stumbles now and then, in a new way each month (#401, #473, #500, #533, #699).
 # Rather than a rule for each, a flow that fails runs again, up to three attempts; every attempt
 # after a failed one, the next flow's included, runs on a freshly restarted simulator, warmed up
-# again. Every retry is a warning, and the step summary lists each flow's attempts.
+# again. Every retry is a warning, and the step summary lists each flow's attempts and why each
+# failed, from Maestro's console and the attempt's JUnit report.
 # The one failure never run again is TaskFest crashing, the app or its share extension: macOS writes
 # a crash report for a simulator's process as for any other, and one of TaskFest's written during
 # the run fails it, even after a flow that passed, and is kept in the artifact.
@@ -112,6 +113,20 @@ taskfest_crashed() {
   return $crashed
 }
 
+# Why Maestro failed an attempt, as its JUnit report says: the first line of the failure, or
+# nothing. When Maestro's driver goes away, its console says no more than how long the flow ran.
+reported_reason() {
+  python3 -c '
+import sys, xml.etree.ElementTree as tree
+try:
+    failure = tree.parse(sys.argv[1]).find(".//failure")
+except (OSError, tree.ParseError):
+    sys.exit()
+if failure is not None and (failure.text or "").strip():
+    print(failure.text.strip().splitlines()[0])
+' "$1"
+}
+
 started=$(date -u +%s)
 warm_up boot
 simulator_log "$started" "$out/warm-up-simulator.log"
@@ -139,8 +154,10 @@ for flow in share-photo share-link; do
       --format junit --output "maestro-ios-$flow-$attempt.xml" 2>&1 | tee "$console" || attempt_status=1
     last_failed=$attempt_status
     if (( attempt_status != 0 )); then
-      # The line Maestro failed on, or its last.
+      # The line Maestro failed on, or its last, and the report's reason when that line lacks it.
       failure=$(grep -m 1 '^\[Failed\]' "$console" || tail -n 1 "$console")
+      reason=$(reported_reason "maestro-ios-$flow-$attempt.xml") || reason=
+      if [[ -n $reason && $failure != *"$reason"* ]]; then failure="$failure ($reason)"; fi
       failures+=("Attempt $attempt: $failure")
     fi
     if taskfest_crashed; then
