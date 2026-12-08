@@ -10,6 +10,10 @@ name: The board as the design shows it
 - extendedWaitUntil:
     visible: "Pay the electricity bill"
     timeout: 30000
+# The board kept from the run before shows at once, and the seeded one replaces it once loaded.
+- extendedWaitUntil:
+    notVisible: "Loading tasks…"
+    timeout: 30000
 - takeScreenshot: look-${THEME}-1-top
 # The screen is 640 dp tall and the design's board 940: the task the design deletes is below.
 - scrollUntilVisible:

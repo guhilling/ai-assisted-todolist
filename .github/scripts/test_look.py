@@ -45,20 +45,24 @@ case "$method $url" in
 esac
 """
 
+# Logs every call; one that $ADB_FAILS names fails, as an emulator gone offline does.
 ADB = """#!/usr/bin/env bash
 echo "adb $*" >> "$CALLS"
+[[ -n ${ADB_FAILS:-} && "$*" == *"$ADB_FAILS"* ]] && exit 1
+exit 0
 """
 
-# Takes the flow's three screenshots where Maestro puts them, and fails the runs of a theme that
-# $FAILS names, as often as it names it: "light light" fails both of light's runs.
+# Takes the flow's three screenshots where Maestro puts them, each holding the number of its run,
+# and fails the runs of a theme that $FAILS names, as often as it names it: "light light" fails
+# both of light's runs.
 MAESTRO = """#!/usr/bin/env bash
 theme=
 for arg in "$@"; do [[ $arg == THEME=* ]] && theme=${arg#THEME=}; done
 echo "maestro $theme" >> "$CALLS"
+runs=$(grep -c "^maestro $theme$" "$CALLS")
 shots="maestro-output/2026-12-08_1200$(grep -c '^maestro' "$CALLS")/The board/takeScreenshot"
 mkdir -p "$shots"
-touch "$shots/look-$theme-1-top.png" "$shots/look-$theme-2-deleted.png" "$shots/look-$theme-3-add.png"
-runs=$(grep -c "^maestro $theme$" "$CALLS")
+for shot in 1-top 2-deleted 3-add; do echo "run $runs" > "$shots/look-$theme-$shot.png"; done
 failing=$(tr ' ' '\\n' <<<"${FAILS:-}" | grep -c "^$theme$" || true)
 (( runs <= failing )) && exit 1
 exit 0
@@ -146,6 +150,19 @@ class LookTest(unittest.TestCase):
 
         self.assertEqual(status, 0)
         self.assertEqual(self.calls.read_text().splitlines().count("maestro light"), 2)
+
+    def test_the_screenshots_kept_are_the_last_attempts(self):
+        self.run_script("run.sh", FAILS="light")
+
+        look = pathlib.Path(self.work.name) / "maestro-output" / "look"
+        self.assertEqual((look / "look-light-1-top.png").read_text().strip(), "run 2")
+
+    def test_a_theme_the_emulator_cannot_be_switched_to_leaves_the_other_its_screenshots(self):
+        status = self.run_script("run.sh", ADB_FAILS="uimode night no")
+
+        self.assertEqual(status, 1)
+        self.assertNotIn("maestro light", self.calls.read_text())
+        self.assertIn("look-dark-3-add.png", self.screenshots())
 
     def test_a_theme_that_fails_twice_leaves_the_other_its_screenshots(self):
         status = self.run_script("run.sh", FAILS="light light")
