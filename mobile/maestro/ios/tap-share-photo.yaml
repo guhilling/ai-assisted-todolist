@@ -5,6 +5,11 @@ appId: com.apple.mobileslideshow
 ---
 - waitForAnimationToEnd:
     timeout: 8000
+# Photos' grid, the photo it reopened on, or its greeting: Photos may be slow to show its library
+# (#500).
+- extendedWaitUntil:
+    visible: "(Photo, .*|Share|Continue)"
+    timeout: 60000
 # iOS 27's Photos may greet only once it has started, over the grid (#658).
 - runFlow: answer-photos-greeting.yaml
 # The first photo of the grid -- unless iOS reopened Photos on the photo it showed last, where Share

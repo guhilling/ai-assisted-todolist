@@ -9,25 +9,7 @@ name: Share a photo into the app through iOS's share sheet
 ---
 - launchApp
 - runFlow: tap-share-photo.yaml
-# Photos prepares the photo for the extension first -- "Preparing…", which may show only after a
-# moment -- and the extension then opens the app by its URL scheme. The simulator's iOS asks first,
-# which another release may not. A passing share gets there in 14 to 70 s.
-- extendedWaitUntil:
-    visible: '(Open in .TaskFest Dev.\?|Sign in with Keycloak)'
-    timeout: 90000
-- takeScreenshot: ios-share-photo-2-handed-over
-# Open, once the question has settled. The question may be gone by the time Open is looked for,
-# the app already opening (#473), so the tap may find nothing; that the app opened is checked next.
-- waitForAnimationToEnd
 - runFlow:
-    when:
-      visible: 'Open in .TaskFest Dev.\?'
-    commands:
-      - tapOn:
-          text: "Open"
-          optional: true
-# The app's first start on a freshly booted simulator once took 82 s (#500).
-- extendedWaitUntil:
-    visible: "Sign in with Keycloak"
-    timeout: 150000
-- takeScreenshot: ios-share-photo-3-app
+    file: open-in-app.yaml
+    env:
+      SHARE: share-photo

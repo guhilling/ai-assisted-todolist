@@ -4,9 +4,9 @@
 # the photos every simulator comes with, shared from Photos, and a page shared from Safari.
 #
 # The simulator stumbles now and then, in a new way each month (#401, #473, #500, #533, #699).
-# Rather than a rule for each, a flow that fails runs again, up to three attempts, each retry on a
-# freshly restarted simulator; every retry is a warning, and the step summary lists each flow's
-# attempts.
+# Rather than a rule for each, a flow that fails runs again, up to three attempts; every attempt
+# after a failed one, the next flow's included, runs on a freshly restarted simulator, warmed up
+# again. Every retry is a warning, and the step summary lists each flow's attempts.
 # The one failure never run again is TaskFest crashing, the app or its share extension: macOS writes
 # a crash report for a simulator's process as for any other, and one of TaskFest's written during
 # the run fails it, even after a flow that passed, and is kept in the artifact.
@@ -62,7 +62,19 @@ simulator_log() {
     >"$2" 2>&1 || true
 }
 
-# A flow's first attempt runs on the simulator the warm-ups left, with TaskFest, Photos and Safari
+# A process's first start on a freshly booted simulator may take over a minute, the app's once did
+# (#500): the app is started once until its sign-in shows, and Photos until its grid does, so that
+# cost is paid before a share waits for it -- after the first boot, and after every restart. If
+# either does not get there, the shares still run. $1 tells each round's output apart.
+warm_up() {
+  local warm_up
+  for warm_up in warm-up-app warm-up-photos; do
+    maestro --device "$udid" test "$here/$warm_up.yaml" --test-output-dir "$out" \
+      --debug-output "$out/debug-$warm_up-$1" 2>&1 | tee "$out/$warm_up-$1-console.txt" ||
+      echo "::warning title=$warm_up did not get there::the shares run anyway (#500)."
+  done
+}
+# An attempt after one that passed runs on the simulator as it is, with TaskFest, Photos and Safari
 # closed: each share finds the app closed, as after a restart of the phone, and the extension has to
 # open it.
 close_apps() {
@@ -70,15 +82,17 @@ close_apps() {
     xcrun simctl terminate "$udid" "$bundle" 2>/dev/null || true
   done
 }
-# A retry runs on a restarted simulator: a restart ends every app and daemon, Maestro's XCTest
-# runner among them, so the retry inherits nothing the failed attempt left -- a photo Photos never
-# finished preparing, a runner that lost the app in front, iOS's question still open. A simulator
-# that does not come back is warned of, and the attempt runs anyway: it fails if the simulator
-# really is not there, and the run goes on.
+# An attempt after a failed one -- a retry, or the next flow after one that failed -- runs on a
+# restarted simulator, warmed up again. A restart ends every app and daemon, Maestro's XCTest runner
+# among them, so the attempt inherits nothing the failed one left: a photo Photos never finished
+# preparing, a runner that lost the app in front, iOS's question still open, which could otherwise
+# be answered by the next share and pass it. A simulator that does not come back is warned of, and
+# the attempt runs anyway: it fails if the simulator really is not there, and the run goes on.
 restart() {
   xcrun simctl shutdown "$udid" 2>/dev/null || true
   xcrun simctl bootstatus "$udid" -b ||
     echo "::warning title=The simulator did not restart::the attempt runs anyway (#699)."
+  warm_up "$1"
 }
 
 # Whether TaskFest crashed during the run: a crash report naming its bundle, or its extension's,
@@ -98,20 +112,14 @@ taskfest_crashed() {
   return $crashed
 }
 
-# A process's first start on the fresh simulator may take over a minute, the app's once did (#500):
-# the app is started once until its sign-in shows, and Photos until its grid does, so that cost is
-# paid before a share waits for it. If either does not get there, the shares still run.
 started=$(date -u +%s)
-for warm_up in warm-up-app warm-up-photos; do
-  maestro --device "$udid" test "$here/$warm_up.yaml" --test-output-dir "$out" \
-    --debug-output "$out/debug-$warm_up" 2>&1 | tee "$out/$warm_up-console.txt" ||
-    echo "::warning title=$warm_up did not get there::the shares run anyway (#500)."
-done
+warm_up boot
 simulator_log "$started" "$out/warm-up-simulator.log"
 
 echo "### iOS share" >>"$summary"
 status=0
 crashed=0
+last_failed=0
 for flow in share-photo share-link; do
   if (( crashed == 1 )); then
     echo "- $flow: not run, as TaskFest had crashed" >>"$summary"
@@ -121,7 +129,7 @@ for flow in share-photo share-link; do
   result="failed all 3 attempts"
   failures=()
   for attempt in 1 2 3; do
-    if (( attempt == 1 )); then close_apps; else restart; fi
+    if (( last_failed == 1 )); then restart "$flow-$attempt"; else close_apps; fi
     # Each attempt keeps its console output, its report and Maestro's debug output -- its
     # screenshots and every command -- in the artifact, so a failed share shows what the simulator
     # did (#401).
@@ -129,6 +137,7 @@ for flow in share-photo share-link; do
     attempt_status=0
     maestro --device "$udid" test "$here/$flow.yaml" --test-output-dir "$out" --debug-output "$out/debug-$flow-$attempt" \
       --format junit --output "maestro-ios-$flow-$attempt.xml" 2>&1 | tee "$console" || attempt_status=1
+    last_failed=$attempt_status
     if (( attempt_status != 0 )); then
       # The line Maestro failed on, or its last.
       failure=$(grep -m 1 '^\[Failed\]' "$console" || tail -n 1 "$console")
