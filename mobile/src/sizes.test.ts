@@ -248,12 +248,20 @@ describe('the app’s completed section', () => {
       rowGap,
       columnGap,
     })
-    expect(styles.completedNote).toMatchObject({ fontSize: px(note['font-size']), color: colour(note.color) })
+    const [grow, shrink, basis] = note.flex.split(/\s+/)
+    expect(styles.completedNote).toMatchObject({
+      flexGrow: Number(grow),
+      flexShrink: Number(shrink),
+      flexBasis: px(basis),
+      fontSize: px(note['font-size']),
+      color: colour(note.color),
+    })
     expect(styles.mutedButton).toMatchObject({
       minHeight: px(quiet['min-height']),
       paddingHorizontal: px(quiet.padding.split(/\s+/)[1]),
       borderRadius: px(quiet['border-radius']),
     })
-    expect(styles.mutedButtonText.color).toBe(colour(quiet.color))
+    // A button's text is the page's 1rem, as the website's buttons inherit it.
+    expect(styles.mutedButtonText).toMatchObject({ color: colour(quiet.color), fontSize: px(root['font-size']) })
   })
 })
