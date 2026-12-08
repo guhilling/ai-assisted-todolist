@@ -29,9 +29,12 @@ function rule(selector: string): Record<string, string> {
   )
 }
 
-/** `24px` as 24; `2px solid …` as 2. */
-function px(value: string) {
-  return Number.parseFloat(value)
+/** The website's 1rem, its `:root`'s font size. */
+const REM = Number.parseFloat(root['font-size'])
+
+/** `24px` as 24, `0.875rem` as 14; `2px solid …` as 2. */
+function px(value: string): number {
+  return Number.parseFloat(value) * (value.split(/\s+/)[0].endsWith('rem') ? REM : 1)
 }
 
 const styles = stylesFor(light)
@@ -73,5 +76,53 @@ describe('the app’s checkbox', () => {
 
   it('stands at the top of its row, as the website’s does', () => {
     expect(styles.row.alignItems).toBe(rule('.task-row')['align-items'])
+  })
+})
+
+describe('the app’s task row', () => {
+  const row = rule('.task-row')
+  it('has the website’s spacing and rule', () => {
+    const [vertical, horizontal] = row.padding.split(/\s+/).map((value) => px(value))
+
+    expect(styles.row.gap).toBe(px(row.gap))
+    expect(styles.rowWithFiles).toMatchObject({
+      paddingVertical: vertical,
+      paddingHorizontal: horizontal,
+      borderBottomWidth: px(row['border-bottom']),
+    })
+  })
+
+  it('says its description in the website’s body text', () => {
+    expect(styles.taskDescription).toMatchObject({
+      fontSize: px(root['font-size']),
+      lineHeight: px(root['font-size']) * Number(root['line-height']),
+    })
+  })
+
+  it('has the website’s meta line under it', () => {
+    const meta = rule('.task-meta')
+
+    expect(styles.meta).toMatchObject({
+      gap: px(meta.gap),
+      marginTop: px(meta.margin),
+      flexWrap: meta['flex-wrap'],
+      alignItems: meta['align-items'],
+    })
+    expect(styles.metaText).toMatchObject({
+      fontSize: px(meta['font-size']),
+      lineHeight: px(meta['font-size']) * Number(root['line-height']),
+      color: meta.color,
+    })
+  })
+
+  it('marks importance with the website’s dot, ringed on every level', () => {
+    const dot = rule('.task-importance')
+
+    expect(styles.dot).toMatchObject({
+      width: px(dot.width),
+      height: px(dot.height),
+      borderRadius: px(dot.width) / 2,
+      borderWidth: px(dot.border),
+    })
   })
 })

@@ -17,8 +17,8 @@ export function stylesFor(theme: Theme) {
     googleButton: { alignSelf: 'center', borderRadius: 20, overflow: 'hidden' },
     googleImage: { width: googleSignInButton.width, height: googleSignInButton.height },
     // A task's files (#274): on its row as the website's 64 px previews, in the editor as a list.
-    // Indented as far as the row's description, past its tick and importance dot.
-    fileStrip: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingLeft: 48 },
+    // Indented as far as the row's description, past its checkbox.
+    fileStrip: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingLeft: 36 },
     fileName: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: 200 },
     preview: { width: 64, height: 64, borderRadius: 6 },
     previewLoading: { backgroundColor: theme.border },
@@ -41,17 +41,19 @@ export function stylesFor(theme: Theme) {
     headingLine: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
     headingWeekday: { fontSize: 15, fontFamily: font.text, color: theme.textMuted },
     overdue: { color: theme.danger },
-    // A task's row, and its files below it (#274), between one line and the next.
+    // A task's row, and its files below it (#274), between one line and the next: the website's
+    // spacing and rule (#731).
     rowWithFiles: {
       gap: 6,
       paddingVertical: 8,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      paddingHorizontal: 4,
+      borderBottomWidth: 1,
       borderBottomColor: theme.border,
     },
     // The checkbox at the top of the row, as on the website (#731): beside a description's first
-    // line, however many it wraps to. A one-line row is as tall as the box, its line centred on it.
-    row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-    rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 },
+    // line, however many it wraps to.
+    row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+    rowBody: { flex: 1 },
     // The website's checkbox (#731): a rounded box with a field's edge, filled in --brand-strong
     // once done, with a drawn tick in it.
     check: {
@@ -75,12 +77,23 @@ export function stylesFor(theme: Theme) {
       borderBottomWidth: 2.5,
       transform: [{ rotate: '45deg' }],
     },
-    dot: { width: 8, height: 8, borderRadius: 4 },
-    // As on the website, told apart by fill as well as colour (#335): hollow, solid, ringed.
-    importanceLOW: { borderWidth: 2, borderColor: theme.importanceLow },
-    importanceMEDIUM: { backgroundColor: theme.importanceMedium },
-    importanceHIGH: { backgroundColor: theme.importanceHigh, boxShadow: `0 0 0 2px ${theme.importanceHigh}4D` },
-    unknownDot: { borderWidth: 1, borderColor: theme.textMuted },
+    /** A task's description on its row: the website's body text, 16 on lines of 22.4 (#731). */
+    taskDescription: { fontSize: 16, lineHeight: 22.4, fontFamily: font.text, color: theme.text },
+    // The line under it (#731): the importance dot, then when the task is due, the items apart.
+    // Raised from the description by 2, the website's optical nudge.
+    meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 2 },
+    metaText: { fontSize: 14, lineHeight: 19.6, fontFamily: font.text, color: theme.textMuted },
+    // As on the website, a ring in the level's colour, told apart by fill as well (#335): hollow,
+    // solid, solid with a halo.
+    dot: { width: 9, height: 9, borderRadius: 4.5, borderWidth: 2 },
+    importanceLOW: { borderColor: theme.importanceLow },
+    importanceMEDIUM: { borderColor: theme.importanceMedium, backgroundColor: theme.importanceMedium },
+    importanceHIGH: {
+      borderColor: theme.importanceHigh,
+      backgroundColor: theme.importanceHigh,
+      boxShadow: `0 0 0 2px ${theme.importanceHigh}4D`,
+    },
+    unknownDot: { borderColor: theme.textMuted },
     description: { flex: 1, fontFamily: font.text, color: theme.text },
     done: { color: theme.textMuted, textDecorationLine: 'line-through' },
     footer: { paddingVertical: 8, gap: 8 },
