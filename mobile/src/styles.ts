@@ -265,7 +265,7 @@ export function stylesFor(theme: Theme) {
     // The sign-in's link to the documentation, at its top right as on the board (#384); laid over
     // the screen, so the sign-in below stays centred on it.
     signedOutHead: { position: 'absolute', top: 8, right: 0, zIndex: 1 },
-    /** A zoned task's zone on its row (#523), in the green of the name above the board. */
+    /** A zoned task's zone on its row (#523), in the brand's green that may carry text. */
     // Its own face, neither red nor bold beside an overdue date, as on the website.
     zone: { color: theme.brandStrong, fontFamily: font.text },
     account: { gap: 8 },

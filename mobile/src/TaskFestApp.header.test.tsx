@@ -1,6 +1,6 @@
-import { render, screen, userEvent, within } from '@testing-library/react-native'
+import { act, render, screen, userEvent, within } from '@testing-library/react-native'
 import { TaskFestApp, type Dependencies } from './TaskFestApp'
-import { dependencies } from './testing'
+import { dependencies, memorySessions, session } from './testing'
 import { variants } from './variants'
 
 /**
@@ -30,9 +30,21 @@ describe('the board’s head (#731)', () => {
   })
 
   it('shows the initials of the email when the backend cannot say who it is', async () => {
-    await showBoard({ fetchCurrentUser: jest.fn().mockRejectedValue(new Error('offline')) })
+    const fetchCurrentUser = jest.fn().mockRejectedValue(new Error('offline'))
+    await showBoard({ fetchCurrentUser })
+    // Once it has failed, not only before it has answered.
+    await act(() => fetchCurrentUser.mock.results[0].value.catch(() => undefined))
 
     expect(within(screen.getByRole('button', { name: 'Account' })).getByText('A')).toBeOnTheScreen()
+  })
+
+  it('names whoever the backend says it is when the session knows no email', async () => {
+    await showBoard({
+      sessions: memorySessions({ ...session, email: null }),
+      fetchCurrentUser: jest.fn().mockResolvedValue({ email: 'ada@example.com', name: 'Ada Lovelace' }),
+    })
+
+    expect(await within(screen.getByRole('button', { name: 'Account' })).findByText('AL')).toBeOnTheScreen()
   })
 
   it('opens the account from the avatar', async () => {

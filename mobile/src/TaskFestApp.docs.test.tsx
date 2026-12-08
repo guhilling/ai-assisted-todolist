@@ -25,7 +25,7 @@ beforeEach(() => {
 })
 
 describe('the link to the documentation (#384)', () => {
-  it('opens the documentation from the top of the board', async () => {
+  it('opens the documentation from the footer under the board', async () => {
     await start(true)
 
     await userEvent.setup().press(screen.getByRole('link', { name: 'About ↗' }))

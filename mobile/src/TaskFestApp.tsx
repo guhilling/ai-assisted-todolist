@@ -395,6 +395,9 @@ export function TaskFestApp({
   /** A sign-in in the browser: coming back from it is a return to the foreground, not a reason to start over. */
   const signingIn = useRef(false)
   /** Raised by every sign-out, so a start or a load begun before one does not sign back in after it. */
+  /** Who the backend says is signed in, for the board's avatar (#731); null until it has said. */
+  const [user, setUser] = useState<CurrentUser | null>(null)
+
   const signOuts = useRef(0)
   /** The sign-outs under way: whatever begins during one belongs to the session it ends. */
   const signingOut = useRef(0)
@@ -468,6 +471,8 @@ export function TaskFestApp({
         // and a file downloaded meanwhile must find its session gone, neither shown nor kept.
         agreed.current = null
         forgetFiles()
+        // Whoever was signed in is no longer: the next account's avatar starts from its own email.
+        setUser(null)
         // The keychain is cleared after the lookup under way, and stands in for one until it is: a
         // session asked for meanwhile is none, rather than one read from the keychain being
         // cleared (#428).
@@ -652,9 +657,6 @@ export function TaskFestApp({
     return () => loads.current !== at
   }, [])
 
-  /** Who the backend says is signed in, for the board's avatar (#731); null until it has said. */
-  const [user, setUser] = useState<CurrentUser | null>(null)
-
   const showBoard = useCallback(
     async (session: Session) => {
       const signedOut = sinceSignIn()
@@ -679,7 +681,7 @@ export function TaskFestApp({
           // Who it is, for the avatar (#731), at every load, as the website asks at every visit:
           // the board does not wait for it, and without it the avatar shows the email's initials.
           fetchCurrentUser({ baseUrl: variant.apiBaseUrl, token: session.token }).then(
-            (who) => signedOut() || setUser(who),
+            (who) => signedOut() || superseded() || setUser(who),
             () => undefined,
           )
         }
@@ -2054,8 +2056,8 @@ export function TaskFestApp({
               onUndo={() => void undo()}
               onDismissUndo={dismissUndo}
               onAccount={() => setAccount({})}
-              // The backend's word on who it is, once it is about this board's account; its email until then.
-              who={user && user.email === state.email ? user : { email: state.email ?? '' }}
+              // The backend's word on who it is, and until it has spoken the email the session knows.
+              who={user ?? { email: state.email ?? '' }}
               kept={
                 state.kept === 'failed'
                   ? { failed: true, since: describeTime(state.loadedAt, language) }

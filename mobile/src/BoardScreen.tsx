@@ -367,7 +367,7 @@ export function BoardScreen({
           ) : null}
           {/* The documentation's link under the board, as in the website's footer (#731). */}
           <View testID="board-footer" style={styles.boardFooter}>
-            <AboutLink messages={messages} styles={styles} />
+            <AboutLink messages={messages} styles={styles} inFooter />
           </View>
         </ScrollView>
         {deleted ? (
