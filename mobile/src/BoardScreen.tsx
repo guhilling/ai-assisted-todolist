@@ -100,7 +100,7 @@ export function BoardScreen({
       // The files stand below the row's button, not inside it: a button's contents are one element
       // to a screen reader, and each file must be reachable on its own.
       <View key={task.id} testID={`task-${task.id}`} style={styles.rowWithFiles}>
-        <View style={styles.row}>
+        <View style={styles.taskRow}>
           {changeable ? (
             <Pressable
               accessibilityRole="checkbox"

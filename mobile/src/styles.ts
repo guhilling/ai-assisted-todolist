@@ -48,9 +48,11 @@ export function stylesFor(theme: Theme) {
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: theme.border,
     },
-    // The checkbox at the top of the row, as on the website (#731): beside a description's first
-    // line, however many it wraps to. A one-line row is as tall as the box, its line centred on it.
-    row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    // The checkbox at the top of a task's row, as on the website (#731): beside a description's
+    // first line, however many it wraps to. A one-line row is as tall as the box, its line centred
+    // on it.
+    taskRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
     rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 },
     // The website's checkbox (#731): a rounded box with a field's edge, filled in --brand-strong
     // once done, with a drawn tick in it.
@@ -64,8 +66,8 @@ export function stylesFor(theme: Theme) {
       justifyContent: 'center',
     },
     checked: { backgroundColor: theme.brandStrong, borderColor: theme.brandStrong },
-    // The website's tick: an L of two borders turned 45°, raised by 2 so that the turned L, whose
-    // corner sits low, looks centred in the box.
+    // The website's tick: an L of two borders turned 45°. Its margin of -2, which the centring
+    // halves as the website's grid does, raises it by 1: the turned L's corner sits low.
     tick: {
       width: 8.5,
       height: 13.5,
