@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react-native'
 import type { Session } from './session'
 import { TaskFestApp, type Dependencies } from './TaskFestApp'
-import { HOUR, dependencies as appDependencies, memorySessions } from './testing'
+import { dependencies as appDependencies, HOUR, memorySessions, openCompleted } from './testing'
 import { variants } from './variants'
 import type { Task } from './web'
 
@@ -52,7 +52,9 @@ describe('the weekday beside today and tomorrow (#337)', () => {
   it('names it beside a completed task done today too', async () => {
     await render(<TaskFestApp variant={variants.dev} language="en" dependencies={dependencies()} />)
 
-    const row = await screen.findByTestId('task-4')
+    await screen.findByText('Completed (1)')
+    await openCompleted()
+    const row = screen.getByTestId('task-4')
     expect(within(row).getByText('Today')).toBeOnTheScreen()
     expect(within(row).getByText('Saturday')).toBeOnTheScreen()
   })

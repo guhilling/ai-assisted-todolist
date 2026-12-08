@@ -3,7 +3,7 @@ import { AppState } from 'react-native'
 import { SignedOutError } from './api'
 import type { Session } from './session'
 import { TaskFestApp, type Dependencies } from './TaskFestApp'
-import { HOUR, NOW, dependencies as appDependencies, foreground, memorySessions, tasks, tokenWith } from './testing'
+import { dependencies as appDependencies, foreground, HOUR, memorySessions, NOW, openCompleted, tasks, tokenWith } from './testing'
 import { variants } from './variants'
 
 // An opaque token: the sign-in's own tokens are made in the tests that need one.
@@ -105,6 +105,7 @@ describe('the app', () => {
     expect(screen.getByText('Tomorrow')).toBeOnTheScreen()
     expect(screen.getByText('Book the train')).toBeOnTheScreen()
     expect(screen.getByText('Completed (1)')).toBeOnTheScreen()
+    await openCompleted()
     expect(screen.getByText('Pay the rent')).toBeOnTheScreen()
   })
 

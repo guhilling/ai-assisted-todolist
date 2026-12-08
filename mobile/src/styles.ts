@@ -54,6 +54,33 @@ export function stylesFor(theme: Theme) {
     /** The weekday, with its dot before it, 8 apart. */
     weekdayItem: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
     sectionWeekday: { ...sectionText, fontFamily: font.sectionWeekday },
+    // The completed section's title (#731): the website's summary, its disclosure triangle before
+    // it, pointing right while closed and down once open.
+    completedSummary: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4, alignSelf: 'flex-start' },
+    disclosure: {
+      width: 0,
+      height: 0,
+      borderLeftWidth: 9,
+      borderTopWidth: 5,
+      borderBottomWidth: 5,
+      borderLeftColor: theme.text,
+      borderTopColor: 'transparent',
+      borderBottomColor: 'transparent',
+    },
+    disclosureOpen: { transform: [{ rotate: '90deg' }] },
+    // What happens to completed tasks, and Clear, at the right: the website's `.completed-actions`.
+    completedActions: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      rowGap: 8,
+      columnGap: 16,
+    },
+    completedNote: { flexGrow: 1, flexShrink: 1, flexBasis: 256, fontSize: 14, fontFamily: font.text, color: theme.textMuted },
+    /** The website's quiet button: no ground, the muted colour, a pill a finger's height. */
+    mutedButton: { minHeight: 44, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center' },
+    mutedButtonText: { fontFamily: font.text, fontSize: 16, color: theme.textMuted, textAlign: 'center' },
     overdue: { color: theme.danger },
     // A task's row, and its files below it (#274), between one line and the next: the website's
     // spacing and rule (#731).

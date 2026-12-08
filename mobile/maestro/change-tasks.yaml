@@ -41,6 +41,8 @@ name: Change the board
 - extendedWaitUntil:
     visible: "Completed \\(1\\)"
     timeout: 10000
+# The completed section is closed until its title is tapped, as on the website (#731).
+- tapOn: "Completed \\(1\\)"
 - takeScreenshot: 07-completed
 
 - tapOn: "Water the orchids"

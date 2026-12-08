@@ -4,7 +4,7 @@ import { AttachmentRefusedError, type BoardTask } from './api'
 import { CameraRefusedError } from './pick'
 import type { Session } from './session'
 import { TaskFestApp, type Dependencies } from './TaskFestApp'
-import { HOUR, dependencies as appDependencies, memorySessions, tokenWith } from './testing'
+import { dependencies as appDependencies, HOUR, memorySessions, openCompleted, tokenWith } from './testing'
 import type { PickedFile } from './upload'
 import { variantOf } from './variants'
 
@@ -140,7 +140,17 @@ describe('attaching a file in the editor (#274)', () => {
   })
 
   it("offers nothing to attach to a completed task, whose files may only be opened", async () => {
-    const { editor } = await editTask(dependencies({ fetchTasks: jest.fn().mockResolvedValue([{ ...task, state: 'DONE' }]) }))
+    await render(
+      <TaskFestApp
+        variant={variantOf('dev', {})}
+        language="en"
+        dependencies={dependencies({ fetchTasks: jest.fn().mockResolvedValue([{ ...task, state: 'DONE' }]) })}
+      />,
+    )
+    await screen.findByText('Completed (1)')
+    await openCompleted()
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Edit "Water the plants"' }))
+    const editor = await screen.findByTestId('task-form')
 
     expect(within(editor).queryByRole('button', { name: 'Choose a file' })).toBeNull()
   })
