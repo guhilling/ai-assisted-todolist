@@ -242,14 +242,29 @@ export function stylesFor(theme: Theme) {
     formFields: { flex: 1 },
     // The form's head, Cancel and Add above its fields, which the keyboard never covers (#679).
     formHead: { padding: 16, gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border },
-    // The brand, and the documentation and the account beside it: these wrap below the brand
-    // rather than leave the screen, in German or with large text on a narrow phone.
-    boardHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8 },
-    headActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginLeft: 'auto' },
+    // The website's band of the logo's green along the top (#731), the screen's whole width.
+    brandBand: { height: 4, marginHorizontal: -16, backgroundColor: theme.brand },
+    // The website's head (#731): the name, and the avatar at the other end, over a rule.
+    boardHead: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: 16,
+      paddingTop: 16,
+      paddingBottom: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+    },
+    appTitle: { fontSize: 24, fontFamily: font.brand, letterSpacing: -0.01 * 24, color: theme.accent },
+    avatar: { width: 28, height: 28, borderRadius: 14 },
+    avatarInitials: { alignItems: 'center', justifyContent: 'center', backgroundColor: theme.accent },
+    avatarText: { fontSize: 14, fontFamily: font.strong, letterSpacing: 0.02 * 14, color: theme.accentContrast },
+    // The website's footer under the board (#731): 48 below it, over a rule.
+    boardFooter: { marginTop: 32, paddingTop: 16, borderTopWidth: 1, borderTopColor: theme.border, flexDirection: 'row' },
     // The sign-in's link to the documentation, at its top right as on the board (#384); laid over
     // the screen, so the sign-in below stays centred on it.
     signedOutHead: { position: 'absolute', top: 8, right: 0, zIndex: 1 },
-    brand: { fontSize: 20, fontFamily: font.brand, color: theme.brandStrong },
     /** A zoned task's zone on its row (#523), in the green of the name above the board. */
     // Its own face, neither red nor bold beside an overdue date, as on the website.
     zone: { color: theme.brandStrong, fontFamily: font.text },

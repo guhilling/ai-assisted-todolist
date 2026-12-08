@@ -41,6 +41,7 @@ import {
   settledInTurn,
   todayIso,
   type Attachment,
+  type CurrentUser,
   type Language,
   type Messages,
   type Task,
@@ -82,6 +83,8 @@ export type Dependencies = {
    */
   appSessions: { start: Trade; end(token: string): Promise<void> }
   fetchTasks(caller: Caller): Promise<BoardTask[]>
+  /** Who is signed in (#731): their name and picture, for the board's avatar. */
+  fetchCurrentUser(caller: Caller): Promise<CurrentUser>
   changes: TaskChanges
   /** A task's files (#274): links that show them, signed for a limited time, and removing one. */
   attachments?: {
@@ -272,6 +275,7 @@ export function TaskFestApp({
     apple,
     appSessions,
     fetchTasks,
+    fetchCurrentUser,
     fetchMinimumAppVersion,
     appVersion,
     now,
@@ -648,6 +652,9 @@ export function TaskFestApp({
     return () => loads.current !== at
   }, [])
 
+  /** Who the backend says is signed in, for the board's avatar (#731); null until it has said. */
+  const [user, setUser] = useState<CurrentUser | null>(null)
+
   const showBoard = useCallback(
     async (session: Session) => {
       const signedOut = sinceSignIn()
@@ -669,6 +676,12 @@ export function TaskFestApp({
           // At every load, which sends only what the backend does not know yet: a new session's
           // registration, after every sign-in, or a new token (#277).
           registerForPush(session)
+          // Who it is, for the avatar (#731), at every load, as the website asks at every visit:
+          // the board does not wait for it, and without it the avatar shows the email's initials.
+          fetchCurrentUser({ baseUrl: variant.apiBaseUrl, token: session.token }).then(
+            (who) => signedOut() || setUser(who),
+            () => undefined,
+          )
         }
       } catch (failure) {
         // A later load decides: it has the same session, and its answer is the newer one.
@@ -682,7 +695,7 @@ export function TaskFestApp({
         }
       }
     },
-    [fetchTasks, keep, loadFailed, now, offerExactIfWanted, offerIfAsked, registerForPush, signOut, sinceLoad, sinceSignIn, variant.apiBaseUrl],
+    [fetchCurrentUser, fetchTasks, keep, loadFailed, now, offerExactIfWanted, offerIfAsked, registerForPush, signOut, sinceLoad, sinceSignIn, variant.apiBaseUrl],
   )
 
   /** Takes what another app shared, if anything, to show once the board can take it (#355). */
@@ -2041,6 +2054,8 @@ export function TaskFestApp({
               onUndo={() => void undo()}
               onDismissUndo={dismissUndo}
               onAccount={() => setAccount({})}
+              // The backend's word on who it is, once it is about this board's account; its email until then.
+              who={user && user.email === state.email ? user : { email: state.email ?? '' }}
               kept={
                 state.kept === 'failed'
                   ? { failed: true, since: describeTime(state.loadedAt, language) }

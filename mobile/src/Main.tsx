@@ -24,6 +24,7 @@ import {
   discardDraft,
   endAppSession,
   fetchMinimumAppVersion,
+  fetchCurrentUser,
   fetchTasks,
   registerDevice,
   removeAttachment,
@@ -339,6 +340,7 @@ const dependencies: Dependencies = {
   },
   // Every request names the app's release (#268).
   fetchTasks: (caller) => fetchTasks({ ...caller, appVersion }),
+  fetchCurrentUser: (caller) => fetchCurrentUser({ ...caller, appVersion }),
   changes: {
     create: (caller, input) => createTask({ ...caller, appVersion }, input),
     update: (caller, task) => updateTask({ ...caller, appVersion }, task),

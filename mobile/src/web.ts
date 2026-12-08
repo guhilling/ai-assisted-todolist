@@ -18,12 +18,14 @@ export type {
   DeviceRegistration,
   TaskCreateRequest as TaskInput,
   TaskImportance,
+  CurrentUserResponse as CurrentUser,
   TaskResponse as Task,
   TaskState,
 } from '../../frontend/src/generated/types'
 export {
   validateAppSessionResponse,
   validateAttachmentResponse,
+  validateCurrentUserResponse,
   validateDraftResponse,
   validateLinkResponse,
   validateRefusalResponse,
@@ -38,6 +40,7 @@ export { catalogues, type Messages } from '../../frontend/src/i18n/messages'
 export { chooseLanguage, localeOf, type Language } from '../../frontend/src/i18n/language'
 export { NotDatedBackError, needsDatingBack, restoreInput } from '../../frontend/src/restore'
 export { aboutUrl, imprintUrl, privacyUrls, termsUrls } from '../../frontend/src/links'
+export { initialsFor } from '../../frontend/src/initials'
 export { confirmsEmail } from '../../frontend/src/confirmsEmail'
 export { storageUrl } from '../../frontend/src/storage'
 export { isWebAddress, LINK_CONTENT_TYPE } from '../../frontend/src/webAddress'

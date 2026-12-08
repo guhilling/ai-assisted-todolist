@@ -116,6 +116,7 @@ export function dependencies(overrides: Partial<Dependencies> = {}): Dependencie
     // A backend that trades every ID token, for a session whose token is the same: the tests tell whose it is by it.
     appSessions: { start: jest.fn(async (token: string) => ({ token, expiresAt: Date.UTC(2100, 0, 1) })), end: jest.fn().mockResolvedValue(undefined) },
     fetchTasks: jest.fn().mockResolvedValue(tasks),
+    fetchCurrentUser: jest.fn().mockResolvedValue({ email: 'ada@example.com', name: null, pictureUrl: null }),
     fetchMinimumAppVersion: jest.fn().mockResolvedValue('0.0.0'),
     changes: { create: jest.fn(), update: jest.fn(), remove: jest.fn(), restore: jest.fn() },
     deleteAccount: jest.fn().mockResolvedValue(undefined),

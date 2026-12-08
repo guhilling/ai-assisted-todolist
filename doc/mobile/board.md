@@ -2,11 +2,12 @@
 
 The app's one screen once signed in (#267, #271): the website's board, in the website's sections,
 order, words and colours — *Today* and *Tomorrow* with their weekday beside them (#337) — and
-everything the website does with a task; its files are in
-[files.md](files.md). **Account**,
-at its head, opens the account sheet ([account.md](account.md)); **About ↗** beside it opens the
-documentation's landing page in the browser — the page the website's footer links as *About* —
-and the sign-in has it at its top as well (#384).
+everything the website does with a task; its files are in [files.md](files.md). Its head is the
+website's (#731): the band of the logo's green along the top, the name in the accent colour, and the
+avatar of whoever is signed in — the picture the backend has (`/api/auth/me`), or their initials —
+which opens the account sheet ([account.md](account.md)). **About ↗**, in a footer under the board
+as in the website's, opens the documentation's landing page in the browser, and the sign-in has it
+at its top as well (#384).
 
 ## What it does
 
