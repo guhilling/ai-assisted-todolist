@@ -146,11 +146,11 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
   after three attempts; one of TaskFest's that comes and goes and is no crash passes on a retry,
   with a warning only, as Gunnar decided:
   [the decision](../decisions/mobile-app.md#the-ios-share-check-retries-every-failure-but-a-crash).
-  Within each flow, a share that hands nothing over in 90 s is still made once more from a
-  restarted Photos or Safari, and *Open* is tapped again while iOS still asks. The flows wait up to
-  120 s for Safari's share sheet and 150 s for the sign-in, and `run-on-simulator.sh` starts the app
-  until its sign-in shows and Photos until its grid does before the shares (`warm-up-app.yaml`,
-  `warm-up-photos.yaml`): a process's first start on the fresh simulator may take over a minute.
+  Each flow makes its share once, and an attempt fails when nothing is handed over in 90 s. The
+  flows wait up to 120 s for Safari's share sheet and 150 s for the sign-in, and
+  `run-on-simulator.sh` starts the app until its sign-in shows and Photos until its grid does before
+  the shares (`warm-up-app.yaml`, `warm-up-photos.yaml`): a process's first start on the fresh
+  simulator may take over a minute.
 - What the check found in the app (#714): its start twice stayed on its spinner, waiting for the
   reminders of no session to be cleared, apparently with no answer from iOS's notifications service.
   Clearing the reminders is now waited for 3 s at most, at the start and at a sign-out, and finishes
