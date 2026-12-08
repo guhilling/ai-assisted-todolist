@@ -43,6 +43,10 @@ name: Change the board
     timeout: 10000
 - takeScreenshot: 07-completed
 
+# Under the board's taller rows (#731), the completed task can stand below the screen's edge.
+- scrollUntilVisible:
+    element:
+      text: "Water the orchids"
 - tapOn: "Water the orchids"
 - tapOn: "Delete"
 - assertVisible: "Task deleted"
