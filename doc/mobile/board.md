@@ -17,16 +17,21 @@ and the sign-in has it at its top as well (#384).
   draws the dots as the website does — hollow, solid, ringed, not by colour alone — and shows an
   overdue row's date in red.
 
-- **A task's due time** (#475) — a task with a time shows it under its description:
+- **A task's row** (#731) — as on the website: the description, and under it one line with the
+  importance dot, the date where the section's heading does not say it, *Today* and *Tomorrow*
+  with their weekday, and the time, each apart from the next by a "·".
+
+- **A task's due time** (#475) — a task with a time shows it in the line under its description:
   "10:00" for one that follows wherever its owner is. **A task tied to a time zone names its zone
   first** (#523), its city followed by a colon, in the green of the name above the board:
   "Berlin: 10:00", even when the phone is in that zone. Most tasks have none, so the few that have
   one stand out. When the phone is in another zone, the time on the phone follows: "Berlin: 10:00,
   04:00 here". It is filed under its own date, the zone's, and when the phone's day differs, both
-  days are named: "Berlin: Tue 01:00, Mon 19:00 here". The website does the same, with the zone
-  before the row's date, or before its time under Today and Tomorrow, whose headings say the
-  date. The phone needs no time-zone data for this; the backend's `dueAt` is the moment, and the
-  phone's clock reads it. After a change of the phone's zone the board follows as soon as the app
+  days are named: "Berlin: Tue 01:00, Mon 19:00 here". Where the row says its date too, the zone
+  stands before the date instead, as on the website: "Berlin: Tue · Tue 01:00, Mon 19:00 here".
+  Under Today and Tomorrow, whose headings say the date, it stands before the time. The phone
+  needs no time-zone data for this; the backend's `dueAt` is the moment, and the phone's clock
+  reads it. After a change of the phone's zone the board follows as soon as the app
   comes back to the foreground (#526), without a restart: see
   [reminders.md](reminders.md#the-phones-time-zone-in-the-javascript-engine). The app sends a
   task's time and zone back with every change, and an undo puts them back too, so no edit or undo

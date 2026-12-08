@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native'
+import { render, screen, within } from '@testing-library/react-native'
 import type { Session } from './session'
 import { TaskFestApp, type Dependencies } from './TaskFestApp'
 import { HOUR, dependencies as appDependencies, memorySessions } from './testing'
@@ -35,8 +35,8 @@ describe('the weekday beside today and tomorrow (#337)', () => {
   it('names the day beside the Today and Tomorrow headings, which keep their names', async () => {
     await render(<TaskFestApp variant={variants.dev} language="en" dependencies={dependencies()} />)
 
-    expect(await screen.findByText('Today')).toBeOnTheScreen()
-    expect(screen.getByText('Tomorrow')).toBeOnTheScreen()
+    expect(within(await screen.findByLabelText('Today · Saturday')).getByText('Today')).toBeOnTheScreen()
+    expect(within(screen.getByLabelText('Tomorrow · Sunday')).getByText('Tomorrow')).toBeOnTheScreen()
     expect(screen.getByTestId('weekday-today')).toHaveTextContent('Saturday')
     expect(screen.getByTestId('weekday-tomorrow')).toHaveTextContent('Sunday')
     // "This week" lists its weekdays on the rows already.
@@ -52,13 +52,15 @@ describe('the weekday beside today and tomorrow (#337)', () => {
   it('names it beside a completed task done today too', async () => {
     await render(<TaskFestApp variant={variants.dev} language="en" dependencies={dependencies()} />)
 
-    expect(await screen.findByText('Today · Saturday')).toBeOnTheScreen()
+    const row = await screen.findByTestId('task-4')
+    expect(within(row).getByText('Today')).toBeOnTheScreen()
+    expect(within(row).getByText('Saturday')).toBeOnTheScreen()
   })
 
   it('in the language the app speaks', async () => {
     await render(<TaskFestApp variant={variants.dev} language="de" dependencies={dependencies()} />)
 
-    expect(await screen.findByText('Heute')).toBeOnTheScreen()
+    expect(within(await screen.findByLabelText('Heute · Samstag')).getByText('Heute')).toBeOnTheScreen()
     expect(screen.getByTestId('weekday-today')).toHaveTextContent('Samstag')
   })
 })

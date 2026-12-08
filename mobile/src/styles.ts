@@ -50,9 +50,10 @@ export function stylesFor(theme: Theme) {
       borderBottomWidth: 1,
       borderBottomColor: theme.border,
     },
-    // The checkbox at the top of the row, as on the website (#731): beside a description's first
-    // line, however many it wraps to.
-    row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    // The checkbox at the top of a task's row, as on the website (#731): beside a description's
+    // first line, however many it wraps to.
+    taskRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
     rowBody: { flex: 1 },
     // The website's checkbox (#731): a rounded box with a field's edge, filled in --brand-strong
     // once done, with a drawn tick in it.
@@ -66,8 +67,8 @@ export function stylesFor(theme: Theme) {
       justifyContent: 'center',
     },
     checked: { backgroundColor: theme.brandStrong, borderColor: theme.brandStrong },
-    // The website's tick: an L of two borders turned 45°, raised by 2 so that the turned L, whose
-    // corner sits low, looks centred in the box.
+    // The website's tick: an L of two borders turned 45°. Its margin of -2, which the centring
+    // halves as the website's grid does, raises it by 1: the turned L's corner sits low.
     tick: {
       width: 8.5,
       height: 13.5,
@@ -77,12 +78,17 @@ export function stylesFor(theme: Theme) {
       borderBottomWidth: 2.5,
       transform: [{ rotate: '45deg' }],
     },
-    /** A task's description on its row: the website's body text, 16 on lines of 22.4 (#731). */
+    /**
+     * A task's description on its row: the website's body text, 16 on lines of 22.4 (#731), beside
+     * which the 24 px box overhangs by under a pixel, as on the website.
+     */
     taskDescription: { fontSize: 16, lineHeight: 22.4, fontFamily: font.text, color: theme.text },
-    // The line under it (#731): the importance dot, then when the task is due, the items apart.
-    // Raised from the description by 2, the website's optical nudge.
+    // The line under it (#731): the importance dot, then when the task is due, its items apart.
+    // 2 below the description: the website's optical nudge.
     meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 2 },
     metaText: { fontSize: 14, lineHeight: 19.6, fontFamily: font.text, color: theme.textMuted },
+    /** A due time (#476): its digits keep their width, so rows' times line up, as on the website. */
+    time: { fontVariant: ['tabular-nums'] },
     // As on the website, a ring in the level's colour, told apart by fill as well (#335): hollow,
     // solid, solid with a halo.
     dot: { width: 9, height: 9, borderRadius: 4.5, borderWidth: 2 },

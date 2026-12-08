@@ -6,7 +6,9 @@ name: Change the board
 - runFlow: sign-in.yaml
 
 # The task seed-stack.sh gave a time in Tokyo, at that time there and on the emulator's UTC (#475).
-- assertVisible: "Tokyo: 10:00, 01:00 here"
+# Filed under Later, it says its date too, and the zone leads the date, as on the website (#731).
+- assertVisible: "Tokyo: .+"
+- assertVisible: "10:00, 01:00 here"
 
 - tapOn: "Add a task"
 - tapOn:

@@ -1,43 +1,39 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { stylesFor } from './styles'
-import { light } from './theme'
+import { cssName, websiteBlock } from './testing'
+import { light, type Theme } from './theme'
 
 /**
  * The app's sizes and shapes beside the website's (#731), as `theme.test.ts` sets its colours
- * beside them: read from `App.css`, each `var(--…)` in it replaced by its light value at `:root`.
+ * beside them. A size in `App.css` may be a custom property of its `:root`; a colour is checked by
+ * its name, against styles made with each colour's name for its value, since two colours can have
+ * the same value and only one of them is the website's.
  */
-const css = readFileSync(join(__dirname, '../../frontend/src/App.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const root = websiteBlock(':root')
 
-/** The declarations of the first block that follows `marker`. */
-function block(marker: string) {
-  const start = css.indexOf(marker)
-  if (start < 0) throw new Error(`App.css has no ${marker}`)
-  const body = css.slice(css.indexOf('{', start) + 1, css.indexOf('}', start))
-  return Object.fromEntries([...body.matchAll(/([a-z0-9-]+):\s*([^;]+);/g)].map((match) => [match[1], match[2].trim()]))
+/** The website's rule for exactly `selector`. */
+function rule(selector: string) {
+  return websiteBlock(`\n${selector} {`)
 }
 
-const root = block(':root')
-
-/** The website's rule for exactly `selector`, its custom properties resolved. */
-function rule(selector: string): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(block(`\n${selector} {`)).map(([name, value]) => [
-      name,
-      value.replace(/var\((--[a-z0-9-]+)\)/g, (_, property: string) => root[property]),
-    ]),
-  )
-}
-
-/** The website's 1rem, its `:root`'s font size. */
-const REM = Number.parseFloat(root['font-size'])
-
-/** `24px` as 24, `0.875rem` as 14; `2px solid …` as 2. */
+/** `24px` as 24, `0.875rem` as 14, `var(--space-6)` as its value at `:root`; `2px solid …` as 2. */
 function px(value: string): number {
-  return Number.parseFloat(value) * (value.split(/\s+/)[0].endsWith('rem') ? REM : 1)
+  const first = value.split(/\s+/)[0]
+  const property = /^var\((--[a-z0-9-]+)\)$/.exec(first)?.[1]
+  if (property) {
+    if (!(property in root)) throw new Error(`App.css's :root has no ${property}`)
+    return px(root[property])
+  }
+  return Number.parseFloat(first) * (first.endsWith('rem') ? px(root['font-size']) : 1)
 }
 
-const styles = stylesFor(light)
+/** The colour a declaration such as `2px solid var(--field-edge)` names: `--field-edge`. */
+function colour(value: string) {
+  const name = /var\((--[a-z0-9-]+)\)/.exec(value)?.[1]
+  if (!name) throw new Error(`${value} names no colour of the website's`)
+  return name
+}
+
+const styles = stylesFor(Object.fromEntries(Object.keys(light).map((key) => [key, cssName(key)])) as Theme)
 
 describe('the app’s checkbox', () => {
   const box = rule('.task-check')
@@ -48,14 +44,17 @@ describe('the app’s checkbox', () => {
       height: px(box.height),
       borderRadius: px(box['border-radius']),
       borderWidth: px(box.border),
-      borderColor: box.border.split(/\s+/)[2],
+      borderColor: colour(box.border),
     })
   })
 
   it('is filled as the website’s once done', () => {
     const checked = rule('.task-check:checked')
 
-    expect(styles.checked).toMatchObject({ backgroundColor: checked.background, borderColor: checked['border-color'] })
+    expect(styles.checked).toMatchObject({
+      backgroundColor: colour(checked.background),
+      borderColor: colour(checked['border-color']),
+    })
   })
 
   it('holds the website’s drawn tick', () => {
@@ -69,34 +68,34 @@ describe('the app’s checkbox', () => {
       marginTop: px(tick['margin-top']),
       borderRightWidth: right,
       borderBottomWidth: bottom,
-      borderColor: tick.border.split(/\s+/)[1],
-      transform: [{ rotate: tick.transform.match(/rotate\((.+)\)/)?.[1] }],
+      borderColor: colour(tick.border),
+      transform: [{ rotate: /rotate\((.+)\)/.exec(tick.transform)?.[1] }],
     })
   })
 
   it('stands at the top of its row, as the website’s does', () => {
-    expect(styles.row.alignItems).toBe(rule('.task-row')['align-items'])
+    expect(styles.taskRow.alignItems).toBe(rule('.task-row')['align-items'])
   })
 })
 
 describe('the app’s task row', () => {
   const row = rule('.task-row')
+
   it('has the website’s spacing and rule', () => {
     const [vertical, horizontal] = row.padding.split(/\s+/).map((value) => px(value))
 
-    expect(styles.row.gap).toBe(px(row.gap))
+    expect(styles.taskRow.gap).toBe(px(row.gap))
     expect(styles.rowWithFiles).toMatchObject({
       paddingVertical: vertical,
       paddingHorizontal: horizontal,
       borderBottomWidth: px(row['border-bottom']),
+      borderBottomColor: colour(row['border-bottom']),
     })
   })
 
   it('says its description in the website’s body text', () => {
-    expect(styles.taskDescription).toMatchObject({
-      fontSize: px(root['font-size']),
-      lineHeight: px(root['font-size']) * Number(root['line-height']),
-    })
+    expect(styles.taskDescription).toMatchObject({ fontSize: px(root['font-size']), color: colour(root.color) })
+    expect(styles.taskDescription.lineHeight).toBeCloseTo(px(root['font-size']) * Number(root['line-height']))
   })
 
   it('has the website’s meta line under it', () => {
@@ -108,11 +107,8 @@ describe('the app’s task row', () => {
       flexWrap: meta['flex-wrap'],
       alignItems: meta['align-items'],
     })
-    expect(styles.metaText).toMatchObject({
-      fontSize: px(meta['font-size']),
-      lineHeight: px(meta['font-size']) * Number(root['line-height']),
-      color: meta.color,
-    })
+    expect(styles.metaText).toMatchObject({ fontSize: px(meta['font-size']), color: colour(meta.color) })
+    expect(styles.metaText.lineHeight).toBeCloseTo(px(meta['font-size']) * Number(root['line-height']))
   })
 
   it('marks importance with the website’s dot, ringed on every level', () => {
@@ -124,5 +120,8 @@ describe('the app’s task row', () => {
       borderRadius: px(dot.width) / 2,
       borderWidth: px(dot.border),
     })
+    for (const level of ['LOW', 'MEDIUM', 'HIGH'] as const) {
+      expect(styles[`importance${level}`].borderColor).toBe(colour(rule(`.task-importance--${level.toLowerCase()}`).color))
+    }
   })
 })
