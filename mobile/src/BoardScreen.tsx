@@ -297,11 +297,13 @@ export function BoardScreen({
                 accessibilityLabel={weekday ? messages.dates.withWeekday(title, weekday) : undefined}
               >
                 <Text style={[styles.sectionTitle, section.bucket === 'overdue' && styles.overdue]}>{title}</Text>
-                {weekday ? <Text style={styles.sectionWeekday}>·</Text> : null}
                 {weekday ? (
-                  <Text testID={`weekday-${section.bucket}`} style={styles.sectionWeekday}>
-                    {weekday}
-                  </Text>
+                  <View style={styles.weekdayItem}>
+                    <Text style={styles.sectionWeekday}>·</Text>
+                    <Text testID={`weekday-${section.bucket}`} style={styles.sectionWeekday}>
+                      {weekday}
+                    </Text>
+                  </View>
                 ) : null}
               </View>
               {/* As on the website, the heading already says when a task is due today or tomorrow. */}

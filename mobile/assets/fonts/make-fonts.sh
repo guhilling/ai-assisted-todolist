@@ -40,11 +40,16 @@ cut_font() {
       700) name=Bold ;;
       *) echo "make-fonts.sh: no name for weight $weight" >&2 && exit 1 ;;
     esac
-    if [[ $stem-$weight == SpaceGrotesk-600 ]]; then
-      # Space Grotesk names no 600, which the website's section titles use, so the instancer cannot
-      # name it: the cut is named here, as the instancer names the others.
+    # The instancer names a weight the variable font names. Space Grotesk names no 600, which the
+    # website's section titles use, so such a cut is named here as the instancer names the others,
+    # with the Python that runs fonttools itself, wherever that was installed.
+    if ! fonttools varLib.instancer -q --update-name-table -o "$work/$stem-$name.ttf" \
+      "$work/$stem.ttf" "wght=$weight" 2> "$work/instancer.log"; then
+      grep -q 'Cannot find Axis Values' "$work/instancer.log" || { cat "$work/instancer.log" >&2; exit 1; }
       fonttools varLib.instancer -q -o "$work/$stem-$name.ttf" "$work/$stem.ttf" "wght=$weight"
-      python3 -I - "$work/$stem-$name.ttf" "$stem" "$name" <<'PYTHON'
+      local python
+      read -r -a python < <(sed -n '1s/^#! *//p' "$(command -v fonttools)")
+      "${python[@]}" -I - "$work/$stem-$name.ttf" "$stem" "$name" <<'PYTHON'
 import sys
 from fontTools.ttLib import TTFont
 
@@ -53,16 +58,17 @@ font = TTFont(path)
 names = font["name"]
 # The typographic family: name 1 is the variable font's default instance, "Space Grotesk Light".
 family = names.getDebugName(16)
-for record in [r for r in names.names if r.nameID in (16, 17, 25)]:
-    names.removeNames(nameID=record.nameID)
-for nameID, value in {1: f"{family} {style}", 2: "Regular", 3: f"{stem}-{style}",
-                      4: f"{family} {style}", 6: f"{stem}-{style}", 16: family, 17: style}.items():
+if not family:
+    sys.exit(f"make-fonts.sh: {path} has no typographic family name to name its {style} after")
+# Its unique ID as the others': version, vendor, PostScript name.
+unique = names.getDebugName(3).rsplit(";", 1)[0] + f";{stem}-{style}"
+for nameID in (16, 17, 25):
+    names.removeNames(nameID=nameID)
+for nameID, value in {1: f"{family} {style}", 2: "Regular", 3: unique, 4: f"{family} {style}",
+                      6: f"{stem}-{style}", 16: family, 17: style}.items():
     names.setName(value, nameID, 3, 1, 0x409)
 font.save(path)
 PYTHON
-    else
-      fonttools varLib.instancer -q --update-name-table -o "$work/$stem-$name.ttf" "$work/$stem.ttf" \
-        "wght=$weight"
     fi
     pyftsubset "$work/$stem-$name.ttf" --unicodes="$latin" --layout-features='*' --name-IDs='*' \
       --output-file="$work/out/$stem-$name.ttf"
