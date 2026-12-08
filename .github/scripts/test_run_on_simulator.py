@@ -62,6 +62,20 @@ case $outcome in
   extension-crash*) report expo-sharing-extension de.hilling.taskfest.dev.expo-sharing-extension ;;
   photos-crash*) report MobileSlideShow com.apple.mobileslideshow ;;
 esac
+# Failures whose reason is in the JUnit report too, as real Maestro writes it: when its driver goes
+# away, the console says no more than how long the flow ran.
+case $outcome in
+  driver-lost)
+    echo "[Failed] $flow (18s)"
+    printf '<testsuites><testsuite><testcase><failure>%s\\n\\tat %s</failure></testcase></testsuite></testsuites>\\n' \\
+      'maestro.DeviceUnreachableException: Device became unreachable during deviceInfo' \\
+      'maestro.drivers.IOSDriver.runDeviceCall(IOSDriver.kt:658)' > "$report_to"
+    exit 1 ;;
+  fail-reported)
+    echo "[Failed] $flow (Assertion is false: \\"Sign in with Keycloak\\" is visible)"
+    echo '<testsuites><testsuite><testcase><failure>Assertion is false: &quot;Sign in with Keycloak&quot; is visible</failure></testcase></testsuite></testsuites>' > "$report_to"
+    exit 1 ;;
+esac
 if [[ $outcome == pass || $outcome == *-passed ]]; then
   echo "[Passed] $flow"
   exit 0
@@ -228,6 +242,20 @@ class RunOnSimulatorTest(unittest.TestCase):
         self.assertIn("share-link: passed on attempt 2", summary)
         self.assertIn('Attempt 1: [Failed] share-link (Assertion is false: "Sign in with Keycloak" is visible)',
                       summary)
+
+    def test_the_reason_only_the_report_gives_is_in_the_summary_and_the_warning(self):
+        status, printed = self.share("share-link=driver-lost,pass")
+
+        self.assertEqual(status, 0)
+        reason = "maestro.DeviceUnreachableException: Device became unreachable during deviceInfo"
+        self.assertIn(f"Attempt 1: [Failed] share-link (18s) ({reason})\n", self.summary.read_text())
+        self.assertIn(reason, printed)
+
+    def test_a_reason_the_console_gives_too_is_given_once(self):
+        self.share("share-link=fail-reported,pass")
+
+        self.assertIn('Attempt 1: [Failed] share-link (Assertion is false: "Sign in with Keycloak" is visible)\n',
+                      self.summary.read_text())
 
     def test_the_step_summary_after_a_crash(self):
         self.share("share-photo=crash")

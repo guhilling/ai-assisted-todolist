@@ -112,6 +112,20 @@ taskfest_crashed() {
   return $crashed
 }
 
+# Why Maestro failed an attempt, as its JUnit report says: the first line of the failure, or
+# nothing. When Maestro's driver goes away, its console says no more than how long the flow ran.
+reported_reason() {
+  python3 -c '
+import sys, xml.etree.ElementTree as tree
+try:
+    failure = tree.parse(sys.argv[1]).find(".//failure")
+except (OSError, tree.ParseError):
+    sys.exit()
+if failure is not None and (failure.text or "").strip():
+    print(failure.text.strip().splitlines()[0])
+' "$1"
+}
+
 started=$(date -u +%s)
 warm_up boot
 simulator_log "$started" "$out/warm-up-simulator.log"
@@ -139,8 +153,10 @@ for flow in share-photo share-link; do
       --format junit --output "maestro-ios-$flow-$attempt.xml" 2>&1 | tee "$console" || attempt_status=1
     last_failed=$attempt_status
     if (( attempt_status != 0 )); then
-      # The line Maestro failed on, or its last.
+      # The line Maestro failed on, or its last, and the report's reason when that line lacks it.
       failure=$(grep -m 1 '^\[Failed\]' "$console" || tail -n 1 "$console")
+      reason=$(reported_reason "maestro-ios-$flow-$attempt.xml") || reason=
+      if [[ -n $reason && $failure != *"$reason"* ]]; then failure="$failure ($reason)"; fi
       failures+=("Attempt $attempt: $failure")
     fi
     if taskfest_crashed; then
