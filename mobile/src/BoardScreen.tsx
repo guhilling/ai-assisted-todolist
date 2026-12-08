@@ -373,7 +373,7 @@ function Offer({
   )
 }
 
-/** The website's undo toast, as a bar above the add button: instead of "are you sure?". */
+/** The website's undo toast, floating above the add button (#731): instead of "are you sure?". */
 function UndoOffer({
   count,
   messages,
@@ -393,19 +393,23 @@ function UndoOffer({
   }, [onDismiss])
 
   return (
-    <View accessibilityRole="alert" style={styles.undo}>
-      <Text style={styles.description}>{messages.undo.deleted(count)}</Text>
-      <Pressable accessibilityRole="button" style={styles.quietButton} onPress={onUndo}>
-        <Text style={styles.quietButtonText}>{messages.undo.undo}</Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={messages.undo.dismiss}
-        style={styles.quietButton}
-        onPress={onDismiss}
-      >
-        <Text style={styles.quietButtonText}>×</Text>
-      </Pressable>
+    // Taps beside the toast reach the board under it.
+    <View pointerEvents="box-none" style={styles.undoPlace}>
+      <View accessibilityRole="alert" style={styles.undo}>
+        <Text style={styles.undoText}>{messages.undo.deleted(count)}</Text>
+        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.undoAction, pressed && styles.pressed]} onPress={onUndo}>
+          <Text style={styles.undoActionText}>{messages.undo.undo}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={messages.undo.dismiss}
+          hitSlop={6}
+          style={({ pressed }) => [styles.undoDismiss, pressed && styles.pressed]}
+          onPress={onDismiss}
+        >
+          <Text style={styles.undoDismissText}>×</Text>
+        </Pressable>
+      </View>
     </View>
   )
 }

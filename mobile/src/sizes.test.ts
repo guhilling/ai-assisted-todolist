@@ -185,3 +185,39 @@ describe('the app’s sections', () => {
     expect(styles.section.gap).toBe(px(title.margin.split(/\s+/)[2]))
   })
 })
+
+describe('the app’s offer to undo a delete', () => {
+  const toast = rule('.undo-toast')
+  const action = rule('.undo-action')
+  const dismiss = rule('.undo-dismiss')
+
+  it('is the website’s toast: the page’s colours turned round, raised on a shadow', () => {
+    const [vertical, right, , left] = toast.padding.split(/\s+/).map((value) => px(value))
+
+    expect(styles.undo).toMatchObject({
+      gap: px(toast.gap),
+      paddingVertical: vertical,
+      paddingRight: right,
+      paddingLeft: left,
+      borderRadius: px(toast['border-radius']),
+      backgroundColor: colour(toast.background),
+      // rgb(0 0 0 / 24%) written as rgba(), the form React Native reads on both platforms.
+      boxShadow: toast['box-shadow'].replace(/rgb\((\d+) (\d+) (\d+) \/ (\d+)%\)/, (_, r, g, b, a) => `rgba(${r}, ${g}, ${b}, ${Number(a) / 100})`),
+    })
+    expect(styles.undoText.color).toBe(colour(toast.color))
+  })
+
+  it('floats the website’s distance above what is below it', () => {
+    expect(styles.undoPlace.paddingBottom).toBe(px(toast.bottom))
+  })
+
+  it('offers Undo and × as the website’s compact buttons', () => {
+    expect(styles.undoAction).toMatchObject({
+      minHeight: px(action['min-height']),
+      paddingHorizontal: px(action.padding.split(/\s+/)[1]),
+      borderRadius: px(action['border-radius']),
+    })
+    expect(styles.undoActionText).toMatchObject({ fontFamily: face({ 'font-family': 'var(--font-text)', 'font-weight': action['font-weight'] }), color: colour(toast.color) })
+    expect(styles.undoDismiss).toMatchObject({ width: px(dismiss.width), height: px(dismiss.height), borderRadius: px(dismiss['border-radius']) })
+  })
+})

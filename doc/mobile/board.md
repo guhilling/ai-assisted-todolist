@@ -72,7 +72,7 @@ and the sign-in has it at its top as well (#384).
   completed task shows filled in the website's green with a tick drawn in it. It stands beside the
   description's first line, however many lines it wraps to (#731).
 - **Delete a task** — from its form, at once and without "are you sure?": an offer to undo stands
-  below the board for eight seconds. **Clear completed** deletes every completed task the same way.
+  for eight seconds, the website's toast floating above the add button (#731). **Clear completed** deletes every completed task the same way.
   The completed section says that the backend deletes a completed task a week after it was
   completed (#727); a task already gone when it is deleted counts as deleted.
   A delete while the offer stands joins it ("2 tasks deleted") and starts its eight seconds afresh.
