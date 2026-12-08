@@ -17,6 +17,10 @@ name: The board as the design shows it
       text: "Buy the concert tickets"
     centerElement: true
 - tapOn: "Buy the concert tickets"
+# Delete is the form's last button, below Attachments.
+- scrollUntilVisible:
+    element:
+      text: "Delete"
 - tapOn: "Delete"
 - extendedWaitUntil:
     visible: "Task deleted"
