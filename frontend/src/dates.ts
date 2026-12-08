@@ -83,7 +83,8 @@ export function weekdayBeside(iso: string, today: string, locale = DISPLAY_LOCAL
 
 /**
  * A due date as one text with its weekday where "Today" or "Tomorrow" leaves it out (#337) --
- * "Today · Saturday" -- for a row with no room for two items, as in the app.
+ * "Today · Saturday" -- for a place with room for one item only. The design system offers it; the
+ * board's rows, the website's and the app's (#731), show the two as items of their own.
  */
 export function describeDueDateWithWeekday(iso: string, today: string, words: DateWords = en.dates, locale = DISPLAY_LOCALE) {
   const described = describeDueDate(iso, today, words, locale)

@@ -6,8 +6,9 @@ name: Change the board
 - runFlow: sign-in.yaml
 
 # The task seed-stack.sh gave a time in Tokyo, at that time there and on the emulator's UTC (#475).
-# Filed under Later, it says its date too, and the zone leads the date, as on the website (#731).
-- assertVisible: "Tokyo: .+"
+# Filed under Later, it says its date too, a month away: "8 Jan", or "8 Jan 2027" from December.
+# The zone leads the date, not the time, as on the website (#731). Maestro matches a text whole.
+- assertVisible: "Tokyo: [0-9]{1,2} [A-Z][a-z]{2}( [0-9]{4})?"
 - assertVisible: "10:00, 01:00 here"
 
 - tapOn: "Add a task"
