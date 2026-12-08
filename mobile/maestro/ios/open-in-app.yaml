@@ -1,0 +1,28 @@
+# Part of share-photo.yaml and share-link.yaml, once TaskFest Dev was tapped in the share sheet: the
+# hand-over, iOS's question if it asks, and the app's sign-in. ${SHARE} names the screenshots after
+# the flow. Not a flow of its own; run-on-simulator.sh never runs this file directly.
+appId: de.hilling.taskfest.dev
+---
+# The extension takes the photo or the page -- Photos prepares a photo first, "Preparing…" -- and
+# opens the app by its URL scheme. The simulator's iOS asks first, which another release may not. A
+# passing photo share gets there in 14 to 70 s.
+- extendedWaitUntil:
+    visible: '(Open in .TaskFest Dev.\?|Sign in with Keycloak)'
+    timeout: 90000
+- takeScreenshot: ios-${SHARE}-2-handed-over
+# Open, once the question has settled. The question is SpringBoard's, not part of the share sheet,
+# so Open is found by name. It may be gone by the time Open is looked for, the app already opening
+# (#473), so the tap may find nothing; that the app opened is checked next.
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: 'Open in .TaskFest Dev.\?'
+    commands:
+      - tapOn:
+          text: "Open"
+          optional: true
+# The app's first start on a freshly booted simulator once took 82 s (#500).
+- extendedWaitUntil:
+    visible: "Sign in with Keycloak"
+    timeout: 150000
+- takeScreenshot: ios-${SHARE}-3-app

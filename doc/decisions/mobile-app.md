@@ -660,13 +660,13 @@ own again. A failed attempt to open the setting answers the offer too.
 
 *Accepted · 2026-12-08 · #699*
 
-**Decision.** `mobile/maestro/ios/run-on-simulator.sh` runs each share flow up to three times,
-each retry on a freshly restarted simulator, after any failure but one: TaskFest crashing, the
-app or its share extension, which fails the check at once. The crash is found by the crash report
-macOS writes for a simulator's process as for any other, whose first line names the bundle. Every
-retry is a warning and a line in the step summary. A new kind of failure gets no rule of its own.
-Gunnar's decision, on 2026-12-08. It keeps what he decided on 2026-12-04: a run again must never
-hide a crash of TaskFest's.
+**Decision.** `mobile/maestro/ios/run-on-simulator.sh` runs each share flow up to three times, every
+attempt after a failed one on a freshly restarted simulator, warmed up again, after any failure but
+one: TaskFest crashing, the app or its share extension, which fails the check without a retry. The
+crash is found by the crash report macOS writes for a simulator's process as for any other, whose
+first line names the bundle. Every retry is a warning and a line in the step summary. A new kind of
+failure gets no rule of its own. Gunnar's decision, on 2026-12-08. It keeps what he decided on
+2026-12-04: a run again must never hide a crash of TaskFest's.
 
 **Why.** Ten changes after the check came in (#387) each answered the latest way the simulator
 had failed: Maestro's log read for message texts within time windows, an assertion made only so a

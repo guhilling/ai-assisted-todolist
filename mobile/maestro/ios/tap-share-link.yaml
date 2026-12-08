@@ -1,6 +1,6 @@
-# Part of share-link.yaml, which runs it twice when TaskFest's extension stalls (#473): in Safari,
-# example.com, ⋯, Share, and TaskFest Dev in the share sheet. Not a flow of its own;
-# run-on-simulator.sh runs share-photo.yaml and share-link.yaml, never this file directly.
+# Part of share-link.yaml: in Safari, example.com, ⋯, Share, and TaskFest Dev in the share sheet.
+# Not a flow of its own; run-on-simulator.sh runs share-photo.yaml and share-link.yaml, never this
+# file directly.
 appId: com.apple.mobilesafari
 ---
 - openLink:
@@ -15,12 +15,11 @@ appId: com.apple.mobilesafari
 - waitForAnimationToEnd:
     timeout: 8000
 # The tip points at the ⋯ menu ("View Bookmarks, Share Menu, and Open Tabs") and hides the toolbar
-# from Maestro. Its close button has no name Maestro finds, so it is tapped where it is, and only
-# while the tip is there: a tap while the tip was still coming in left it standing once.
-- repeat:
-    while:
+# from Maestro. Its close button has no name Maestro finds, so it is tapped where it is, when the
+# tip is there.
+- runFlow:
+    when:
       visible: "View Bookmarks.*"
-    times: 3
     commands:
       - tapOn:
           point: 90%, 71%
@@ -28,28 +27,8 @@ appId: com.apple.mobilesafari
 - takeScreenshot: ios-share-link-0-page
 - tapOn: "(More|Page Menu)"
 - waitForAnimationToEnd
-# Now and then the menu does not open on the first tap, and Share is not found (#533): More is
-# tapped again while Share is not there.
-- repeat:
-    while:
-      notVisible: "Share"
-    times: 3
-    commands:
-      - tapOn:
-          text: "(More|Page Menu)"
-          optional: true
-      - waitForAnimationToEnd
 - tapOn: "Share"
 - waitForAnimationToEnd
-# A tap on Share while the menu was still opening was lost once, leaving the menu open: tapped
-# again while it is (New Private Tab is the menu's, not the share sheet's).
-- repeat:
-    while:
-      visible: "New Private Tab"
-    times: 3
-    commands:
-      - tapOn: "Share"
-      - waitForAnimationToEnd
 # The sheet is headed by the page's title once the page has loaded: a page shared before that would
 # not be example.com's. On a freshly booted simulator the process that draws the sheet took up to
 # 41 s to start for the first time, and the sheet stayed blank until then (#500).
@@ -69,7 +48,7 @@ appId: com.apple.mobilesafari
 # that scene: a tap by name lands above the sheet, Safari takes it for a cancel, and no extension
 # starts (#395). TaskFest Dev's icon is tapped where it is on the screen instead -- fourth in the
 # row, after News, Reminders and Safari, on the runner's iPhone 18 Pro with iOS 27 (#658). Should
-# iOS order the row differently, the tap misses, the app never opens, and share-link.yaml fails
-# after its second share, with the sheet in its screenshot.
+# iOS order the row differently, the tap misses, the app never opens, and share-link.yaml fails,
+# with the sheet in its screenshot.
 - tapOn:
     point: 83%, 75%

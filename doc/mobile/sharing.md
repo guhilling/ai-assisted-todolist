@@ -135,22 +135,23 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
   away, Photos never finishing preparing the photo, Safari's share sheet staying blank, Maestro's
   XCTest runner losing the app in front (#401, #473, #500, #533). A rule for each, told from the
   logs, still left a third of the runs red, so there is one rule instead: `run-on-simulator.sh`
-  runs a flow that failed again, up to three attempts, each retry on a freshly restarted simulator,
-  whatever the failure was. Each retry is a warning, and the step summary lists each flow's attempts
-  with the line each one failed on. The one failure never run again is TaskFest crashing: macOS
-  writes a crash report for a simulator's process as for any other, within seconds, and one naming
-  TaskFest's bundle, the app's or the extension's, fails the run without a retry, even after a flow
-  that passed. The runner looks for one after each attempt and once more at the end, so a crash is
-  found after the attempt it came in, one in the warm-ups after the first attempt; a crash in the
-  run's last seconds, reported after that last look, is not seen. A failure every time still fails,
-  after three attempts; one of TaskFest's that comes and goes and is no crash passes on a retry,
-  with a warning only, as Gunnar decided:
+  runs a flow that failed again, up to three attempts, whatever the failure was. Every attempt after
+  a failed one, the next flow's included, runs on a freshly restarted simulator, warmed up again, so
+  it inherits nothing the failed one left. Each retry is a warning, and the step summary lists each
+  flow's attempts with the line each one failed on. The one failure never run again is TaskFest
+  crashing: macOS writes a crash report for a simulator's process as for any other, within seconds,
+  and one naming TaskFest's bundle, the app's or the extension's, fails the run without a retry,
+  even after a flow that passed. The runner looks for one after each attempt and once more at the
+  end, so a crash is found after the attempt it came in, one in the warm-ups after the first
+  attempt; a crash in the run's last seconds, reported after that last look, is not seen. A failure
+  every time still fails, after three attempts; one of TaskFest's that comes and goes and is no
+  crash passes on a retry, with a warning only, as Gunnar decided:
   [the decision](../decisions/mobile-app.md#the-ios-share-check-retries-every-failure-but-a-crash).
-  Within each flow, a share that hands nothing over in 90 s is still made once more from a
-  restarted Photos or Safari, and *Open* is tapped again while iOS still asks. The flows wait up to
-  120 s for Safari's share sheet and 150 s for the sign-in, and `run-on-simulator.sh` starts the app
-  until its sign-in shows and Photos until its grid does before the shares (`warm-up-app.yaml`,
-  `warm-up-photos.yaml`): a process's first start on the fresh simulator may take over a minute.
+  Each flow makes its share once, and an attempt fails when nothing is handed over in 90 s. The
+  flows wait up to 60 s for Photos' grid, 120 s for Safari's share sheet and 150 s for the sign-in,
+  and `run-on-simulator.sh` starts the app until its sign-in shows and Photos until its grid does
+  before the shares and after every restart (`warm-up-app.yaml`, `warm-up-photos.yaml`): a
+  process's first start on a freshly booted simulator may take over a minute.
 - What the check found in the app (#714): its start twice stayed on its spinner, waiting for the
   reminders of no session to be cleared, apparently with no answer from iOS's notifications service.
   Clearing the reminders is now waited for 3 s at most, at the start and at a sign-out, and finishes

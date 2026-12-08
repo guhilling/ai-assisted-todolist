@@ -133,25 +133,41 @@ class RunOnSimulatorTest(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertEqual((self.attempts("share-photo"), self.attempts("share-link")), (3, 1))
 
-    def test_a_retry_starts_on_a_restarted_simulator_and_a_first_attempt_with_the_apps_closed(self):
-        self.share("share-photo=fail,pass")
-
-        # What was called before each attempt, since the last maestro.
+    def before_each_attempt(self):
+        """What was called before each attempt of a share, since the attempt before, by flow."""
         before = {}
-        since_maestro = []
+        since_attempt = []
         for call in self.calls.read_text().splitlines():
             if call.startswith("maestro share-"):
-                before.setdefault(call, []).append(since_maestro)
-            if call.startswith("maestro "):
-                since_maestro = []
+                before.setdefault(call.removeprefix("maestro "), []).append(since_attempt)
+                since_attempt = []
             else:
-                since_maestro.append(call)
-        photo_first, photo_retry = before["maestro share-photo"]
-        (link_first,) = before["maestro share-link"]
-        for first in (photo_first, link_first):
-            self.assertIn("xcrun simctl terminate SIMULATOR de.hilling.taskfest.dev", first)
-            self.assertNotIn("xcrun simctl shutdown SIMULATOR", first)
-        self.assertIn("xcrun simctl shutdown SIMULATOR", photo_retry)
+                since_attempt.append(call)
+        return before
+
+    def test_a_retry_starts_on_a_restarted_simulator_warmed_up_again(self):
+        self.share("share-photo=fail,pass")
+
+        photo_first, photo_retry = self.before_each_attempt()["share-photo"]
+        self.assertIn("xcrun simctl terminate SIMULATOR de.hilling.taskfest.dev", photo_first)
+        self.assertNotIn("xcrun simctl shutdown SIMULATOR", photo_first)
+        restarted = photo_retry.index("xcrun simctl shutdown SIMULATOR")
+        self.assertIn("maestro warm-up-app", photo_retry[restarted:])
+        self.assertIn("maestro warm-up-photos", photo_retry[restarted:])
+
+    def test_a_flow_after_one_that_passed_starts_with_the_apps_closed(self):
+        self.share("share-photo=fail,pass")
+
+        (link_first,) = self.before_each_attempt()["share-link"]
+        self.assertIn("xcrun simctl terminate SIMULATOR de.hilling.taskfest.dev", link_first)
+        self.assertNotIn("xcrun simctl shutdown SIMULATOR", link_first)
+
+    def test_a_flow_after_one_that_failed_starts_on_a_restarted_simulator(self):
+        # Whatever the failed flow left, iOS's question say, must not meet the next flow's share.
+        self.share("share-photo=fail,fail,fail")
+
+        (link_first,) = self.before_each_attempt()["share-link"]
+        self.assertIn("xcrun simctl shutdown SIMULATOR", link_first)
 
     def test_a_simulator_that_does_not_restart_does_not_end_the_run(self):
         self.env["BOOT_FAILS"] = "1"
