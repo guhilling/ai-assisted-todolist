@@ -122,6 +122,14 @@ stack of its own: `board` signs in, changes the board and shares into the app, `
 attaching a file and the offline board. Their screenshots are the `maestro-output-board` and
 `maestro-output-others` artifacts.
 
+Last in the `board` share, `look/run.sh` takes the app's side of the screenshots it is matched
+against the design by (#731): the board of the design's phone list view from the top, after a delete
+with the undo offer, and with the add form open, in light and dark. It clears gunnar's board and
+seeds the design's nine tasks (`look/seed.sh`), and gives the emulator a screen 390 dp wide like the
+design's phone; it stays 640 dp tall, so `look/board.yaml` scrolls to the rest. The six screenshots
+are in `maestro-output/look/` of `maestro-output-board`. They are for a person to compare, not a
+check: a failure there is a warning, and the job stays green.
+
 The APK the flows run is built for the emulator's x86_64 only, with Gradle's cache kept between
 runs (`gradle/actions/setup-gradle`, written from `main`). It is not built at all when nothing it
 is made from has changed — the app, the website's sources it bundles, the workflow; the flows and
