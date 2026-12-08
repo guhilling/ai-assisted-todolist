@@ -661,7 +661,7 @@ own again. A failed attempt to open the setting answers the offer too.
 *Accepted · 2026-12-08 · #699*
 
 **Decision.** `mobile/maestro/ios/run-on-simulator.sh` runs each share flow up to three times,
-each attempt on a freshly restarted simulator, after any failure but one: TaskFest crashing, the
+each retry on a freshly restarted simulator, after any failure but one: TaskFest crashing, the
 app or its share extension, which fails the check at once. The crash is found by the crash report
 macOS writes for a simulator's process as for any other, whose first line names the bundle. Every
 retry is a warning and a line in the step summary. A new kind of failure gets no rule of its own.

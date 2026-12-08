@@ -4,8 +4,9 @@
 # the photos every simulator comes with, shared from Photos, and a page shared from Safari.
 #
 # The simulator stumbles now and then, in a new way each month (#401, #473, #500, #533, #699).
-# Rather than a rule for each, a flow that fails runs again, up to three attempts, each on a freshly
-# restarted simulator; every retry is a warning, and the step summary lists each flow's attempts.
+# Rather than a rule for each, a flow that fails runs again, up to three attempts, each retry on a
+# freshly restarted simulator; every retry is a warning, and the step summary lists each flow's
+# attempts.
 # The one failure never run again is TaskFest crashing, the app or its share extension: macOS writes
 # a crash report for a simulator's process as for any other, and one of TaskFest's written during
 # the run fails it, even after a flow that passed, and is kept in the artifact.
@@ -16,8 +17,8 @@ app=$1
 here=$(cd "$(dirname "$0")" && pwd)
 out=${MAESTRO_OUTPUT:-maestro-output-ios}
 mkdir -p "$out"
-# Where macOS writes its crash reports, a simulator's processes' included: one file each, whose first
-# line names the bundle, written within seconds of a crash on a booted simulator.
+# Where macOS writes its crash reports, a simulator's processes' included: one file each, whose
+# first line names the bundle, written within seconds of a crash on a booted simulator.
 reports=${CRASH_REPORTS:-$HOME/Library/Logs/DiagnosticReports}
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 # A crash report newer than this was written during the run.
@@ -61,13 +62,22 @@ simulator_log() {
     >"$2" 2>&1 || true
 }
 
-# A restart ends every app and daemon of the simulator, Maestro's XCTest runner among them, so that
-# an attempt inherits nothing the last one left: a photo Photos never finished preparing, a runner
-# that lost the app in front, iOS's question still open. Each share also finds the app closed, as
-# after a restart of the phone: the extension has to open it.
+# A flow's first attempt runs on the simulator the warm-ups left, with TaskFest, Photos and Safari
+# closed: each share finds the app closed, as after a restart of the phone, and the extension has to
+# open it.
+close_apps() {
+  for bundle in de.hilling.taskfest.dev com.apple.mobileslideshow com.apple.mobilesafari; do
+    xcrun simctl terminate "$udid" "$bundle" 2>/dev/null || true
+  done
+}
+# A retry runs on a restarted simulator: a restart ends every app and daemon, Maestro's XCTest
+# runner among them, so the retry inherits nothing the failed attempt left -- a photo Photos never
+# finished preparing, a runner that lost the app in front, iOS's question still open. A simulator
+# that does not come back fails the attempt, not the run.
 restart() {
   xcrun simctl shutdown "$udid" 2>/dev/null || true
-  xcrun simctl bootstatus "$udid" -b
+  xcrun simctl bootstatus "$udid" -b ||
+    echo "::warning title=The simulator did not restart::the attempt runs anyway (#699)."
 }
 
 # Whether TaskFest crashed during the run: a crash report naming its bundle, or its extension's,
@@ -102,17 +112,27 @@ echo "### iOS share" >>"$summary"
 status=0
 crashed=0
 for flow in share-photo share-link; do
+  if (( crashed == 1 )); then
+    echo "- $flow: not run, as TaskFest had crashed" >>"$summary"
+    continue
+  fi
   started=$(date -u +%s)
   result="failed all 3 attempts"
   failures=()
   for attempt in 1 2 3; do
-    restart
-    # Each attempt keeps its console output and Maestro's debug output -- its screenshots and every
-    # command -- in the artifact, so a failed share shows what the simulator did (#401).
+    if (( attempt == 1 )); then close_apps; else restart; fi
+    # Each attempt keeps its console output, its report and Maestro's debug output -- its
+    # screenshots and every command -- in the artifact, so a failed share shows what the simulator
+    # did (#401).
     console="$out/$flow-$attempt-console.txt"
     attempt_status=0
     maestro --device "$udid" test "$here/$flow.yaml" --test-output-dir "$out" --debug-output "$out/debug-$flow-$attempt" \
-      --format junit --output "maestro-ios-$flow.xml" 2>&1 | tee "$console" || attempt_status=1
+      --format junit --output "maestro-ios-$flow-$attempt.xml" 2>&1 | tee "$console" || attempt_status=1
+    if (( attempt_status != 0 )); then
+      # The line Maestro failed on, or its last.
+      failure=$(grep -m 1 '^\[Failed\]' "$console" || tail -n 1 "$console")
+      failures+=("Attempt $attempt: $failure")
+    fi
     if taskfest_crashed; then
       crashed=1
       result="TaskFest crashed, found after attempt $attempt"
@@ -122,9 +142,6 @@ for flow in share-photo share-link; do
       result="passed on attempt $attempt"
       break
     fi
-    # The line Maestro failed on, or its last.
-    failure=$(grep -m 1 '^\[Failed\]' "$console" || tail -n 1 "$console")
-    failures+=("Attempt $attempt: $failure")
     if (( attempt < 3 )); then
       echo "::warning title=$flow failed on attempt $attempt of 3::${failure//%/%25} -- run again on a restarted simulator (#699)."
     fi
@@ -138,7 +155,6 @@ for flow in share-photo share-link; do
   # extension and the app it opens.
   xcrun simctl io "$udid" screenshot "$out/$flow-end.png" || true
   simulator_log "$started" "$out/$flow-simulator.log"
-  (( crashed == 0 )) || break
 done
 # A crash at the very end of the last flow is reported a few seconds later: by now, after the
 # screenshot and the log.

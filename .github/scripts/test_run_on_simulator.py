@@ -1,7 +1,7 @@
 """
 Pins down how mobile/maestro/ios/run-on-simulator.sh retries the iOS share flows (#699): a flow
-that fails runs again, up to three attempts, each on a freshly restarted simulator, whatever the
-failure was, except TaskFest crashing. A crash report of TaskFest's, the app's or its share
+that fails runs again, up to three attempts, each retry on a freshly restarted simulator, whatever
+the failure was, except TaskFest crashing. A crash report of TaskFest's, the app's or its share
 extension's, written while the flows ran fails them at once, and is kept in the artifact.
 
 Each test runs a copy of the script with stand-ins for xcrun and maestro, so no simulator is
@@ -22,8 +22,13 @@ import unittest
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "mobile" / "maestro" / "ios" / "run-on-simulator.sh"
 
-# Logs every call; the simulators it lists are one iPhone 18 Pro. Anything else just succeeds.
+# Logs every call; the simulators it lists are one iPhone 18 Pro. With $BOOT_FAILS set, the
+# simulator does not boot again once shut down. Anything else just succeeds.
 XCRUN = """#!/usr/bin/env bash
+if [[ "$*" == *bootstatus* && -n ${BOOT_FAILS:-} ]] && grep -q "simctl shutdown" "$CALLS"; then
+  echo "xcrun $*" >> "$CALLS"
+  exit 1
+fi
 echo "xcrun $*" >> "$CALLS"
 if [[ "$*" == *"list devices available -j"* ]]; then
   echo '{"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-27-2":
@@ -33,9 +38,17 @@ exit 0
 """
 
 # Runs the flow named by the .yaml among its arguments, as the next of that flow's $OUTCOMES says:
-# "share-photo=fail,pass share-link=crash". A flow not named there passes, as the warm-ups do.
+# "share-photo=fail,pass share-link=crash". A flow not named there passes, as the warm-ups do. Its
+# JUnit report goes where --output says.
 MAESTRO = """#!/usr/bin/env bash
-for arg in "$@"; do [[ $arg == *.yaml ]] && flow=$(basename "$arg" .yaml); done
+report_to=
+previous=
+for arg in "$@"; do
+  [[ $arg == *.yaml ]] && flow=$(basename "$arg" .yaml)
+  [[ $previous == --output ]] && report_to=$arg
+  previous=$arg
+done
+[[ -z $report_to ]] || echo '<testsuites/>' > "$report_to"
 runs=$(grep -c "^maestro $flow$" "$CALLS")
 echo "maestro $flow" >> "$CALLS"
 list=
@@ -120,18 +133,40 @@ class RunOnSimulatorTest(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertEqual((self.attempts("share-photo"), self.attempts("share-link")), (3, 1))
 
-    def test_every_attempt_starts_on_a_restarted_simulator(self):
+    def test_a_retry_starts_on_a_restarted_simulator_and_a_first_attempt_with_the_apps_closed(self):
         self.share("share-photo=fail,pass")
 
-        self.assertEqual(self.attempts("share-photo"), 2)
+        # What was called before each attempt, since the last maestro.
+        before = {}
         since_maestro = []
         for call in self.calls.read_text().splitlines():
             if call.startswith("maestro share-"):
-                self.assertIn("xcrun simctl shutdown SIMULATOR", since_maestro, f"no restart before {call}")
+                before.setdefault(call, []).append(since_maestro)
             if call.startswith("maestro "):
                 since_maestro = []
             else:
                 since_maestro.append(call)
+        photo_first, photo_retry = before["maestro share-photo"]
+        (link_first,) = before["maestro share-link"]
+        for first in (photo_first, link_first):
+            self.assertIn("xcrun simctl terminate SIMULATOR de.hilling.taskfest.dev", first)
+            self.assertNotIn("xcrun simctl shutdown SIMULATOR", first)
+        self.assertIn("xcrun simctl shutdown SIMULATOR", photo_retry)
+
+    def test_a_simulator_that_does_not_restart_fails_the_attempt_not_the_run(self):
+        self.env["BOOT_FAILS"] = "1"
+
+        status, printed = self.share("share-photo=fail,pass")
+
+        self.assertEqual(status, 0)
+        self.assertIn("::warning title=The simulator did not restart", printed)
+
+    def test_each_attempt_keeps_its_own_report(self):
+        self.share("share-link=fail,pass")
+
+        work = pathlib.Path(self.work.name)
+        self.assertTrue((work / "maestro-ios-share-link-1.xml").exists())
+        self.assertTrue((work / "maestro-ios-share-link-2.xml").exists())
 
     def test_a_crash_of_taskfest_fails_at_once_and_keeps_the_report(self):
         status, printed = self.share("share-photo=crash")
@@ -177,6 +212,14 @@ class RunOnSimulatorTest(unittest.TestCase):
         self.assertIn("share-link: passed on attempt 2", summary)
         self.assertIn('Attempt 1: [Failed] share-link (Assertion is false: "Sign in with Keycloak" is visible)',
                       summary)
+
+    def test_the_step_summary_after_a_crash(self):
+        self.share("share-photo=crash")
+
+        summary = self.summary.read_text()
+        self.assertIn("share-photo: TaskFest crashed, found after attempt 1", summary)
+        self.assertIn("Attempt 1: [Failed] share-photo", summary)
+        self.assertIn("share-link: not run, as TaskFest had crashed", summary)
 
 
 if __name__ == "__main__":

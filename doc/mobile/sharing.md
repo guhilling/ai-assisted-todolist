@@ -135,7 +135,7 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
   away, Photos never finishing preparing the photo, Safari's share sheet staying blank, Maestro's
   XCTest runner losing the app in front (#401, #473, #500, #533). A rule for each, told from the
   logs, still left a third of the runs red, so there is one rule instead: `run-on-simulator.sh`
-  runs a flow that failed again, up to three attempts, each on a freshly restarted simulator,
+  runs a flow that failed again, up to three attempts, each retry on a freshly restarted simulator,
   whatever the failure was. Each retry is a warning, and the step summary lists each flow's attempts
   with the line each one failed on. The one failure never run again is TaskFest crashing: macOS
   writes a crash report for a simulator's process as for any other, and one naming TaskFest's
