@@ -128,68 +128,33 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
   a scene of its own, Maestro reads its elements' places relative to it, and a tap by name landed
   above the sheet, which Safari took for a cancel (#395). No stack runs on the macOS runner, so it
   ends at the sign-in: whether the photo was kept is not checked there, and the way on to the board
-  is the Android flows'. Its screenshots, Maestro's debug output and the simulator's log for the
-  share are the `maestro-output-ios` artifact. It fails Mobile CI; for a while it did not (#401),
-  because it failed often enough that a red run said nothing. The failures were the simulator's,
-  before any of TaskFest's code: Photos now and then never finishes preparing the photo, so iOS
-  never starts the extension, and a tap on *Open* while iOS's question was still coming in went
-  nowhere. The photo's flow shares it again, once, from a restarted Photos when nothing has happened
-  after 90 s, and taps *Open* again while the question is still there. Maestro's own driver failed
-  too, three times in nineteen runs and never in the share: on the freshly booted simulator it
-  started too slowly, or went away mid-tap. It now has 300 s to start, and `run-on-simulator.sh`
-  runs the flow once more when `driver-failed.sh` finds the driver, not the flow, failed, or (#533,
-  below) Photos stalled; any other failure fails at once. Each run's console output is in the
-  artifact. With that, ten re-runs of `main`'s run for #416 all passed, none needing the driver's
-  second run. Those numbers are the photo's. The Safari share is younger and less proven: its own
-  stumbles were the simulator's too -- a tap on Safari's first-run tip or on the menu's *Share* that
-  came while it was still opening and went nowhere -- and it now taps again while either is still
-  there. Its final version passed in all three runs on #464, which is few. Three more of the
-  simulator's stumbles followed (#473). The first share of a photo once came through late, after
-  Photos had been restarted for the second, and its question stood in the way: a question still
-  there after the restart is now answered, as one on time would be, since the extension has taken
-  the photo and is opening the app, and the photo is not shared again. TaskFest's extension stalled
-  in Safari too, at its compose view (*Cancel* / *Post*), or never started, and handed nothing over
-  in 90 s: the Safari flow now shares again, once, from a restarted Safari, the way the photo's
-  does. A question that comes late there is turned down rather than answered, because a photo's late
-  share asks the same, and only the new share may pass the flow; a late share that reached the app's
-  sign-in is not shared again. And a tap on *Open* hung in Maestro's XCTest runner for nearly three
-  minutes while the app it opened was starting; the runner gave the request up and Maestro failed
-  with an error of no name, which its report calls *Unknown error*. `driver-failed.sh` counts that
-  as the driver's only when Maestro's log says a tap failed at most a minute after the runner's log
-  says it gave a request up, so the flow runs once more; an unknown error alone, or one long after a
-  request the runner got over, still fails at once. The tap on *Open* also lets the question be gone
-  by the time it looks. Either flow still fails at once when *TaskFest Dev* is not offered, and when
-  the app never opens: after the second share, or, for the photo, after a late first share whose
-  question was answered instead. The next stumbles had one cause (#500): on the freshly booted
-  simulator a process's first start may take over a minute, Safari's share sheet stayed blank 41 s
-  and the app once took 82 s to come up. Twice it never came up (#699): it stayed on its own
-  spinner, its start waiting for the reminders of no session to be cleared. By the simulator's log,
-  the app logged one connection to the notifications service and none after, where a start that came
-  up logged three; what the service did is not in that log. Clearing the reminders is now waited for
-  3 s at most, at the start and at a sign-out, and finishes later if it must: the reminders'
-  requests take turns, so it cannot undo the next session's. The simulator's log has
-  `usernotificationsd` too, should it come again. The Safari flow waits up to 120 s for its share
-  sheet, and both up to 150 s for the sign-in; `run-on-simulator.sh` starts the app until its
-  sign-in shows and Photos until its grid does before the shares (`warm-up-app.yaml`,
-  `warm-up-photos.yaml`), and logs Photos' daemons, whose hangs are still unexplained, from the
-  warm-ups on. A second run of the photo's flow taps a photo only when Photos is not already showing
-  one, as iOS may reopen it there. Two stalls of the simulator's iOS stayed (#533), on `main` among
-  others. Safari's menu now and
-  then did not open on the first tap on *More*, so its *Share* was not found: More is tapped again
-  while Share is not there. And Photos still showed *Preparing…* after the flow's restart and second
-  share: the photo's flow then fails on that by name, before TaskFest's extension has started, and
-  `run-on-simulator.sh` runs it once more, as after a driver failure, when `share-stalled.sh` finds
-  that in the final failure. The extension not opening the app, in either flow, and *TaskFest Dev*
-  not offered still fail at once. Maestro's XCTest runner also, while Safari was in the foreground,
-  found no app there and handed Maestro the home screen's elements instead, logging *No foreground
-  app found returning springboard app hierarchy*, so the Safari flow waited in vain for the toolbar
-  on its screenshot (#699): four of five runs of #698 failed on the share flows, on a change that
-  did not touch the app. `driver-failed.sh` counts that as the driver's when the check for Safari's
-  toolbar, before anything is shared, failed at most 30 s after the runner last said so, and the
-  flow runs once more. A green run of `main` had logged the runner's message too, and got over it.
-  The runner did the same to Photos, over the grid, on #704's run: no tap found a photo, and the
-  check for Photos' *Share* failed, so that check counts too, with the same 30 s. Either counts
-  only before the run's first tap on *Share* completed, since a flow's second round checks again
-  after a share. An app that crashed after a share leaves the home screen in front as well, so
-  every check after one still fails at once. Still tried by hand, on TestFlight: text shared on an
-  iPhone, and a share taken on to the board signed in.
+  is the Android flows'. Its screenshots, Maestro's debug output, the simulator's log for the share
+  and any crash report of TaskFest's are the `maestro-output-ios` artifact.
+- How that check copes with the simulator (#699): the simulator stumbles now and then, before any
+  of TaskFest's code, and in a new way each month -- Maestro's driver starting too slowly or going
+  away, Photos never finishing preparing the photo, Safari's share sheet staying blank, Maestro's
+  XCTest runner losing the app in front (#401, #473, #500, #533). A rule for each, told from the
+  logs, still left a third of the runs red, so there is one rule instead: `run-on-simulator.sh`
+  runs a flow that failed again, up to three attempts, each retry on a freshly restarted simulator,
+  whatever the failure was. Each retry is a warning, and the step summary lists each flow's attempts
+  with the line each one failed on. The one failure never run again is TaskFest crashing: macOS
+  writes a crash report for a simulator's process as for any other, within seconds, and one naming
+  TaskFest's bundle, the app's or the extension's, fails the run without a retry, even after a flow
+  that passed. The runner looks for one after each attempt and once more at the end, so a crash is
+  found after the attempt it came in, one in the warm-ups after the first attempt; a crash in the
+  run's last seconds, reported after that last look, is not seen. A failure every time still fails,
+  after three attempts; one of TaskFest's that comes and goes and is no crash passes on a retry,
+  with a warning only, as Gunnar decided:
+  [the decision](../decisions/mobile-app.md#the-ios-share-check-retries-every-failure-but-a-crash).
+  Within each flow, a share that hands nothing over in 90 s is still made once more from a
+  restarted Photos or Safari, and *Open* is tapped again while iOS still asks. The flows wait up to
+  120 s for Safari's share sheet and 150 s for the sign-in, and `run-on-simulator.sh` starts the app
+  until its sign-in shows and Photos until its grid does before the shares (`warm-up-app.yaml`,
+  `warm-up-photos.yaml`): a process's first start on the fresh simulator may take over a minute.
+- What the check found in the app (#714): its start twice stayed on its spinner, waiting for the
+  reminders of no session to be cleared, apparently with no answer from iOS's notifications service.
+  Clearing the reminders is now waited for 3 s at most, at the start and at a sign-out, and finishes
+  later if it must: the reminders' requests take turns, so it cannot undo the next session's. The
+  simulator's log has `usernotificationsd` too, should it come again.
+- Still tried by hand, on TestFlight: text shared on an iPhone, and a share taken on to the board
+  signed in.

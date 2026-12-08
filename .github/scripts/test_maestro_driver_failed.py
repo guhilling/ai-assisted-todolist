@@ -1,11 +1,9 @@
 """
 Pins down mobile/maestro/driver-failed.sh, which tells a failure of Maestro's own driver from a
-failure of the flow. Mobile CI runs the iOS share flow once more after the first kind only (#401):
-on a freshly booted simulator the driver sometimes starts too slowly, or goes away mid-tap, before
-anything is shared. A flow that fails a check still fails at once; Photos never finishing is
-share-stalled.sh's to tell (#533).
-The Android flows do the same (#445): the emulator's driver has failed its first call, before any
-step ran.
+failure of the flow. Mobile CI runs an Android flow once more after the first kind only (#445): the
+emulator's driver has failed its first call, or never started, before any step ran. A flow that
+fails a check still fails at once. The iOS share flows no longer ask it: they run again after any
+failure but a crash of TaskFest's (#699, test_run_on_simulator.py).
 
 Each test hands the script files written the way Maestro writes them: its console output and its
 JUnit report.
@@ -20,19 +18,6 @@ import unittest
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "mobile" / "maestro" / "driver-failed.sh"
 
-UNREACHABLE = """\
-<testcase id="Share a photo" status="ERROR">
-  <failure>maestro.DeviceUnreachableException: Device became unreachable during deviceInfo
-\tat maestro.drivers.IOSDriver.runDeviceCall(IOSDriver.kt:645)
-Caused by: maestro.utils.network.XCUITestServerError$Unreachable: Transport unreachable while processing deviceInfo
-</failure>
-</testcase>
-"""
-STARTUP = """\
-iOS driver not ready in time, consider increasing timeout by configuring MAESTRO_DRIVER_STARTUP_TIMEOUT env variable
-xcuitest.installer.LocalXCTestInstaller$IOSDriverTimeoutException: iOS driver not ready in time
-"""
-SERVER_ERROR = "maestro.utils.network.XCUITestServerError$Unreachable: Transport unreachable\n"
 ASSERTION = """\
 <testcase id="Share a photo" status="ERROR">
   <failure>Assertion is false: "Task title" is visible</failure>
@@ -60,15 +45,6 @@ class DriverFailedTest(unittest.TestCase):
                 path.write_text(content)
                 files.append(str(path))
             return subprocess.run(["bash", str(SCRIPT), *files], capture_output=True).returncode
-
-    def test_the_driver_going_away_mid_flow(self):
-        self.assertEqual(self.run_on(PASSED.replace("SUCCESS", "ERROR"), UNREACHABLE), 0)
-
-    def test_the_driver_not_starting_in_time(self):
-        self.assertEqual(self.run_on(STARTUP), 0)
-
-    def test_the_driver_server_unreachable(self):
-        self.assertEqual(self.run_on(SERVER_ERROR), 0)
 
     def test_the_android_driver_failing_a_call(self):
         self.assertEqual(self.run_on("[Failed] Sign in and see the board (183ms)\n", ANDROID_DEVICE_CALL), 0)
