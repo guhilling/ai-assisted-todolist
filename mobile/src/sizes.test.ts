@@ -176,12 +176,15 @@ describe('the app’s sections', () => {
     })
     expect(styles.sectionWeekday.letterSpacing).toBeCloseTo(spacing(weekday['letter-spacing'], px(weekday['font-size'])))
     // The website's gap between the title and the weekday, and its dot's margin before the day.
-    expect(styles.headingLine.gap).toBe(px(rule('.section-head').gap))
-    expect(styles.headingLine.gap).toBe(px(rule('.section-weekday::before')['margin-right']))
+    expect(styles.headingLine.columnGap).toBe(px(rule('.section-head').gap))
+    expect(styles.weekdayItem.gap).toBe(px(rule('.section-weekday::before')['margin-right']))
   })
 
-  it('stand as far apart as the website’s, their rows close under their titles', () => {
+  it('stand as far apart as the website’s, their rows close under their titles and to each other', () => {
     expect(styles.boardContent.gap).toBe(px(rule('.task-section')['margin-top']))
-    expect(styles.section.gap).toBe(px(title.margin.split(/\s+/)[2]))
+    expect(styles.headingLine.marginBottom).toBe(px(title.margin.split(/\s+/)[2]))
+    // The website's list puts nothing between its rows.
+    expect(rule('.task-list')).toMatchObject({ margin: '0', padding: '0' })
+    expect(styles.section).toEqual({})
   })
 })
