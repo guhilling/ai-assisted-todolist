@@ -654,3 +654,38 @@ learn.
 
 **Cost.** Whoever answers Not now, or takes the permission back later, finds the setting on their
 own again. A failed attempt to open the setting answers the offer too.
+
+
+## The iOS share check retries every failure but a crash
+
+*Accepted · 2026-12-08 · #699*
+
+**Decision.** `mobile/maestro/ios/run-on-simulator.sh` runs each share flow up to three times,
+each attempt on a freshly restarted simulator, after any failure but one: TaskFest crashing, the
+app or its share extension, which fails the check at once. The crash is found by the crash report
+macOS writes for a simulator's process as for any other, whose first line names the bundle. Every
+retry is a warning and a line in the step summary. A new kind of failure gets no rule of its own.
+Gunnar's decision, on 2026-12-08. It keeps what he decided on 2026-12-04: a run again must never
+hide a crash of TaskFest's.
+
+**Why.** Ten changes after the check came in (#387) each answered the latest way the simulator
+had failed: Maestro's log read for message texts within time windows, an assertion made only so a
+script could find it, a flow cleaning up after the one before. The failures did not converge: from
+23 November to 7 December, 36 of 101 attempts failed with those rules in place, and each failure
+that came back was of a new kind. Only one led to a change in the app (#714), on a cause that was
+inferred. A crash is what a retry must not hide, and its report says so directly, where Maestro's
+log could only hint at it.
+
+**Rejected:**
+- *A rule for each failure*, as before: the rules grew with every incident, and the log cannot
+  tell the runner's glitch from a crash.
+- *Running the iOS check only when sharing changes, or nightly*: fewer red runs on pull requests
+  that do not touch the app, but a check off pull requests.
+- *Dropping the iOS check*: the real share sheet would then be tried only on Gunnar's iPhone before
+  a release, which is where #395 was found.
+
+**Cost.** A failure of TaskFest's that comes and goes and is no crash -- the app now and then
+stuck on its spinner, say -- passes on a retry, with a warning only. One that happens every time
+still fails, after three attempts and a longer job. Two failures that used to fail at once,
+*TaskFest Dev* missing from the share sheet and the extension not opening the app, are retried
+first.

@@ -174,3 +174,4 @@ commit that first wrote each one down. CI checks every line and that this index 
 - [Android's reminders are on time for whoever allows exact alarms](mobile-app.md#androids-reminders-are-on-time-for-whoever-allows-exact-alarms)
 - [Android's release builds stay without R8](mobile-app.md#androids-release-builds-stay-without-r8)
 - [Exact alarms are offered once, after the reminders are on](mobile-app.md#exact-alarms-are-offered-once-after-the-reminders-are-on)
+- [The iOS share check retries every failure but a crash](mobile-app.md#the-ios-share-check-retries-every-failure-but-a-crash)

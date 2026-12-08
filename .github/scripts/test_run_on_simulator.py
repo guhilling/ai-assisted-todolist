@@ -1,0 +1,183 @@
+"""
+Pins down how mobile/maestro/ios/run-on-simulator.sh retries the iOS share flows (#699): a flow
+that fails runs again, up to three attempts, each on a freshly restarted simulator, whatever the
+failure was, except TaskFest crashing. A crash report of TaskFest's, the app's or its share
+extension's, written while the flows ran fails them at once, and is kept in the artifact.
+
+Each test runs a copy of the script with stand-ins for xcrun and maestro, so no simulator is
+needed. The stand-in for maestro passes or fails each attempt of a flow as $OUTCOMES says, and
+writes a crash report the way macOS does for a simulator's process that crashed: a file of its own,
+whose first line names the bundle.
+
+Run with:  python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+"""
+
+import os
+import pathlib
+import shutil
+import subprocess
+import tempfile
+import time
+import unittest
+
+SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "mobile" / "maestro" / "ios" / "run-on-simulator.sh"
+
+# Logs every call; the simulators it lists are one iPhone 18 Pro. Anything else just succeeds.
+XCRUN = """#!/usr/bin/env bash
+echo "xcrun $*" >> "$CALLS"
+if [[ "$*" == *"list devices available -j"* ]]; then
+  echo '{"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-27-2":
+    [{"name": "iPhone 18 Pro", "udid": "SIMULATOR"}]}}'
+fi
+exit 0
+"""
+
+# Runs the flow named by the .yaml among its arguments, as the next of that flow's $OUTCOMES says:
+# "share-photo=fail,pass share-link=crash". A flow not named there passes, as the warm-ups do.
+MAESTRO = """#!/usr/bin/env bash
+for arg in "$@"; do [[ $arg == *.yaml ]] && flow=$(basename "$arg" .yaml); done
+runs=$(grep -c "^maestro $flow$" "$CALLS")
+echo "maestro $flow" >> "$CALLS"
+list=
+for spec in ${OUTCOMES:-}; do [[ $spec == "$flow="* ]] && list=${spec#*=}; done
+IFS=, read -r -a outcomes <<< "$list"
+outcome=${outcomes[$runs]:-pass}
+report() { printf '{"app_name":"%s","bundleID":"%s","name":"%s"}\\n{}\\n' "$1" "$2" "$1" \\
+  > "$CRASH_REPORTS/$1-$flow-$runs.ips"; }
+case $outcome in
+  crash*) report "TaskFest Dev" de.hilling.taskfest.dev ;;
+  extension-crash*) report expo-sharing-extension de.hilling.taskfest.dev.expo-sharing-extension ;;
+  photos-crash*) report MobileSlideShow com.apple.mobileslideshow ;;
+esac
+if [[ $outcome == pass || $outcome == *-passed ]]; then
+  echo "[Passed] $flow"
+  exit 0
+fi
+echo "[Failed] $flow (Assertion is false: \\"Sign in with Keycloak\\" is visible)"
+exit 1
+"""
+
+
+@unittest.skipUnless(shutil.which("bash") and shutil.which("python3"), "needs bash and python3")
+class RunOnSimulatorTest(unittest.TestCase):
+
+    def setUp(self):
+        self.work = tempfile.TemporaryDirectory()
+        work = pathlib.Path(self.work.name)
+        scripts = work / "maestro" / "ios"
+        scripts.mkdir(parents=True)
+        shutil.copy(SCRIPT, scripts / SCRIPT.name)
+        bin_dir = work / "bin"
+        bin_dir.mkdir()
+        for name, script in (("xcrun", XCRUN), ("maestro", MAESTRO)):
+            (bin_dir / name).write_text(script)
+            (bin_dir / name).chmod(0o755)
+        self.out = work / "out"
+        self.reports = work / "reports"
+        self.reports.mkdir()
+        self.calls = work / "calls"
+        self.calls.touch()
+        self.summary = work / "summary.md"
+        self.env = {
+            "PATH": f"{bin_dir}:{os.environ['PATH']}",
+            "CALLS": str(self.calls),
+            "MAESTRO_OUTPUT": str(self.out),
+            "CRASH_REPORTS": str(self.reports),
+            "GITHUB_STEP_SUMMARY": str(self.summary),
+        }
+
+    def tearDown(self):
+        self.work.cleanup()
+
+    def share(self, outcomes=""):
+        """Runs the script; hands back its exit status and what it printed."""
+        result = subprocess.run(
+            ["bash", str(pathlib.Path(self.work.name) / "maestro" / "ios" / SCRIPT.name), "TaskFestDev.app"],
+            cwd=self.work.name, env={**self.env, "OUTCOMES": outcomes},
+            capture_output=True, text=True, timeout=60)
+        return result.returncode, result.stdout
+
+    def attempts(self, flow):
+        return self.calls.read_text().splitlines().count(f"maestro {flow}")
+
+    def test_flows_that_pass_run_once_each(self):
+        status, printed = self.share()
+
+        self.assertEqual(status, 0)
+        self.assertEqual((self.attempts("share-photo"), self.attempts("share-link")), (1, 1))
+        self.assertNotIn("::warning", printed)
+
+    def test_a_flow_that_fails_twice_and_then_passes_passes_with_a_warning_for_each_retry(self):
+        status, printed = self.share("share-link=fail,fail,pass")
+
+        self.assertEqual(status, 0)
+        self.assertEqual(self.attempts("share-link"), 3)
+        self.assertEqual(printed.count("::warning title=share-link failed"), 2)
+
+    def test_a_flow_that_fails_three_times_fails_and_the_other_still_runs(self):
+        status, _ = self.share("share-photo=fail,fail,fail")
+
+        self.assertEqual(status, 1)
+        self.assertEqual((self.attempts("share-photo"), self.attempts("share-link")), (3, 1))
+
+    def test_every_attempt_starts_on_a_restarted_simulator(self):
+        self.share("share-photo=fail,pass")
+
+        self.assertEqual(self.attempts("share-photo"), 2)
+        since_maestro = []
+        for call in self.calls.read_text().splitlines():
+            if call.startswith("maestro share-"):
+                self.assertIn("xcrun simctl shutdown SIMULATOR", since_maestro, f"no restart before {call}")
+            if call.startswith("maestro "):
+                since_maestro = []
+            else:
+                since_maestro.append(call)
+
+    def test_a_crash_of_taskfest_fails_at_once_and_keeps_the_report(self):
+        status, printed = self.share("share-photo=crash")
+
+        self.assertEqual(status, 1)
+        self.assertEqual((self.attempts("share-photo"), self.attempts("share-link")), (1, 0))
+        self.assertIn("::error title=TaskFest crashed", printed)
+        self.assertTrue(list((self.out / "crash-reports").glob("TaskFest Dev-*.ips")))
+
+    def test_a_crash_of_the_share_extension_fails_at_once(self):
+        status, _ = self.share("share-link=extension-crash")
+
+        self.assertEqual(status, 1)
+        self.assertEqual(self.attempts("share-link"), 1)
+
+    def test_a_crash_of_taskfest_fails_a_flow_that_passed(self):
+        status, printed = self.share("share-link=crash-passed")
+
+        self.assertEqual(status, 1)
+        self.assertIn("::error title=TaskFest crashed", printed)
+
+    def test_another_apps_crash_is_retried(self):
+        status, _ = self.share("share-photo=photos-crash,pass")
+
+        self.assertEqual(status, 0)
+        self.assertEqual(self.attempts("share-photo"), 2)
+
+    def test_a_crash_report_from_before_the_run_does_not_count(self):
+        old = self.reports / "TaskFest Dev-earlier.ips"
+        old.write_text('{"app_name":"TaskFest Dev","bundleID":"de.hilling.taskfest.dev"}\n{}\n')
+        an_hour_ago = time.time() - 3600
+        os.utime(old, (an_hour_ago, an_hour_ago))
+
+        status, _ = self.share()
+
+        self.assertEqual(status, 0)
+
+    def test_the_step_summary_says_how_many_attempts_each_flow_took(self):
+        self.share("share-link=fail,pass")
+
+        summary = self.summary.read_text()
+        self.assertIn("share-photo: passed on attempt 1", summary)
+        self.assertIn("share-link: passed on attempt 2", summary)
+        self.assertIn('Attempt 1: [Failed] share-link (Assertion is false: "Sign in with Keycloak" is visible)',
+                      summary)
+
+
+if __name__ == "__main__":
+    unittest.main()

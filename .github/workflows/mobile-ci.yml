@@ -142,8 +142,9 @@ jobs:
     # Xcode 27 and its iOS 27 SDK, which App Store Connect requires from April 2027 (#658): GitHub's
     # image for it, out of preview since 2026-11-23, on its default Xcode.
     runs-on: xcode-27
-    # The build takes about ten minutes, the simulator's shares a few more.
-    timeout-minutes: 45
+    # The build takes about ten minutes, the simulator's shares about fifteen when each passes at
+    # once; a share that fails runs again, up to three attempts, each on a restarted simulator (#699).
+    timeout-minutes: 60
     env:
       APP_VARIANT: dev
     steps:
@@ -252,7 +253,7 @@ jobs:
         run: bash mobile/maestro/ios/run-on-simulator.sh "$APP"
       - name: Say where to look when the share failed
         if: failure() && steps.share.outcome == 'failure'
-        run: echo "::error title=iOS share check failed::The artifact maestro-output-ios has the screenshots, Maestro's debug and console output, and the simulator's log."
+        run: echo "::error title=iOS share check failed::The artifact maestro-output-ios has the screenshots, Maestro's debug and console output for each attempt, the simulator's log, and any crash report of TaskFest's."
       - uses: actions/upload-artifact@v7
         if: always()
         with:
