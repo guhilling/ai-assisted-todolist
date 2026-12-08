@@ -38,6 +38,10 @@ name: Change the board on qa
 - tapOn: "Completed \\(1\\)"
 - takeScreenshot: live-04-completed
 
+# Under the board's taller rows (#731), the completed task can stand below the screen's edge.
+- scrollUntilVisible:
+    element:
+      text: "Water the orchids"
 - tapOn: "Water the orchids"
 - tapOn: "Delete"
 - assertVisible: "Task deleted"
