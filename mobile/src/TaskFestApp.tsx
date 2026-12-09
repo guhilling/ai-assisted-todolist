@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, Image, Linking, Platform, Pressable, Text, useColorScheme, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
-import { AttachmentRefusedError, RequestFailedError, SignedOutError, TimedOutError, VERSION_CHECK_MS, type BoardTask, type Caller } from './api'
+import { AttachmentRefusedError, RequestFailedError, SignedOutError, VERSION_CHECK_MS, type BoardTask, type Caller } from './api'
 import { FileViewer } from './Attachments'
 import { isImage, isLink } from './files'
 import type { SharedDraft, SharedLink } from './incoming'
@@ -21,13 +21,13 @@ import { noPreviews, type PreviewStore } from './previews'
 import { AboutLink, LegalLinks } from './LegalLinks'
 import type { ExactAlarmOffer, ReminderScheduler } from './notifications'
 import type { Push, PushToken } from './push'
-import { remindersFor } from './reminders'
-import { hasEnded, type Session } from './session'
+import type { Session } from './session'
 import type { SessionStore, Tokens, Trade } from './staySignedIn'
 import { Sheet } from './Sheet'
 import { stylesFor, type Styles } from './styles'
 import { TaskForm, type TaskValues } from './TaskForm'
 import { dark, light } from './theme'
+import { KeptBoardShownError, useBoard, type SignedOutNotice, type TaskChanges } from './useBoard'
 import { useSession } from './useSession'
 import type { Variant } from './variants'
 import {
@@ -37,38 +37,14 @@ import {
   googleSignInButton,
   isWebAddress,
   localeOf,
-  NotDatedBackError,
-  REQUESTS_AT_ONCE,
-  settledInTurn,
-  todayIso,
   type Attachment,
   type CurrentUser,
   type Language,
   type Messages,
   type Task,
-  type TaskInput,
 } from './web'
 
-/** How the app changes tasks on the backend (#271), each as the signed-in user. */
-export type TaskChanges = {
-  create(caller: Caller, input: TaskInput): Promise<BoardTask>
-  update(caller: Caller, task: Task): Promise<BoardTask>
-  remove(caller: Caller, task: Task): Promise<void>
-  /**
-   * Puts a deleted task back; it returns with a new id. Created but not dated back to its own day,
-   * it rejects with a `NotDatedBackError` carrying the task, which exists and is shown (#426).
-   */
-  restore(caller: Caller, task: Task, today: string): Promise<BoardTask>
-  /**
-   * Draft tasks (#381), which the add form's files upload to while it is open. Left out, or
-   * refused by a backend from before them, the files wait for Add.
-   */
-  drafts?: {
-    start(caller: Caller): Promise<number>
-    add(caller: Caller, draftId: number, input: TaskInput): Promise<BoardTask>
-    discard(caller: Caller, draftId: number): Promise<void>
-  }
-}
+export type { TaskChanges } from './useBoard'
 
 /** What the app needs from outside itself, handed in so tests can stand in for each. */
 export type Dependencies = {
@@ -212,38 +188,8 @@ function withinTime<T>(promise: Promise<T | null>, ms = VERSION_CHECK_MS): Promi
  */
 const CLEARING_REMINDERS_MS = 3000
 
-/** A change asked for while the board shown may not be current: refused, not sent (#272). */
-class KeptBoardShownError extends Error {
-  constructor() {
-    super('The board shown may not be current.')
-    this.name = 'KeptBoardShownError'
-  }
-}
-
 /** The account sheet over the board: whether a delete is on its way, or what went wrong with the last. */
 type Account = { deleting?: boolean; failure?: string }
-
-/** Why the sign-in is shown, when there is something to say about it. */
-type SignedOutNotice = 'sessionExpired' | 'signInFailed' | 'accountDeleted'
-
-type State =
-  | { kind: 'starting' }
-  | { kind: 'signedOut'; notice?: SignedOutNotice }
-  | { kind: 'loading' }
-  | {
-      kind: 'board'
-      tasks: BoardTask[]
-      email: string | null
-      /** When the board shown was loaded, in milliseconds since the epoch. */
-      loadedAt: number
-      /**
-       * Set while it may not be current (#272): the board kept on the phone, shown while the
-       * current one is `loading`, or after a load `failed`. Nothing on it can be changed then.
-       */
-      kept?: 'loading' | 'failed'
-    }
-  | { kind: 'failed' }
-  | { kind: 'tooOld' }
 
 /**
  * The app, from sign-in to the board (#267, #271), in the user's language, in the website's colours
@@ -270,10 +216,8 @@ export function TaskFestApp({
   dependencies: Dependencies
 }) {
   const {
-    sessions,
     google,
     apple,
-    fetchTasks,
     fetchCurrentUser,
     fetchMinimumAppVersion,
     appVersion,
@@ -301,8 +245,9 @@ export function TaskFestApp({
   const darkMode = useColorScheme() === 'dark'
   const theme = darkMode ? dark : light
   const styles = useMemo(() => stylesFor(theme), [theme])
-  const [state, setState] = useState<State>({ kind: 'starting' })
   const [form, setForm] = useState<Form | null>(null)
+  /** How often the start has been tried: "try again" raises it, and the start runs anew. */
+  const [attempt, setAttempt] = useState(0)
   const [account, setAccount] = useState<Account | null>(null)
   const [failure, setFailure] = useState<string>()
   /** The image opened from a task, shown over everything (#274). */
@@ -340,8 +285,6 @@ export function TaskFestApp({
   const [draftWorking, setDraftWorking] = useState(false)
   /** Whether a file is being opened: a second tap meanwhile opens nothing more. */
   const opening = useRef(false)
-  /** Whether a change was refused because the board shown may not be current (#272), until it is. */
-  const [refused, setRefused] = useState(false)
   /** Whether the reminders may be offered (#273): they may be asked for, and the offer was not answered. */
   const [offerReminders, setOfferReminders] = useState(false)
   /** Whether exact alarms may be offered (#665): the reminders are on, they are not, and it was not answered. */
@@ -360,24 +303,6 @@ export function TaskFestApp({
       current = false
     }
   }, [legend])
-  /** The state as of the last render, for the changes that check it once their await is over. */
-  const shown = useRef<State>(state)
-  useEffect(() => {
-    shown.current = state
-  }, [state])
-  /**
-   * The backend's view of the board -- what it last sent or agreed to, and for whom -- which is
-   * what the phone keeps (#272): never a tick it has not answered yet. Gone with the sign-out.
-   */
-  const agreed = useRef<{ account: string; loadedAt: number; tasks: Map<number, BoardTask> } | null>(null)
-  /** What was just deleted and can be put back; the key starts a new countdown for each delete. */
-  const [deleted, setDeleted] = useState<{ tasks: BoardTask[]; key: number } | null>(null)
-  /** The same, read by undo, which a quick second tap must find already taken. */
-  const undoable = useRef<BoardTask[] | null>(null)
-  const deletes = useRef(0)
-  /** The tasks whose change is on its way: each is sent one change at a time. */
-  const [busy, setBusy] = useState<ReadonlySet<number>>(new Set())
-  const busyIds = useRef(new Set<number>())
   /** Changes on their way, and whether a form or the account sheet is open: the foreground start waits for neither. */
   const inFlight = useRef(0)
   const sheetOpen = useRef(false)
@@ -386,6 +311,61 @@ export function TaskFestApp({
   }, [form, account])
   /** Who the backend says is signed in, for the board's avatar (#731); null until it has said. */
   const [user, setUser] = useState<CurrentUser | null>(null)
+  /** The board (#735), handed the session, and what it asks of the rest of the app. */
+  const board = useBoard(
+    sessionPart,
+    { ...dependencies, previews, baseUrl: variant.apiBaseUrl, messages },
+    {
+      signOut: (notice) => signOut(notice),
+      startAgain: () => setAttempt((count) => count + 1),
+      loaded: (session, isCurrent) => {
+        void offerIfAsked()
+        void offerExactIfWanted()
+        // At every load, which sends only what the backend does not know yet: a new session's
+        // registration, after every sign-in, or a new token (#277).
+        registerForPush(session)
+        // Who it is, for the avatar (#731), at every load, as the website asks at every visit:
+        // the board does not wait for it, and without it the avatar shows the email's initials.
+        fetchCurrentUser({ baseUrl: variant.apiBaseUrl, token: session.token }).then(
+          (who) => isCurrent() && setUser(who),
+          () => undefined,
+        )
+      },
+      sending: (change) => sending(change),
+      setFailure,
+      closeForm: () => setForm(null),
+    },
+  )
+  const {
+    state,
+    refused,
+    refuse,
+    showStarting,
+    showTooOld,
+    showSignIn,
+    markLoadingAgain,
+    busy,
+    deleted,
+    today,
+    remindable,
+    keep,
+    showKept,
+    showBoard,
+    sinceLoad,
+    reload,
+    refusedWhileKept,
+    setTasks,
+    replace,
+    caller,
+    failed,
+    markBusy,
+    toggle,
+    remove,
+    undo,
+    dismissUndo,
+    forgetView,
+    showSignedOut,
+  } = board
 
   /**
    * The start forgetting the board of a session that ran out, while it does: a sign-in begun
@@ -420,7 +400,7 @@ export function TaskFestApp({
         atOnce: () => {
           // A change answered meanwhile must not keep the board again, and a file downloaded
           // meanwhile must find its session gone, neither shown nor kept.
-          agreed.current = null
+          forgetView()
           forgetFiles()
           // Whoever was signed in is no longer: the next account's avatar starts from its own email.
           setUser(null)
@@ -450,63 +430,12 @@ export function TaskFestApp({
           setUploading(null)
           setForm(null)
           setAccount(null)
-          undoable.current = null
-          setDeleted(null)
           setFailure(undefined)
-          setRefused(false)
-          setState({ kind: 'signedOut', notice })
+          showSignedOut(notice)
         },
       }),
-    [forgetFiles, keptBoard, previews, reminders, sessionPart],
+    [forgetFiles, forgetView, keptBoard, previews, reminders, sessionPart, showSignedOut],
   )
-
-  /** Keeps the backend's view of the board on the phone, after applying what it just agreed to. */
-  const keep = useCallback(
-    (change?: (tasks: Map<number, BoardTask>) => void) => {
-      const view = agreed.current
-      if (!view) {
-        return
-      }
-      change?.(view.tasks)
-      // "As of" the load: every task the backend has not answered for since is that old.
-      const tasks = [...view.tasks.values()]
-      keptBoard.save({ account: view.account, savedAt: view.loadedAt, tasks }).catch((failure: unknown) => {
-        console.warn('The board could not be kept', failure)
-      })
-      // Its previews with it: those of files no longer on it go (#397).
-      previews.retain(tasks.flatMap((task) => (task.attachments ?? []).map((attachment) => attachment.id))).catch((failure: unknown) => {
-        console.warn('The kept previews could not be tidied', failure)
-      })
-      // The reminders follow the same view, so a task completed or moved never reminds (#273).
-      reminders.replace(remindersFor(tasks, now(), messages)).catch((failure: unknown) => {
-        console.warn('The reminders could not be scheduled', failure)
-      })
-    },
-    [keptBoard, messages, now, previews, reminders],
-  )
-
-  /**
-   * The board kept on the phone, shown at once while the current one loads -- if the kept session
-   * is its account's, and still good. A board already shown stays.
-   */
-  const showKept = useCallback(async () => {
-    // Only at a fresh start: back in the foreground, the board shown is newer than the kept one.
-    if (shown.current.kind !== 'starting') {
-      return
-    }
-    const [board, stored] = await Promise.all([
-      keptBoard.load().catch(() => null),
-      sessions.load().catch(() => null),
-    ])
-    if (!board || !stored || hasEnded(stored, now()) || stored.email !== board.account) {
-      return
-    }
-    setState((current) =>
-      current.kind === 'starting'
-        ? { kind: 'board', tasks: board.tasks, email: board.account, loadedAt: board.savedAt, kept: 'loading' }
-        : current,
-    )
-  }, [keptBoard, now, sessions])
 
   /** Offers the reminders while they may be asked for and the offer has not been answered (#273). */
   const offerIfAsked = useCallback(async () => {
@@ -553,67 +482,6 @@ export function TaskFestApp({
       })
     },
     [push, variant.apiBaseUrl],
-  )
-
-  /** A load that did not work: a board shown stays, marked as possibly out of date. */
-  const loadFailed = useCallback(
-    () => setState((current) => (current.kind === 'board' ? { ...current, kept: 'failed' } : { kind: 'failed' })),
-    [],
-  )
-
-  /**
-   * Counted up by every start and every load: of those that overlap -- the app back in the
-   * foreground twice, say -- only the latest one asked for decides the board and the board kept,
-   * whichever answers last (#432).
-   */
-  const loads = useRef(0)
-  /** Notes a start or a load now, and hands back whether another has begun since. */
-  const sinceLoad = useCallback(() => {
-    const at = (loads.current += 1)
-    return () => loads.current !== at
-  }, [])
-
-  const showBoard = useCallback(
-    async (session: Session) => {
-      const signedOut = sinceSignIn()
-      const superseded = sinceLoad()
-      // A board already shown stays while it loads anew, and with it any form open over it.
-      setState((current) => (current.kind === 'board' ? current : { kind: 'loading' }))
-      try {
-        const tasks = await fetchTasks({ baseUrl: variant.apiBaseUrl, token: session.token })
-        if (!signedOut() && !superseded()) {
-          const email = session.email
-          const loadedAt = now()
-          setState({ kind: 'board', tasks, email, loadedAt })
-          // A change refused because the board was not current is moot once it is.
-          setRefused(false)
-          agreed.current = email ? { account: email, loadedAt, tasks: new Map(tasks.map((task) => [task.id, task])) } : null
-          keep()
-          void offerIfAsked()
-          void offerExactIfWanted()
-          // At every load, which sends only what the backend does not know yet: a new session's
-          // registration, after every sign-in, or a new token (#277).
-          registerForPush(session)
-          // Who it is, for the avatar (#731), at every load, as the website asks at every visit:
-          // the board does not wait for it, and without it the avatar shows the email's initials.
-          fetchCurrentUser({ baseUrl: variant.apiBaseUrl, token: session.token }).then(
-            (who) => signedOut() || superseded() || setUser(who),
-            () => undefined,
-          )
-        }
-      } catch (failure) {
-        // A later load decides: it has the same session, and its answer is the newer one.
-        if (signedOut() || superseded()) {
-          return
-        }
-        if (failure instanceof SignedOutError) {
-          await signOut('sessionExpired')
-        } else {
-          loadFailed()
-        }
-      }
-    },
-    [fetchCurrentUser, fetchTasks, keep, loadFailed, now, offerExactIfWanted, offerIfAsked, registerForPush, signOut, sinceLoad, sinceSignIn, variant.apiBaseUrl],
   )
 
   /** Takes what another app shared, if anything, to show once the board can take it (#355). */
@@ -723,9 +591,6 @@ export function TaskFestApp({
     dropTimeZone.current = resetTimeZone
   }, [resetTimeZone])
 
-  /** How often the start has been tried: "try again" raises it, and the effect below runs anew. */
-  const [attempt, setAttempt] = useState(0)
-
   /**
    * Whether a push arrived or was tapped while something held the start over back (#277): it is
    * owed, and comes once the form or sheet is closed or the change answered -- or with whatever
@@ -743,10 +608,10 @@ export function TaskFestApp({
     }
     owedByPush.current = false
     // A board that could not be loaded says it is being loaded again, as "Try again" does.
-    setState((current) => (current.kind === 'board' && current.kept ? { ...current, kept: 'loading' } : current))
+    markLoadingAgain()
     setAttempt((count) => count + 1)
     return true
-  }, [sessionPart])
+  }, [markLoadingAgain, sessionPart])
 
   /** Starts over if a push is owed one and nothing holds it back any more. */
   const settleOwed = useCallback(() => {
@@ -861,7 +726,7 @@ export function TaskFestApp({
       }
       // Too old stays too old, whatever load began meanwhile -- a sign-in's, say (#432).
       if (minimum && isTooOld(appVersion, minimum)) {
-        setState({ kind: 'tooOld' })
+        showTooOld()
         return
       }
       // A sign-in begun meanwhile decides what is shown, and what is kept: this start read the
@@ -897,14 +762,14 @@ export function TaskFestApp({
           forgettingBoard.current = null
         }
         // Already at the sign-in, it stays as it is, with whatever it says -- "account deleted", say.
-        setState((current) => (current.kind === 'signedOut' ? current : { kind: 'signedOut' }))
+        showSignIn()
       }
     }
     void start()
-  }, [appVersion, attempt, fetchMinimumAppVersion, forgetFiles, keptBoard, previews, reminders, sessionNow, sessionPart, showBoard, showKept, signOut, sinceLoad, sinceSignIn])
+  }, [appVersion, attempt, fetchMinimumAppVersion, forgetFiles, keptBoard, previews, reminders, sessionNow, sessionPart, showBoard, showKept, showSignIn, showTooOld, signOut, sinceLoad, sinceSignIn])
 
   const retry = () => {
-    setState({ kind: 'starting' })
+    showStarting()
     setAttempt((count) => count + 1)
   }
 
@@ -954,31 +819,12 @@ export function TaskFestApp({
     reminders.decline().catch((failure: unknown) => console.warn('The declined offer could not be kept', failure))
   }
 
-  /** Loads the board again, keeping the one shown until the new one is there. */
-  const reload = () => {
-    setState((current) => (current.kind === 'board' ? { ...current, kept: 'loading' } : current))
-    setAttempt((count) => count + 1)
-  }
-
-  /**
-   * Whether the board shown may not be current, which no change is made to (#272): an update
-   * replaces the whole task, so one made to an old copy would overwrite whatever changed since.
-   * Says so, and the change is not sent -- nor kept to send later.
-   */
-  const refusedWhileKept = () => {
-    if (state.kind !== 'board' || !state.kept) {
-      return false
-    }
-    setRefused(true)
-    return true
-  }
-
   /** Signs in (#281), the board shown once it has; a start forgetting an old board is done first (#634). */
   const signIn = (via?: 'google' | 'apple') =>
     sessionPart.signIn(via, {
       first: () => forgettingBoard.current,
       signedIn: showBoard,
-      failed: () => setState({ kind: 'signedOut', notice: 'signInFailed' }),
+      failed: () => showSignIn('signInFailed'),
     })
 
   // A share opens "Add a task" once the board is current and nothing else is open over it: not
@@ -1007,65 +853,11 @@ export function TaskFestApp({
     setShares((waiting) => waiting.slice(1))
   }
 
-  const today = todayIso(new Date(now()))
-
-  /** Whether the board has anything to be reminded of: the offer explains itself by it (#273). */
-  const remindable = useMemo(
-    () => state.kind === 'board' && remindersFor(state.tasks, now(), messages).length > 0,
-    [messages, now, state],
-  )
-
-  /** Applies a change to the board's tasks, if the board is what is shown. */
-  const setTasks = (change: (tasks: BoardTask[]) => BoardTask[]) =>
-    setState((current) => (current.kind === 'board' ? { ...current, tasks: change(current.tasks) } : current))
-
-  const replace = (task: BoardTask) => setTasks((tasks) => tasks.map((each) => (each.id === task.id ? task : each)))
-
-  /**
-   * The session to send a change to the board as -- the one door every such change goes through,
-   * so none is sent while the board shown may not be current (#272).
-   */
-  const caller = async (): Promise<Caller> => {
-    const board = shown.current
-    if (board.kind === 'board' && board.kept) {
-      throw new KeptBoardShownError()
-    }
-    return signedInCaller()
-  }
-
   /**
    * The session to send a request as. Deleting the account goes this way: it does not depend on how
    * current the board is.
    */
   const signedInCaller = sessionPart.caller
-
-  /**
-   * What a failed change leads to: the sign-in, when the session has ended -- that is no failure
-   * of the change -- and otherwise the text that says what did not work.
-   *
-   * A change that got no answer in time may have arrived all the same (#311), so the board is
-   * loaded again: it shows whether it did, and until a load works the board counts as possibly out
-   * of date and refuses changes (#272) -- a second try sent blind could add the task twice.
-   *
-   * @returns the text, or null once the app has signed out or said why nothing could be changed
-   */
-  const failed = async (cause: unknown, text: string): Promise<string | null> => {
-    // A task put back but not to its own date failed on the update that dates it back (#426).
-    const reason = cause instanceof NotDatedBackError ? cause.cause : cause
-    if (reason instanceof SignedOutError) {
-      await signOut('sessionExpired')
-      return null
-    }
-    if (reason instanceof KeptBoardShownError) {
-      setRefused(true)
-      return null
-    }
-    console.warn('A change was not saved', cause)
-    if (reason instanceof TimedOutError) {
-      reload()
-    }
-    return text
-  }
 
   /** Deletes the account, then signs out; says why on the sheet when the backend refused. */
   const removeAccount = async (): Promise<boolean> => {
@@ -1112,31 +904,6 @@ export function TaskFestApp({
         settleOwed()
       }
     }
-  }
-
-  /** Marks a task as having a change on its way, or no longer; false when one already was. */
-  const markBusy = (task: BoardTask, isBusy: boolean) => {
-    if (isBusy && busyIds.current.has(task.id)) {
-      return false
-    }
-    if (isBusy) {
-      busyIds.current.add(task.id)
-    } else {
-      busyIds.current.delete(task.id)
-    }
-    setBusy(new Set(busyIds.current))
-    return true
-  }
-
-  /**
-   * Offers to put deleted tasks back, joining any offer still standing, each delete restarting the
-   * countdown for all of them (#426); null withdraws it.
-   */
-  const offerUndo = (tasks: BoardTask[] | null) => {
-    const offered = tasks && [...(undoable.current ?? []), ...tasks]
-    undoable.current = offered
-    deletes.current += 1
-    setDeleted(offered && { tasks: offered, key: deletes.current })
   }
 
   /** Saves the form; whatever form is open by the time the backend answers is left alone. */
@@ -1291,7 +1058,7 @@ export function TaskFestApp({
    */
   const attachFailure = async (cause: unknown, name: string, fallback: string): Promise<string> => {
     if (cause instanceof KeptBoardShownError) {
-      setRefused(true)
+      refuse()
       return messages.offline.readOnly
     }
     return refusalText(cause, name) ?? (await failed(cause, fallback)) ?? ''
@@ -1557,115 +1324,6 @@ export function TaskFestApp({
     }
   })
 
-  const toggle = async (task: BoardTask) => {
-    if (refusedWhileKept() || !markBusy(task, true)) {
-      return
-    }
-    const next: BoardTask = { ...task, state: task.state === 'DONE' ? 'TODO' : 'DONE' }
-    const signedOut = sinceSignIn()
-    setFailure(undefined)
-    replace(next)
-    try {
-      const saved = await sending(async () => changes.update(await caller(), next))
-      // Answered after a sign-out: the next account's task of the same id is not this one (#428).
-      if (signedOut()) {
-        return
-      }
-      replace(saved)
-      keep((kept) => kept.set(saved.id, saved))
-    } catch (cause) {
-      if (signedOut()) {
-        return
-      }
-      replace(task)
-      setFailure((await failed(cause, messages.errors.updateTask)) ?? undefined)
-    } finally {
-      markBusy(task, false)
-    }
-  }
-
-  /** Deletes the tasks at once, putting back any the backend keeps, and offers to undo the rest. */
-  const remove = async (tasks: BoardTask[]) => {
-    const gone = new Set(tasks.map((task) => task.id))
-    setFailure(undefined)
-    setForm(null)
-    setTasks((current) => current.filter((task) => !gone.has(task.id)))
-    const signedOut = sinceSignIn()
-    const outcomes = await sending(() =>
-      caller().then(
-        // A few at a time, inside the API's burst (#607).
-        (session) => settledInTurn(tasks, REQUESTS_AT_ONCE, (task) => changes.remove(session, task)),
-        // Without a session, none of them went.
-        (cause: unknown) => tasks.map((): PromiseSettledResult<void> => ({ status: 'rejected', reason: cause })),
-      ),
-    )
-    // Answered after a sign-out, it is the old account's: nothing to put back, keep or undo (#428).
-    if (signedOut()) {
-      return
-    }
-    const kept = tasks.filter((_task, index) => outcomes[index].status === 'rejected')
-    const removed = tasks.filter((_task, index) => outcomes[index].status === 'fulfilled')
-    if (kept.length > 0) {
-      setTasks((current) => [...current, ...kept])
-      const cause = (outcomes.find((outcome) => outcome.status === 'rejected') as PromiseRejectedResult).reason
-      const text = await failed(cause, messages.errors.deleteTask)
-      if (!text) {
-        return
-      }
-      setFailure(text)
-    }
-    if (removed.length > 0) {
-      keep((kept) => removed.forEach((task) => kept.delete(task.id)))
-      offerUndo(removed)
-    }
-  }
-
-  /** Puts back what was deleted, once, and each task that could be; says so if one could not. */
-  const undo = async () => {
-    const tasks = undoable.current
-    // Refused before the offer is withdrawn: it stands for the rest of its time (#272).
-    if (!tasks || refusedWhileKept()) {
-      return
-    }
-    offerUndo(null)
-    setFailure(undefined)
-    const signedOut = sinceSignIn()
-    const outcomes = await sending(() =>
-      caller().then(
-        (session) => settledInTurn(tasks, REQUESTS_AT_ONCE, (task) => changes.restore(session, task, today)),
-        (cause: unknown) => tasks.map((): PromiseSettledResult<BoardTask> => ({ status: 'rejected', reason: cause })),
-      ),
-    )
-    if (signedOut()) {
-      return
-    }
-    // A task put back but not to its own date is shown all the same (#426): it exists.
-    const restored: BoardTask[] = []
-    const lost: unknown[] = []
-    const notDatedBack: NotDatedBackError[] = []
-    for (const outcome of outcomes) {
-      if (outcome.status === 'fulfilled') {
-        restored.push(outcome.value)
-      } else if (outcome.reason instanceof NotDatedBackError) {
-        restored.push(outcome.reason.task)
-        notDatedBack.push(outcome.reason)
-      } else {
-        lost.push(outcome.reason)
-      }
-    }
-    setTasks((current) => [...current, ...restored])
-    keep((kept) => restored.forEach((task) => kept.set(task.id, task)))
-    // One failure is said: an ended session first, which signs out, then a task not put back at
-    // all, then one not put back to its own date (#426), as on the website.
-    const failures = [...lost, ...notDatedBack]
-    const ended = failures.find((failure) => (failure instanceof NotDatedBackError ? failure.cause : failure) instanceof SignedOutError)
-    const cause = ended ?? failures[0]
-    if (failures.length > 0) {
-      const text = cause instanceof NotDatedBackError ? messages.undo.notDatedBack : messages.failures.restoring
-      setFailure((await failed(cause, text)) ?? undefined)
-    }
-  }
-
   /**
    * A link to a file or its thumbnail (#274): the one asked for in the last few minutes, and a new
    * one otherwise. Asked as whoever is signed in, kept board or not: showing a file changes nothing.
@@ -1838,12 +1496,6 @@ export function TaskFestApp({
       markBusy(task, false)
     }
   }
-
-  /** Stable, so that a new render of the board does not restart the undo's countdown. */
-  const dismissUndo = useCallback(() => {
-    undoable.current = null
-    setDeleted(null)
-  }, [])
 
   return (
     <SafeAreaProvider>

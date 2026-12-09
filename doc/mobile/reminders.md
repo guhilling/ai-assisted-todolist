@@ -179,7 +179,8 @@ board it kept and schedules nothing.
 | --- | --- |
 | The rule: which days, which time, how many | `mobile/src/reminders.ts` |
 | The platform: permission, channel, scheduling | `mobile/src/notifications.ts` (expo-notifications) |
-| When they are scheduled, cleared and offered | `mobile/src/TaskFestApp.tsx` |
+| When they are scheduled: at every board kept (#735) | `keep` in `mobile/src/useBoard.ts` |
+| When they are cleared and offered | `mobile/src/TaskFestApp.tsx` |
 | Exact alarms on Android: the permission, the offer, and scheduling anew in the foreground (#665) | `android.permissions` in `mobile/app.config.ts`, `createExactAlarmOffer` in `mobile/src/notifications.ts`, `mobile/src/TaskFestApp.tsx`, `mobile/src/Main.tsx` |
 | Moving them with the time zone, on iOS | `calendarOf` in `mobile/src/notifications.ts`, used by `mobile/src/Main.tsx` |
 | Moving them with the time zone, on Android | `mobile/plugins/android/TimeZoneChangedReceiver.kt`, declared by `mobile/src/timeZoneReceiver.ts`, added by `mobile/plugins/withTimeZoneReceiver.ts` |
