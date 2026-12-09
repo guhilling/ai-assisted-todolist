@@ -50,7 +50,7 @@ cut_font() {
       fonttools varLib.instancer -q -o "$work/$stem-$name.ttf" "$work/$stem.ttf" "wght=$weight"
       local python
       read -r -a python < <(sed -n '1s/^#! *//p' "$(command -v fonttools)")
-      "${python[@]}" -I - "$work/$stem-$name.ttf" "$stem" "$name" <<'PYTHON'
+      "${python[@]}" - "$work/$stem-$name.ttf" "$stem" "$name" <<'PYTHON'
 import sys
 from fontTools.ttLib import TTFont
 
