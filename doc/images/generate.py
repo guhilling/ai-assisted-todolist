@@ -619,16 +619,27 @@ def android_foreground() -> str:
 
 
 # The app's avatar when it knows neither name nor email of whoever is signed in (#731): the panda
-# alone, on nothing, in the smallest square round it and its badge (x 21 to 117.5, y 12.5 to 115).
-AVATAR_VIEWBOX = "17 12 104 104"
+# alone, on nothing. On the dark theme its black ear and outline would vanish, so a white ring
+# goes round them there (Gunnar); both share the square round the ringed one (x 16 to 117.5,
+# y 12.5 to 120), so the panda is the same size in either.
+AVATAR_VIEWBOX = "13 11 110 110"
+AVATAR_RING = 5
 
 
-def avatar_panda() -> str:
-    """The app's stand-in avatar: the panda and its badge, without a tile, filling the square."""
+def avatar_panda(ring: bool = False) -> str:
+    """The app's stand-in avatar: the panda and its badge without a tile, ringed for the dark."""
+    halo = (f"""<circle cx="34" cy="36" r="{13 + AVATAR_RING}" fill="#ffffff"/>
+  <circle cx="64" cy="72" r="{43 + AVATAR_RING}" fill="#ffffff"/>
+  """ if ring else "")
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="{AVATAR_VIEWBOX}">
-  {panda()}
+  {halo}{panda()}
 </svg>
 """
+
+
+def avatar_panda_dark() -> str:
+    """The stand-in avatar for the dark theme: the panda in a white ring."""
+    return avatar_panda(ring=True)
 
 
 def android_background() -> str:
@@ -824,6 +835,7 @@ def main() -> None:
         repo / "mobile/assets/icons/android-icon-foreground.svg": android_foreground,
         repo / "mobile/assets/icons/android-icon-background.svg": android_background,
         repo / "mobile/assets/icons/avatar-panda.svg": avatar_panda,
+        repo / "mobile/assets/icons/avatar-panda-dark.svg": avatar_panda_dark,
         repo / "mobile/assets/icons/android-icon-monochrome.svg": android_monochrome,
         repo / "mobile/assets/icons/notification-icon.svg": notification_icon,
         repo / "mobile/assets/icons/feature-graphic.svg": feature_graphic,

@@ -12,6 +12,7 @@ rsvg-convert -w 432 -h 432 -o android-icon-monochrome.png icons/android-icon-mon
 rsvg-convert -w 96 -h 96 -o notification-icon.png icons/notification-icon.svg
 # The avatar is 28 points across: three times that for the sharpest screens.
 rsvg-convert -w 84 -h 84 -o avatar-panda.png icons/avatar-panda.svg
+rsvg-convert -w 84 -h 84 -o avatar-panda-dark.png icons/avatar-panda-dark.svg
 
 # Play's listing (doc/mobile/public-release.md), uploaded by hand: the icon with an alpha channel and
 # the graphic without one, as Play asks, whatever rsvg-convert makes of the drawing. setsar, because
