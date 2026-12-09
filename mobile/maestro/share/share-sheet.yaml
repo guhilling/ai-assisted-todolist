@@ -39,7 +39,9 @@ name: Share an image through the share sheet
 - hideKeyboard
 - takeScreenshot: 33-shared-image
 - tapOn: "Add"
-- extendedWaitUntil:
-    visible: "Open (attach-me|shared)\\.png"
+# Under the board's head and its rows (#731), the new task's file can stand below the screen's edge.
+- scrollUntilVisible:
+    element:
+      text: "Open (attach-me|shared)\\.png"
     timeout: 30000
 - takeScreenshot: 34-shared-image-added
