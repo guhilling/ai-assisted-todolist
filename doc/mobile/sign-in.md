@@ -24,7 +24,8 @@ Apple, whose sign-in is native too, and on iOS only.
 Whichever way the person signs in, the app then trades the ID token at
 `POST /api/auth/app-session` (`startAppSession` in `mobile/src/api.ts`) and keeps the session it
 gets instead: its token, its end, and the address of the ID token it was traded for, since the
-token itself says nothing about the account (`mobile/src/staySignedIn.ts`). The backend trades an
+token itself says nothing about the account (`mobile/src/staySignedIn.ts`; signing in and out,
+and the session the rest of the app is handed, in `mobile/src/useSession.ts`). The backend trades an
 ID token once only, and the first trade is the one that counts.
 
 - **Refused** (401), **unanswered or not possible just now**: the sign-in did not work, and the app

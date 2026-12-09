@@ -23,11 +23,12 @@ import type { ExactAlarmOffer, ReminderScheduler } from './notifications'
 import type { Push, PushToken } from './push'
 import { remindersFor } from './reminders'
 import { hasEnded, type Session } from './session'
-import { appSessionFrom, currentSession, type SessionStore, type Tokens, type Trade } from './staySignedIn'
+import type { SessionStore, Tokens, Trade } from './staySignedIn'
 import { Sheet } from './Sheet'
 import { stylesFor, type Styles } from './styles'
 import { TaskForm, type TaskValues } from './TaskForm'
 import { dark, light } from './theme'
+import { useSession } from './useSession'
 import type { Variant } from './variants'
 import {
   attachmentLimits,
@@ -219,11 +220,11 @@ class KeptBoardShownError extends Error {
   }
 }
 
-/** Why the sign-in is shown, when there is something to say about it. */
-type SignedOutNotice = 'sessionExpired' | 'signInFailed' | 'accountDeleted'
-
 /** The account sheet over the board: whether a delete is on its way, or what went wrong with the last. */
 type Account = { deleting?: boolean; failure?: string }
+
+/** Why the sign-in is shown, when there is something to say about it. */
+type SignedOutNotice = 'sessionExpired' | 'signInFailed' | 'accountDeleted'
 
 type State =
   | { kind: 'starting' }
@@ -270,10 +271,8 @@ export function TaskFestApp({
 }) {
   const {
     sessions,
-    provider,
     google,
     apple,
-    appSessions,
     fetchTasks,
     fetchCurrentUser,
     fetchMinimumAppVersion,
@@ -284,7 +283,6 @@ export function TaskFestApp({
     pickFile,
     forgetPicked,
     documents,
-    deleteAccount,
     keptBoard,
     previews = noPreviews,
     reminders,
@@ -296,6 +294,9 @@ export function TaskFestApp({
   } = dependencies
   /** Push, where the variant has it (#277) -- decided here alone: dev has none, whatever it is handed. */
   const push = variant.push ? pushIfAny : undefined
+  /** The session (#735), which every other part asks before acting on a late answer. */
+  const { session: sessionPart, appleAvailable } = useSession({ ...dependencies, baseUrl: variant.apiBaseUrl })
+  const { sessionNow, sinceSignIn } = sessionPart
   const messages = catalogues[language]
   const darkMode = useColorScheme() === 'dark'
   const theme = darkMode ? dark : light
@@ -349,15 +350,6 @@ export function TaskFestApp({
   const exactAnswered = useRef(false)
   /** Whether the board's colours still need explaining (#335): until dismissed once on this phone. */
   const [explainColours, setExplainColours] = useState(false)
-  /** Whether this phone can sign in with Apple (#281), asked once: Apple's button shows only then. */
-  const [appleAvailable, setAppleAvailable] = useState(false)
-  useEffect(() => {
-    let current = true
-    void apple?.available().then((available) => current && setAppleAvailable(available))
-    return () => {
-      current = false
-    }
-  }, [apple])
   useEffect(() => {
     let current = true
     legend
@@ -392,49 +384,14 @@ export function TaskFestApp({
   useEffect(() => {
     sheetOpen.current = form !== null || account !== null
   }, [form, account])
-  /** A sign-in in the browser: coming back from it is a return to the foreground, not a reason to start over. */
-  const signingIn = useRef(false)
-  /** Raised by every sign-out, so a start or a load begun before one does not sign back in after it. */
   /** Who the backend says is signed in, for the board's avatar (#731); null until it has said. */
   const [user, setUser] = useState<CurrentUser | null>(null)
 
-  const signOuts = useRef(0)
-  /** The sign-outs under way: whatever begins during one belongs to the session it ends. */
-  const signingOut = useRef(0)
-  /**
-   * Notes the sign-in now, and hands back whether it has ended since: whatever arrives after a
-   * sign-out -- an answer, a failure, the next step -- is the old session's, and is dropped, as the
-   * next account may be signed in by then (#428). Begun while a sign-out is under way, it has ended
-   * already. The one way every start, load, change and file checks it.
-   */
-  const sinceSignIn = useCallback(() => {
-    const at = signingOut.current > 0 ? -1 : signOuts.current
-    return () => signOuts.current !== at
-  }, [])
-  /**
-   * The lookup of the kept session under way, shared -- or what stands in for one: while the app
-   * signs out, the sign-out's own forgetting of the session, which hands out none; while it signs
-   * in, the session being saved.
-   */
-  const lookup = useRef<Promise<Session | null> | null>(null)
   /**
    * The start forgetting the board of a session that ran out, while it does: a sign-in begun
    * meanwhile waits for it, or its board and reminders would be forgotten with the old ones (#634).
    */
   const forgettingBoard = useRef<Promise<void> | null>(null)
-
-  const sessionNow = useCallback(() => {
-    if (!lookup.current) {
-      const looking: Promise<Session | null> = currentSession(sessions, now()).finally(() => {
-        // A sign-out may have taken its place meanwhile (#428): that one stays until it is done.
-        if (lookup.current === looking) {
-          lookup.current = null
-        }
-      })
-      lookup.current = looking
-    }
-    return lookup.current
-  }, [now, sessions])
 
   /**
    * Forgets every file of the session: the image open, the links asked for, and the copies opened
@@ -448,13 +405,6 @@ export function TaskFestApp({
     })
   }, [documents])
 
-  /** Has Google's SDK forget the account too, so the next sign-in asks which one. Never waited for. */
-  const signOutOfGoogle = useCallback(() => {
-    google?.signOut().catch((failure: unknown) => {
-      console.warn('Google could not be signed out of', failure)
-    })
-  }, [google])
-
   /**
    * Forgets the session on the phone and everything shown for it, and goes back to the sign-in.
    * The one way out: whatever the app keeps for a signed-in user goes here.
@@ -463,85 +413,51 @@ export function TaskFestApp({
    * sign-out finds it counted and gives up.
    */
   const signOut = useCallback(
-    async (notice?: SignedOutNotice) => {
-      signOuts.current += 1
-      signingOut.current += 1
-      try {
-        // Before anything is awaited: a change answered meanwhile must not keep the board again,
-        // and a file downloaded meanwhile must find its session gone, neither shown nor kept.
-        agreed.current = null
-        forgetFiles()
-        // Whoever was signed in is no longer: the next account's avatar starts from its own email.
-        setUser(null)
-        // The keychain is cleared after the lookup under way, and stands in for one until it is: a
-        // session asked for meanwhile is none, rather than one read from the keychain being
-        // cleared (#428).
-        const forgetting = (lookup.current ?? Promise.resolve(null))
-          .catch(() => null)
-          .then(async () => {
-            const kept = await sessions.load().catch(() => null)
-            await sessions.clear().catch((failure: unknown) => {
-              // The screen signs out regardless; the next start finds the session again, at worst.
-              console.warn('The kept session could not be forgotten', failure)
-            })
-            return kept
+    (notice?: SignedOutNotice) =>
+      sessionPart.signOut({
+        // Refused, or gone with the account, the session has ended at the backend already.
+        endAtBackend: notice !== 'sessionExpired' && notice !== 'accountDeleted',
+        atOnce: () => {
+          // A change answered meanwhile must not keep the board again, and a file downloaded
+          // meanwhile must find its session gone, neither shown nor kept.
+          agreed.current = null
+          forgetFiles()
+          // Whoever was signed in is no longer: the next account's avatar starts from its own email.
+          setUser(null)
+        },
+        then: async () => {
+          await keptBoard.clear().catch((failure: unknown) => {
+            // Never shown to anyone else regardless: it names its account.
+            console.warn('The kept board could not be forgotten', failure)
           })
-        const forgotten: Promise<Session | null> = forgetting
-          .then(() => null)
-          .finally(() => {
-            if (lookup.current === forgotten) {
-              lookup.current = null
-            }
+          await previews.clear().catch((failure: unknown) => {
+            console.warn('The kept previews could not be forgotten', failure)
           })
-        lookup.current = forgotten
-        const kept = await forgetting
-        // Google's SDK remembers the account too; forgotten, the next sign-in asks which one. Not
-        // waited for: a native call that never answers must not keep the board on the screen.
-        if (kept?.via === 'google') {
-          signOutOfGoogle()
-        }
-        // The app session ends at the backend too (#281), unless the backend has ended it already:
-        // refused, or gone with the account. Not waited for either: offline, the phone forgets it
-        // all the same, and the backend ends it at the latest when its thirty days are over.
-        if (kept && notice !== 'sessionExpired' && notice !== 'accountDeleted') {
-          appSessions.end(kept.token).catch((failure: unknown) => {
-            console.warn('The app session could not be ended at the backend', failure)
-          })
-        }
-        await keptBoard.clear().catch((failure: unknown) => {
-          // Never shown to anyone else regardless: it names its account.
-          console.warn('The kept board could not be forgotten', failure)
-        })
-        await previews.clear().catch((failure: unknown) => {
-          console.warn('The kept previews could not be forgotten', failure)
-        })
-        // No reminder outlives the session it was scheduled for -- waited for only so long (#699).
-        await withinTime(
-          reminders.replace([]).then(
-            () => null,
-            (failure: unknown) => {
-              console.warn('The reminders could not be cleared', failure)
-              return null
-            },
-          ),
-          CLEARING_REMINDERS_MS,
-        )
-        setOfferReminders(false)
-        setOfferExact(false)
-        // An upload's own end no longer clears it once its session has ended.
-        setUploading(null)
-        setForm(null)
-        setAccount(null)
-        undoable.current = null
-        setDeleted(null)
-        setFailure(undefined)
-        setRefused(false)
-        setState({ kind: 'signedOut', notice })
-      } finally {
-        signingOut.current -= 1
-      }
-    },
-    [appSessions, forgetFiles, keptBoard, previews, reminders, sessions, signOutOfGoogle],
+          // No reminder outlives the session it was scheduled for -- waited for only so long (#699).
+          await withinTime(
+            reminders.replace([]).then(
+              () => null,
+              (failure: unknown) => {
+                console.warn('The reminders could not be cleared', failure)
+                return null
+              },
+            ),
+            CLEARING_REMINDERS_MS,
+          )
+          setOfferReminders(false)
+          setOfferExact(false)
+          // An upload's own end no longer clears it once its session has ended.
+          setUploading(null)
+          setForm(null)
+          setAccount(null)
+          undoable.current = null
+          setDeleted(null)
+          setFailure(undefined)
+          setRefused(false)
+          setState({ kind: 'signedOut', notice })
+        },
+      }),
+    [forgetFiles, keptBoard, previews, reminders, sessionPart],
   )
 
   /** Keeps the backend's view of the board on the phone, after applying what it just agreed to. */
@@ -822,7 +738,7 @@ export function TaskFestApp({
    * (#277). Hands back whether it did.
    */
   const startOverIfFree = useCallback(() => {
-    if (sheetOpen.current || signingIn.current || opening.current || inFlight.current > 0) {
+    if (sheetOpen.current || sessionPart.isSigningIn() || opening.current || inFlight.current > 0) {
       return false
     }
     owedByPush.current = false
@@ -830,7 +746,7 @@ export function TaskFestApp({
     setState((current) => (current.kind === 'board' && current.kept ? { ...current, kept: 'loading' } : current))
     setAttempt((count) => count + 1)
     return true
-  }, [])
+  }, [sessionPart])
 
   /** Starts over if a push is owed one and nothing holds it back any more. */
   const settleOwed = useCallback(() => {
@@ -950,7 +866,7 @@ export function TaskFestApp({
       }
       // A sign-in begun meanwhile decides what is shown, and what is kept: this start read the
       // keychain before it, and would sign it out again (#634).
-      if (superseded() || signingIn.current) {
+      if (superseded() || sessionPart.isSigningIn()) {
         return
       }
       let session: Session | null
@@ -985,7 +901,7 @@ export function TaskFestApp({
       }
     }
     void start()
-  }, [appVersion, attempt, fetchMinimumAppVersion, forgetFiles, keptBoard, previews, reminders, sessionNow, showBoard, showKept, signOut, sinceLoad, sinceSignIn])
+  }, [appVersion, attempt, fetchMinimumAppVersion, forgetFiles, keptBoard, previews, reminders, sessionNow, sessionPart, showBoard, showKept, signOut, sinceLoad, sinceSignIn])
 
   const retry = () => {
     setState({ kind: 'starting' })
@@ -1057,60 +973,13 @@ export function TaskFestApp({
     return true
   }
 
-  /**
-   * Signs in with the variant's provider, with Google or with Apple: a Google session says so, to
-   * be signed out of Google too. The ID token is traded for an app session at once (#281). Refused,
-   * unanswered or not possible just now, the sign-in did not work; the next one brings a new token
-   * to trade.
-   */
-  const signIn = async (via?: 'google' | 'apple') => {
-    // One at a time: a second tap while the first sign-in is still under way would start another.
-    if (signingIn.current) {
-      return
-    }
-    signingIn.current = true
-    try {
-      const tokens = via === 'google' && google ? await google.signIn() : via === 'apple' && apple ? await apple.signIn() : await provider.signIn()
-      if (!tokens) {
-        return
-      }
-      const { idToken } = tokens
-      if (!idToken) {
-        throw new Error('The provider issued no ID token.')
-      }
-      // A start forgetting the board of a session that ran out is done first, so it does not
-      // forget this one's.
-      await forgettingBoard.current
-      // A lookup begun before -- a return to the foreground, say -- read no session, and would
-      // forget the one saved here once it is done: it is waited for first, and stood in for by this
-      // sign-in until the session is saved, so none begins meanwhile.
-      await (lookup.current ?? Promise.resolve(null)).catch(() => null)
-      const signingInNow = (async (): Promise<Session> => {
-        const session = appSessionFrom(await appSessions.start(idToken), idToken, via === 'google' ? via : undefined)
-        await sessions.save(session)
-        return session
-      })()
-      const standIn: Promise<Session | null> = signingInNow
-        .catch(() => null)
-        .finally(() => {
-          if (lookup.current === standIn) {
-            lookup.current = null
-          }
-        })
-      lookup.current = standIn
-      await showBoard(await signingInNow)
-    } catch (failure) {
-      // Logged for the device log -- the only trace a failed sign-in on a test device leaves.
-      console.warn('Signing in failed', failure)
-      // Google's SDK may be signed in though the app is not: forgotten, as signing out does.
-      if (via === 'google') {
-        signOutOfGoogle()
-      }
-      setState({ kind: 'signedOut', notice: 'signInFailed' })
-    } finally {
-      signingIn.current = false
-    }
-  }
+  /** Signs in (#281), the board shown once it has; a start forgetting an old board is done first (#634). */
+  const signIn = (via?: 'google' | 'apple') =>
+    sessionPart.signIn(via, {
+      first: () => forgettingBoard.current,
+      signedIn: showBoard,
+      failed: () => setState({ kind: 'signedOut', notice: 'signInFailed' }),
+    })
 
   // A share opens "Add a task" once the board is current and nothing else is open over it: not
   // while signed out, nor over the kept board, which takes no change (#272), nor over a form, the
@@ -1168,13 +1037,7 @@ export function TaskFestApp({
    * The session to send a request as. Deleting the account goes this way: it does not depend on how
    * current the board is.
    */
-  const signedInCaller = async (): Promise<Caller> => {
-    const session = await sessionNow()
-    if (!session) {
-      throw new SignedOutError()
-    }
-    return { baseUrl: variant.apiBaseUrl, token: session.token }
-  }
+  const signedInCaller = sessionPart.caller
 
   /**
    * What a failed change leads to: the sign-in, when the session has ended -- that is no failure
@@ -1214,25 +1077,8 @@ export function TaskFestApp({
     const signedOut = sinceSignIn()
     let turnedAway: boolean
     try {
-      turnedAway = await sending(async () => {
-        const caller = await signedInCaller()
-        try {
-          await deleteAccount(caller)
-          return false
-        } catch (failure) {
-          // An account signed in with Apple goes only once Apple confirms it (#635): the backend
-          // says so, and Apple's sheet comes up once more; turned away, nothing is deleted.
-          if (!(failure instanceof RequestFailedError && failure.status === 428) || !apple) {
-            throw failure
-          }
-          const code = await apple.confirm()
-          if (code === null) {
-            return true
-          }
-          await deleteAccount(caller, code)
-          return false
-        }
-      })
+      // Signed in with Apple, Apple confirms it first (#635); turned away, nothing is deleted.
+      turnedAway = (await sending(async () => sessionPart.removeAccount(await signedInCaller()))) === 'turnedAway'
     } catch (cause) {
       if (signedOut()) {
         return false

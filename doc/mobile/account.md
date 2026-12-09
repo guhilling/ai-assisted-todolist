@@ -56,6 +56,7 @@ is **Account** to a screen reader, opens it as a sheet over the board.
 | What the sheet shows, and its confirmation | `mobile/src/AccountScreen.tsx` |
 | The legal links and the release, and the link to the documentation (#384) | `mobile/src/LegalLinks.tsx` |
 | Signing out and deleting, and what a failure leads to | `mobile/src/TaskFestApp.tsx` |
+| The session's part of both: forgetting it, ending it at the backend, Apple's confirmation (#735) | `mobile/src/useSession.ts` |
 | The request | `deleteAccount` in `mobile/src/api.ts` |
 | The addresses of the legal pages and the documentation, shared with the website | `frontend/src/links.ts` |
 
