@@ -202,3 +202,10 @@ export function cssName(key: string) {
 export async function openCompleted() {
   await fireEvent.press(screen.getByRole('button', { name: /^Completed \(\d+\)$/, expanded: false }))
 }
+
+/** A promise answered when the test says, for what has to be still on its way. */
+export function later<T>() {
+  let answer: (value: T) => void = () => undefined
+  const promise = new Promise<T>((resolve) => (answer = resolve))
+  return { promise, answer }
+}

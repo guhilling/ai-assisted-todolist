@@ -701,12 +701,15 @@ where no React is needed, with tests of its own; `TaskFestApp` puts them togethe
 screen. The session, `useSession` in `mobile/src/useSession.ts`, comes first, and every other part
 is handed it, with its check that the sign-in has not ended since a request went out
 (`sinceSignIn`, #428). A part asks the session before it acts on an answer that may have arrived
-after a sign-out. A sign-out is one sequence in `TaskFestApp`: the session counts it and forgets
-the session, and between those steps the app clears what each part keeps, in order. Gunnar's
-decision, on 2026-12-09.
+after a sign-out. A sign-out is one sequence in `TaskFestApp`: the session counts it; the app's
+steps that must not wait run at once (`atOnce`); the session is forgotten, on the phone, at Google
+and at the backend; and then the app clears what each part keeps, in order (`then`). The part is
+handed out without the one value of the session that changes after the start, whether Apple can be
+offered, so a part that depends on it does not run again when that arrives. Gunnar's decision, on
+2026-12-09.
 
-**Why.** One component of some 1,900 lines held them all, watching each other through shared refs.
-That made a question like "what does the start wait on?" hard to answer from the code: #714's limit
+**Why.** One component, some 1,900 of the file's 2,276 lines, held them all, watching each
+other through shared refs. That made a question like "what does the start wait on?" hard to answer from the code: #714's limit
 on clearing the reminders rested on an inference (#699). The check is what each part needs from
 the session, and handing it in keeps the order of a sign-out where it can be read.
 

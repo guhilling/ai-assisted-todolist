@@ -28,7 +28,7 @@ import { Sheet } from './Sheet'
 import { stylesFor, type Styles } from './styles'
 import { TaskForm, type TaskValues } from './TaskForm'
 import { dark, light } from './theme'
-import { useSession, type SignedOutNotice } from './useSession'
+import { useSession } from './useSession'
 import type { Variant } from './variants'
 import {
   attachmentLimits,
@@ -223,6 +223,9 @@ class KeptBoardShownError extends Error {
 /** The account sheet over the board: whether a delete is on its way, or what went wrong with the last. */
 type Account = { deleting?: boolean; failure?: string }
 
+/** Why the sign-in is shown, when there is something to say about it. */
+type SignedOutNotice = 'sessionExpired' | 'signInFailed' | 'accountDeleted'
+
 type State =
   | { kind: 'starting' }
   | { kind: 'signedOut'; notice?: SignedOutNotice }
@@ -292,7 +295,7 @@ export function TaskFestApp({
   /** Push, where the variant has it (#277) -- decided here alone: dev has none, whatever it is handed. */
   const push = variant.push ? pushIfAny : undefined
   /** The session (#735), which every other part asks before acting on a late answer. */
-  const sessionPart = useSession({ ...dependencies, baseUrl: variant.apiBaseUrl })
+  const { session: sessionPart, appleAvailable } = useSession({ ...dependencies, baseUrl: variant.apiBaseUrl })
   const { sessionNow, sinceSignIn } = sessionPart
   const messages = catalogues[language]
   const darkMode = useColorScheme() === 'dark'
@@ -411,7 +414,9 @@ export function TaskFestApp({
    */
   const signOut = useCallback(
     (notice?: SignedOutNotice) =>
-      sessionPart.signOut(notice, {
+      sessionPart.signOut({
+        // Refused, or gone with the account, the session has ended at the backend already.
+        endAtBackend: notice !== 'sessionExpired' && notice !== 'accountDeleted',
         atOnce: () => {
           // A change answered meanwhile must not keep the board again, and a file downloaded
           // meanwhile must find its session gone, neither shown nor kept.
@@ -1073,7 +1078,7 @@ export function TaskFestApp({
     let turnedAway: boolean
     try {
       // Signed in with Apple, Apple confirms it first (#635); turned away, nothing is deleted.
-      turnedAway = !(await sending(async () => sessionPart.deleteAccount(await signedInCaller())))
+      turnedAway = (await sending(async () => sessionPart.removeAccount(await signedInCaller()))) === 'turnedAway'
     } catch (cause) {
       if (signedOut()) {
         return false
@@ -1856,7 +1861,7 @@ export function TaskFestApp({
             notice={state.notice}
             onSignIn={() => signIn()}
             onSignInWithGoogle={google && variant.google ? () => signIn('google') : undefined}
-            onSignInWithApple={apple && sessionPart.appleAvailable ? () => signIn('apple') : undefined}
+            onSignInWithApple={apple && appleAvailable ? () => signIn('apple') : undefined}
           />
         ) : state.kind === 'board' ? (
           <BoardBoundary

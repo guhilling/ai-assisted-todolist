@@ -5,9 +5,6 @@ import type { GoogleProvider } from './google'
 import type { Session } from './session'
 import { appSessionFrom, currentSession, type SessionStore, type Tokens, type Trade } from './staySignedIn'
 
-/** Why the sign-in is shown, when there is something to say about it. */
-export type SignedOutNotice = 'sessionExpired' | 'signInFailed' | 'accountDeleted'
-
 /** What the session needs from outside the app: the app's own dependencies of these names. */
 export type SessionDependencies = {
   sessions: SessionStore
@@ -33,6 +30,11 @@ export type SignInSteps = {
 
 /** The steps of a sign-out that are the app's, around forgetting the session. */
 export type SignOutSteps = {
+  /**
+   * Whether the app session is ended at the backend too (#281): not when the backend has ended it
+   * already -- refused, or gone with the account.
+   */
+  endAtBackend: boolean
   /** What goes before anything is awaited, so no answer arriving meanwhile finds it still there. */
   atOnce(): void
   /** What goes once the session is forgotten: everything kept and shown for it. */
@@ -118,7 +120,7 @@ export function useSession({ sessions, provider, google, apple, appSessions, del
    * -- and the app's steps that follow.
    */
   const signOut = useCallback(
-    async (notice: SignedOutNotice | undefined, steps: SignOutSteps) => {
+    async (steps: SignOutSteps) => {
       signOuts.current += 1
       signingOut.current += 1
       try {
@@ -150,10 +152,10 @@ export function useSession({ sessions, provider, google, apple, appSessions, del
         if (kept?.via === 'google') {
           signOutOfGoogle()
         }
-        // The app session ends at the backend too (#281), unless the backend has ended it already:
-        // refused, or gone with the account. Not waited for either: offline, the phone forgets it
-        // all the same, and the backend ends it at the latest when its thirty days are over.
-        if (kept && notice !== 'sessionExpired' && notice !== 'accountDeleted') {
+        // The app session ends at the backend too (#281), unless the backend has ended it already.
+        // Not waited for either: offline, the phone forgets it all the same, and the backend ends
+        // it at the latest when its thirty days are over.
+        if (kept && steps.endAtBackend) {
           appSessions.end(kept.token).catch((failure: unknown) => {
             console.warn('The app session could not be ended at the backend', failure)
           })
@@ -226,35 +228,38 @@ export function useSession({ sessions, provider, google, apple, appSessions, del
   const isSigningIn = useCallback(() => signingIn.current, [])
 
   /**
-   * Deletes the account as this caller; false when the person turned Apple's confirmation away and
-   * nothing was deleted. An account signed in with Apple goes only once Apple confirms it (#635):
+   * Deletes the account as this caller; `turnedAway` when the person turned Apple's confirmation
+   * away and nothing was deleted. An account signed in with Apple goes only once Apple confirms it (#635):
    * the backend says so, and Apple's sheet comes up once more.
    */
   const removeAccount = useCallback(
-    async (asWhom: Caller): Promise<boolean> => {
+    async (asWhom: Caller): Promise<'deleted' | 'turnedAway'> => {
       try {
         await deleteAccount(asWhom)
-        return true
+        return 'deleted'
       } catch (failure) {
         if (!(failure instanceof RequestFailedError && failure.status === 428) || !apple) {
           throw failure
         }
         const code = await apple.confirm()
         if (code === null) {
-          return false
+          return 'turnedAway'
         }
         await deleteAccount(asWhom, code)
-        return true
+        return 'deleted'
       }
     },
     [apple, deleteAccount],
   )
 
-  return useMemo(
-    () => ({ appleAvailable, caller, deleteAccount: removeAccount, isSigningIn, sessionNow, signIn, signOut, sinceSignIn }),
-    [appleAvailable, caller, removeAccount, isSigningIn, sessionNow, signIn, signOut, sinceSignIn],
+  // Only what stays the same from render to render, so a part that depends on it is not run again
+  // when Apple's availability arrives: that one is handed out beside it.
+  const session = useMemo(
+    () => ({ caller, isSigningIn, removeAccount, sessionNow, signIn, signOut, sinceSignIn }),
+    [caller, isSigningIn, removeAccount, sessionNow, signIn, signOut, sinceSignIn],
   )
+  return { session, appleAvailable }
 }
 
 /** The session, as every other part of the app is handed it (#735). */
-export type AppSession = ReturnType<typeof useSession>
+export type SessionPart = ReturnType<typeof useSession>['session']

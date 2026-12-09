@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native'
 import { RequestFailedError, SignedOutError } from './api'
 import type { Session } from './session'
-import { HOUR, NOW, memorySessions, session, tokenWith } from './testing'
+import { BASE, dependencies, idToken, later, memorySessions, NOW, session } from './testing'
 import { useSession, type SessionDependencies } from './useSession'
 
 /**
@@ -9,38 +9,25 @@ import { useSession, type SessionDependencies } from './useSession'
  * check every other part makes before acting on a late answer.
  */
 
-const BASE = 'https://api.example.com'
-const idToken = tokenWith({ exp: (NOW + HOUR) / 1000, email: 'bea@example.com' })
-
+/** The app's shared stand-ins, with a provider that signs Ada in, and the backend at BASE. */
 function deps(overrides: Partial<SessionDependencies> = {}): SessionDependencies {
-  return {
-    sessions: memorySessions(session),
-    provider: { signIn: jest.fn().mockResolvedValue({ idToken }) },
-    appSessions: { start: jest.fn().mockResolvedValue({ token: 'taskfest_app_bea', expiresAt: NOW + 30 * 24 * HOUR }), end: jest.fn().mockResolvedValue(undefined) },
-    deleteAccount: jest.fn().mockResolvedValue(undefined),
-    now: () => NOW,
-    baseUrl: BASE,
-    ...overrides,
-  }
+  return { ...dependencies({ provider: { signIn: jest.fn().mockResolvedValue({ idToken }) } }), baseUrl: BASE, ...overrides }
 }
 
-async function hook(dependencies: SessionDependencies) {
-  const rendered = await renderHook(() => useSession(dependencies))
-  return () => rendered.result.current
+/** The session part, as the app is handed it. */
+async function hook(given: SessionDependencies) {
+  const rendered = await renderHook(() => useSession(given))
+  return () => rendered.result.current.session
 }
 
-/** A promise answered when told. */
-function later<T>() {
-  let answer: (value: T) => void = () => undefined
-  const promise = new Promise<T>((resolve) => (answer = resolve))
-  return { promise, answer }
-}
+/** A sign-out with none of the app's own steps. */
+const quietly = { endAtBackend: true, atOnce: () => undefined, then: async () => undefined }
 
-const quietly = { atOnce: () => undefined, then: async () => undefined }
+// A failed sign-in and the like say so in the device log, which a test need not show.
+beforeEach(() => jest.spyOn(console, 'warn').mockImplementation(() => undefined))
+afterEach(() => jest.restoreAllMocks())
 
 describe('the session (#735)', () => {
-  beforeEach(() => jest.spyOn(console, 'warn').mockImplementation(() => undefined))
-  afterEach(() => jest.restoreAllMocks())
 
   it('is the one kept on the phone, while it is still good', async () => {
     const part = await hook(deps())
@@ -85,7 +72,7 @@ describe('the check that a sign-in has not ended (#428)', () => {
     const signedOut = part().sinceSignIn()
     expect(signedOut()).toBe(false)
 
-    await act(() => part().signOut(undefined, quietly))
+    await act(() => part().signOut(quietly))
 
     expect(signedOut()).toBe(true)
   })
@@ -94,7 +81,7 @@ describe('the check that a sign-in has not ended (#428)', () => {
     const part = await hook(deps())
     let during: (() => boolean) | undefined
 
-    await act(() => part().signOut(undefined, { atOnce: () => (during = part().sinceSignIn()), then: async () => undefined }))
+    await act(() => part().signOut({ ...quietly, atOnce: () => (during = part().sinceSignIn()) }))
 
     expect(during!()).toBe(true)
   })
@@ -107,7 +94,8 @@ describe('signing out', () => {
     const part = await hook(deps({ sessions }))
 
     await act(() =>
-      part().signOut(undefined, {
+      part().signOut({
+        endAtBackend: true,
         atOnce: () => void seen.push(sessions.current()),
         then: async () => void seen.push(sessions.current()),
       }),
@@ -117,28 +105,28 @@ describe('signing out', () => {
   })
 
   it('ends the app session at the backend too', async () => {
-    const dependencies = deps()
-    const part = await hook(dependencies)
+    const given = deps()
+    const part = await hook(given)
 
-    await act(() => part().signOut(undefined, quietly))
+    await act(() => part().signOut(quietly))
 
-    expect(dependencies.appSessions.end).toHaveBeenCalledWith(session.token)
+    expect(given.appSessions.end).toHaveBeenCalledWith(session.token)
   })
 
-  it.each(['sessionExpired', 'accountDeleted'] as const)('leaves the backend alone when the session ended there (%s)', async (notice) => {
-    const dependencies = deps()
-    const part = await hook(dependencies)
+  it('leaves the backend alone when the session ended there', async () => {
+    const given = deps()
+    const part = await hook(given)
 
-    await act(() => part().signOut(notice, quietly))
+    await act(() => part().signOut({ ...quietly, endAtBackend: false }))
 
-    expect(dependencies.appSessions.end).not.toHaveBeenCalled()
+    expect(given.appSessions.end).not.toHaveBeenCalled()
   })
 
   it('signs out of Google too for a session from Google', async () => {
     const google = { signIn: jest.fn(), signOut: jest.fn().mockResolvedValue(undefined) }
     const part = await hook(deps({ sessions: memorySessions({ ...session, via: 'google' }), google }))
 
-    await act(() => part().signOut(undefined, quietly))
+    await act(() => part().signOut(quietly))
 
     expect(google.signOut).toHaveBeenCalled()
   })
@@ -149,7 +137,7 @@ describe('signing out', () => {
     jest.spyOn(sessions, 'clear').mockReturnValue(clearing.promise)
     const part = await hook(deps({ sessions }))
 
-    const signingOut = part().signOut(undefined, quietly)
+    const signingOut = part().signOut(quietly)
     const asked = part().sessionNow()
     clearing.answer()
     await act(() => signingOut)
@@ -162,15 +150,16 @@ describe('signing in', () => {
   it('trades the provider’s ID token for an app session, keeps it, and hands it on', async () => {
     const sessions = memorySessions(null)
     const signedIn = jest.fn().mockResolvedValue(undefined)
-    const dependencies = deps({ sessions })
-    const part = await hook(dependencies)
+    const given = deps({ sessions })
+    const part = await hook(given)
 
     await act(() => part().signIn(undefined, { signedIn, failed: jest.fn() }))
 
-    const bea = { token: 'taskfest_app_bea', expiresAt: NOW + 30 * 24 * HOUR, email: 'bea@example.com' }
-    expect(dependencies.appSessions.start).toHaveBeenCalledWith(idToken)
-    expect(sessions.current()).toEqual(bea)
-    expect(signedIn).toHaveBeenCalledWith(bea)
+    // The shared backend's session has the ID token's own value for its token.
+    const ada = { token: idToken, expiresAt: Date.UTC(2100, 0, 1), email: 'ada@example.com' }
+    expect(given.appSessions.start).toHaveBeenCalledWith(idToken)
+    expect(sessions.current()).toEqual(ada)
+    expect(signedIn).toHaveBeenCalledWith(ada)
   })
 
   it('notes a session from Google as Google’s', async () => {
@@ -247,24 +236,38 @@ describe('signing in', () => {
     saving.answer()
     await act(() => signingIn)
 
-    await expect(asked).resolves.toMatchObject({ token: 'taskfest_app_bea' })
+    await expect(asked).resolves.toMatchObject({ token: idToken })
   })
 })
 
 describe('Sign in with Apple (#281)', () => {
   it('is offered once the phone says it can', async () => {
     const apple = { available: jest.fn().mockResolvedValue(true), signIn: jest.fn(), confirm: jest.fn() }
-    const part = await hook(deps({ apple }))
+    const rendered = await renderHook(() => useSession(deps({ apple })))
 
     await act(async () => undefined)
 
-    expect(part().appleAvailable).toBe(true)
+    expect(rendered.result.current.appleAvailable).toBe(true)
   })
 
   it('is not offered without Apple', async () => {
-    const part = await hook(deps())
+    const rendered = await renderHook(() => useSession(deps()))
 
-    expect(part().appleAvailable).toBe(false)
+    expect(rendered.result.current.appleAvailable).toBe(false)
+  })
+})
+
+describe('what every other part is handed', () => {
+  it('stays the same when Apple’s availability arrives, so nothing that depends on it starts again', async () => {
+    const apple = { available: jest.fn().mockResolvedValue(true), signIn: jest.fn(), confirm: jest.fn() }
+    const rendered = await renderHook(() => useSession(deps({ apple })))
+    const before = rendered.result.current.session
+    expect(before.sessionNow).toBeInstanceOf(Function)
+
+    await act(async () => undefined)
+
+    expect(rendered.result.current.appleAvailable).toBe(true)
+    expect(rendered.result.current.session).toBe(before)
   })
 })
 
@@ -273,11 +276,11 @@ describe('deleting the account (#275)', () => {
   const confirming = new RequestFailedError(428)
 
   it('asks the backend to delete it', async () => {
-    const dependencies = deps()
-    const part = await hook(dependencies)
+    const given = deps()
+    const part = await hook(given)
 
-    await expect(part().deleteAccount(caller)).resolves.toBe(true)
-    expect(dependencies.deleteAccount).toHaveBeenCalledWith(caller)
+    await expect(part().removeAccount(caller)).resolves.toBe('deleted')
+    expect(given.deleteAccount).toHaveBeenCalledWith(caller)
   })
 
   it('has Apple confirm it when the backend asks, and sends Apple’s code (#635)', async () => {
@@ -285,7 +288,7 @@ describe('deleting the account (#275)', () => {
     const apple = { available: jest.fn().mockResolvedValue(true), signIn: jest.fn(), confirm: jest.fn().mockResolvedValue('code-1') }
     const part = await hook(deps({ deleteAccount, apple }))
 
-    await expect(part().deleteAccount(caller)).resolves.toBe(true)
+    await expect(part().removeAccount(caller)).resolves.toBe('deleted')
     expect(deleteAccount).toHaveBeenLastCalledWith(caller, 'code-1')
   })
 
@@ -294,13 +297,13 @@ describe('deleting the account (#275)', () => {
     const apple = { available: jest.fn().mockResolvedValue(true), signIn: jest.fn(), confirm: jest.fn().mockResolvedValue(null) }
     const part = await hook(deps({ deleteAccount, apple }))
 
-    await expect(part().deleteAccount(caller)).resolves.toBe(false)
+    await expect(part().removeAccount(caller)).resolves.toBe('turnedAway')
     expect(deleteAccount).toHaveBeenCalledTimes(1)
   })
 
   it('hands on any other refusal', async () => {
     const part = await hook(deps({ deleteAccount: jest.fn().mockRejectedValue(new RequestFailedError(500)) }))
 
-    await expect(part().deleteAccount(caller)).rejects.toBeInstanceOf(RequestFailedError)
+    await expect(part().removeAccount(caller)).rejects.toBeInstanceOf(RequestFailedError)
   })
 })
