@@ -83,6 +83,7 @@ export function BoardScreen({
   const board = boardOf(tasks, today)
   /** How much of the board's end the offer to undo covers while it stands. */
   const [undoRoom, setUndoRoom] = useState(0)
+  const [completedOpen, setCompletedOpen] = useState(false)
   const clearable = board.completed.some(isChangeable)
 
   const locale = localeOf(language)
@@ -322,17 +323,35 @@ export function BoardScreen({
             )
           })}
           {board.completed.length > 0 ? (
+            // Closed until its title is tapped, as the website's (#731), and closed again each time
+            // the app starts, as the website's on each visit.
             <View style={styles.section}>
-              <View style={styles.sectionHead}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: completedOpen }}
+                style={styles.completedSummary}
+                onPress={() => setCompletedOpen((open) => !open)}
+              >
+                <View style={[styles.disclosure, completedOpen && styles.disclosureOpen]} />
                 <Text style={styles.sectionTitle}>{messages.completed.title(board.completed.length)}</Text>
-                {clearable ? (
-                  <Pressable accessibilityRole="button" style={styles.quietButton} onPress={onClearCompleted}>
-                    <Text style={styles.quietButtonText}>{messages.completed.clear}</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-              <Text style={[styles.muted, styles.sectionNote]}>{messages.completed.note}</Text>
-              {board.completed.map((task) => row(task, true))}
+              </Pressable>
+              {completedOpen ? (
+                <>
+                  <View style={styles.completedActions}>
+                    <Text style={styles.completedNote}>{messages.completed.note}</Text>
+                    {clearable ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        style={({ pressed }) => [styles.mutedButton, pressed && styles.pressed]}
+                        onPress={onClearCompleted}
+                      >
+                        <Text style={styles.mutedButtonText}>{messages.completed.clear}</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                  {board.completed.map((task) => row(task, true))}
+                </>
+              ) : null}
             </View>
           ) : null}
         </ScrollView>

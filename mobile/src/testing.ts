@@ -7,7 +7,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { act } from '@testing-library/react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
 import { AppState } from 'react-native'
 import type { BoardTask } from './api'
 import type { KeptBoard, KeptBoardStore } from './keptBoard'
@@ -192,4 +192,12 @@ export function websiteBlock(marker: string): Record<string, string> {
 /** The website's name for a colour of the app's theme: `surfaceRaised` is `--surface-raised`. */
 export function cssName(key: string) {
   return `--${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
+}
+
+/**
+ * Opens the board's completed section, closed until its title is tapped as on the website (#731),
+ * for a test that reaches a completed task.
+ */
+export async function openCompleted() {
+  await fireEvent.press(screen.getByRole('button', { name: /^Completed \(\d+\)$/, expanded: false }))
 }

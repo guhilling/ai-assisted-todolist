@@ -3,7 +3,7 @@ import { AppState, StyleSheet } from 'react-native'
 import { RequestFailedError, SignedOutError, TimedOutError, type BoardTask } from './api'
 import type { Session } from './session'
 import { TaskFestApp, type Dependencies, type TaskChanges } from './TaskFestApp'
-import { BASE, HOUR, NOW, TODAY, dependencies as appDependencies, memorySessions, rent, train, water } from './testing'
+import { BASE, HOUR, NOW, TODAY, dependencies as appDependencies, memorySessions, openCompleted, rent, train, water } from './testing'
 import { variants } from './variants'
 import { NotDatedBackError } from './web'
 
@@ -137,6 +137,7 @@ describe('changing the board from the app (#271)', () => {
 
   it('ticks a completed task, as the website’s checkbox does', async () => {
     await showBoard(backend())
+    await openCompleted()
 
     expect(within(screen.getByRole('checkbox', { name: 'Mark "Pay the rent" as done' })).getByTestId('tick')).toBeOnTheScreen()
     expect(within(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' })).queryByTestId('tick')).toBeNull()
@@ -145,6 +146,7 @@ describe('changing the board from the app (#271)', () => {
   it('opens a completed task again', async () => {
     const changes = backend()
     const user = await showBoard(changes)
+    await openCompleted()
 
     await user.press(screen.getByRole('checkbox', { name: 'Mark "Pay the rent" as done', checked: true }))
 
@@ -248,9 +250,27 @@ describe('changing the board from the app (#271)', () => {
     }
   })
 
+  it('keeps the completed tasks closed under their title until it is tapped, as the website does (#731)', async () => {
+    const user = await showBoard(backend())
+    expect(screen.getByRole('button', { name: 'Completed (1)', expanded: false })).toBeOnTheScreen()
+    expect(screen.queryByText('Pay the rent')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Clear completed' })).toBeNull()
+
+    await user.press(screen.getByRole('button', { name: 'Completed (1)' }))
+
+    expect(screen.getByRole('button', { name: 'Completed (1)', expanded: true })).toBeOnTheScreen()
+    expect(screen.getByText('Pay the rent')).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Clear completed' })).toBeOnTheScreen()
+
+    await user.press(screen.getByRole('button', { name: 'Completed (1)' }))
+
+    expect(screen.queryByText('Pay the rent')).toBeNull()
+  })
+
   it('says that completed tasks are deleted automatically a week after they were completed (#727)', async () => {
     const done = { ...water, id: 4, description: 'Post the letter', state: 'DONE' as const }
     await showBoard(backend(), { fetchTasks: jest.fn().mockResolvedValue([water, done]) })
+    await openCompleted()
 
     expect(screen.getByText('Deleted automatically a week after they were completed.')).toBeOnTheScreen()
   })
@@ -259,6 +279,7 @@ describe('changing the board from the app (#271)', () => {
     const done = { ...water, id: 4, description: 'Post the letter', state: 'DONE' as const }
     const changes = backend()
     const user = await showBoard(changes, { fetchTasks: jest.fn().mockResolvedValue([water, rent, done]) })
+    await openCompleted()
 
     await user.press(screen.getByRole('button', { name: 'Clear completed' }))
 
@@ -276,6 +297,7 @@ describe('changing the board from the app (#271)', () => {
     const newer: BoardTask = { ...rent, unknown: ['importance'] }
     const changes = backend()
     const user = await showBoard(changes, { fetchTasks: jest.fn().mockResolvedValue([water, newer]) })
+    await openCompleted()
 
     const row = screen.getByTestId(`task-${newer.id}`)
     expect(within(row).getByText('Update the app to change this task.')).toBeOnTheScreen()
@@ -313,6 +335,7 @@ describe('changing the board from the app (#271)', () => {
       return { ...task, id: task.id + 100 }
     })
     const user = await showBoard(backend({ restore }), { fetchTasks: jest.fn().mockResolvedValue([water, rent, done]) })
+    await openCompleted()
 
     await user.press(screen.getByRole('button', { name: 'Clear completed' }))
     await user.press(screen.getByRole('button', { name: 'Undo' }))
@@ -344,6 +367,7 @@ describe('changing the board from the app (#271)', () => {
       throw new NotDatedBackError({ ...task, id: task.id + 100, dueDate: TODAY }, new RequestFailedError(500))
     })
     const user = await showBoard(backend({ restore }), { fetchTasks: jest.fn().mockResolvedValue([water, rent, done]) })
+    await openCompleted()
 
     await user.press(screen.getByRole('button', { name: 'Clear completed' }))
     await user.press(screen.getByRole('button', { name: 'Undo' }))
@@ -358,6 +382,7 @@ describe('changing the board from the app (#271)', () => {
       throw task.id === done.id ? new RequestFailedError(500) : new SignedOutError()
     })
     const user = await showBoard(backend({ restore }), { fetchTasks: jest.fn().mockResolvedValue([water, done, rent]) })
+    await openCompleted()
 
     await user.press(screen.getByRole('button', { name: 'Clear completed' }))
     await user.press(screen.getByRole('button', { name: 'Undo' }))
@@ -426,6 +451,7 @@ describe('changing the board from the app (#271)', () => {
     let finish: (task: BoardTask) => void = () => undefined
     const update = jest.fn((_caller, task: BoardTask) => new Promise<BoardTask>((resolve) => (finish = () => resolve(task))))
     const user = await showBoard(backend({ update }))
+    await openCompleted()
 
     await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
     await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))

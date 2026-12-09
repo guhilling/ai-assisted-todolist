@@ -34,6 +34,8 @@ name: Change the board on qa
 - extendedWaitUntil:
     visible: "Completed \\(1\\)"
     timeout: 15000
+# The completed section is closed until its title is tapped, as on the website (#731).
+- tapOn: "Completed \\(1\\)"
 - takeScreenshot: live-04-completed
 
 # Under the board's taller rows (#731), the completed task can stand below the screen's edge.

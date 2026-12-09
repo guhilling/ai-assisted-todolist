@@ -234,3 +234,41 @@ describe('the app’s offer to undo a delete', () => {
     expect(styles.undoDismissText).toMatchObject({ fontSize: px(dismiss['font-size']), color: colour(toast.color) })
   })
 })
+
+describe('the app’s completed section', () => {
+  const summary = rule('.completed-section > summary')
+  const actions = rule('.completed-actions')
+  const note = rule('.completed-note')
+  const quiet = rule('.button-quiet')
+
+  it('opens from its title, the website’s summary', () => {
+    expect(styles.completedSummary.paddingVertical).toBe(px(summary.padding))
+  })
+
+  it('says what happens to completed tasks, and offers Clear, as the website’s', () => {
+    const [rowGap, columnGap] = actions.gap.split(/\s+/).map((value) => px(value))
+
+    expect(styles.completedActions).toMatchObject({
+      flexWrap: actions['flex-wrap'],
+      alignItems: actions['align-items'],
+      justifyContent: actions['justify-content'],
+      rowGap,
+      columnGap,
+    })
+    const [grow, shrink, basis] = note.flex.split(/\s+/)
+    expect(styles.completedNote).toMatchObject({
+      flexGrow: Number(grow),
+      flexShrink: Number(shrink),
+      flexBasis: px(basis),
+      fontSize: px(note['font-size']),
+      color: colour(note.color),
+    })
+    expect(styles.mutedButton).toMatchObject({
+      minHeight: px(quiet['min-height']),
+      paddingHorizontal: px(quiet.padding.split(/\s+/)[1]),
+      borderRadius: px(quiet['border-radius']),
+    })
+    // A button's text is the page's 1rem, as the website's buttons inherit it.
+    expect(styles.mutedButtonText).toMatchObject({ color: colour(quiet.color), fontSize: px(root['font-size']) })
+  })
+})

@@ -94,7 +94,15 @@ describe('the due-day reminders, from the app (#273)', () => {
 
   it('offers nothing while there is nothing to be reminded of', async () => {
     const reminders = scheduler('undetermined')
-    await start({ reminders, fetchTasks: jest.fn().mockResolvedValue([rent, { ...water, state: 'DONE' }]) })
+    await render(
+      <TaskFestApp
+        variant={variants.dev}
+        language="en"
+        dependencies={dependencies({ reminders, fetchTasks: jest.fn().mockResolvedValue([rent, { ...water, state: 'DONE' }]) })}
+      />,
+    )
+    // The board's one open task: the completed one is out of sight until its section is opened.
+    await screen.findByText('Pay the rent')
 
     expect(screen.queryByText(OFFER)).toBeNull()
   })

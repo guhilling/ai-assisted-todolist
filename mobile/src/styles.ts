@@ -33,6 +33,8 @@ export function stylesFor(theme: Theme) {
     viewedImage: { flex: 1, width: '100%' },
     editorFile: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     pressed: { opacity: 0.7 },
+    // The app's text button in the accent colour. Not the website's .button-quiet, which is
+    // muted: that one is mutedButton.
     quietButton: { borderRadius: 6, paddingVertical: 12, paddingHorizontal: 16 },
     quietButtonText: { color: theme.accent, fontFamily: font.strong, textAlign: 'center' },
     dangerText: { color: theme.danger, fontFamily: font.strong, textAlign: 'center' },
@@ -43,8 +45,6 @@ export function stylesFor(theme: Theme) {
     boardContent: { paddingVertical: 16, gap: 16 },
     section: {},
     sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    /** A line about the whole section under its heading, smaller than a row's, so it is not read as one. */
-    sectionNote: { fontSize: 14 },
     heading: { fontSize: 18, fontFamily: font.heading, color: theme.text },
     /** A board section's title (#731): the website's, small, upper case and spaced, in the muted colour. */
     sectionTitle: { ...sectionText, fontFamily: font.sectionTitle },
@@ -54,6 +54,34 @@ export function stylesFor(theme: Theme) {
     /** The weekday, with its dot before it, 8 apart. */
     weekdayItem: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
     sectionWeekday: { ...sectionText, fontFamily: font.sectionWeekday },
+    // The completed section's title (#731): the website's summary, its disclosure triangle before
+    // it, pointing right while closed and down once open.
+    // The whole row, a finger's height, opens it, as the website's summary spans the row.
+    completedSummary: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4, minHeight: 44 },
+    disclosure: {
+      width: 0,
+      height: 0,
+      borderLeftWidth: 9,
+      borderTopWidth: 5,
+      borderBottomWidth: 5,
+      borderLeftColor: theme.text,
+      borderTopColor: 'transparent',
+      borderBottomColor: 'transparent',
+    },
+    disclosureOpen: { transform: [{ rotate: '90deg' }] },
+    // What happens to completed tasks, and Clear, at the right: the website's `.completed-actions`.
+    completedActions: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      rowGap: 8,
+      columnGap: 16,
+    },
+    completedNote: { flexGrow: 1, flexShrink: 1, flexBasis: 256, fontSize: 14, fontFamily: font.text, color: theme.textMuted },
+    /** The website's quiet button: no ground, the muted colour, a pill a finger's height. */
+    mutedButton: { minHeight: 44, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center' },
+    mutedButtonText: { fontFamily: font.text, fontSize: 16, color: theme.textMuted, textAlign: 'center' },
     overdue: { color: theme.danger },
     // A task's row, and its files below it (#274), between one line and the next: the website's
     // spacing and rule (#731).

@@ -2,7 +2,7 @@ import { act, render, screen, userEvent, waitFor, within } from '@testing-librar
 import { TimedOutError, type BoardTask } from './api'
 import type { Session } from './session'
 import { TaskFestApp, type Dependencies } from './TaskFestApp'
-import { HOUR, dependencies as appDependencies, linkTo, memorySessions, tokenWith } from './testing'
+import { dependencies as appDependencies, HOUR, linkTo, memorySessions, openCompleted, tokenWith } from './testing'
 import { variantOf } from './variants'
 
 /**
@@ -306,6 +306,8 @@ describe("removing a task's files, in its editor (#274)", () => {
 
   it("keeps a completed task's files: they may only be opened", async () => {
     await show(dependencies({ fetchTasks: jest.fn().mockResolvedValue([{ ...withFiles, state: 'DONE' }]) }))
+    await screen.findByText('Completed (1)')
+    await openCompleted()
 
     await userEvent.setup().press(await screen.findByRole('button', { name: 'Edit "Water the plants"' }))
 

@@ -75,8 +75,9 @@ and the sign-in has it at its top as well (#384).
   for eight seconds, the website's toast floating over the end of the board, above the add button
   (#731); the board leaves room for it at its end. **Clear completed** deletes every completed task
   the same way.
-  The completed section says that the backend deletes a completed task a week after it was
-  completed (#727); a task already gone when it is deleted counts as deleted.
+  The completed section is closed until its title is tapped, as the website's (#731), and closed
+  again each time the app starts. Open, it says that the backend deletes a completed task a week
+  after it was completed (#727); a task already gone when it is deleted counts as deleted.
   A delete while the offer stands joins it ("2 tasks deleted") and starts its eight seconds afresh.
   Undo puts a task back with its files, as the website's does, and each task on its own: what came
   back is shown, one that could not be dated back to its own day is shown dated today, and the
