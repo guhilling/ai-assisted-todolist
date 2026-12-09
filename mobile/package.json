@@ -72,7 +72,7 @@
       "global": {
         "statements": 96,
         "branches": 92,
-        "functions": 94,
+        "functions": 95,
         "lines": 97
       }
     }
