@@ -708,10 +708,11 @@ handed out without the one value of the session that changes after the start, wh
 offered, so a part that depends on it does not run again when that arrives. Gunnar's decision, on
 2026-12-09.
 
-**Why.** One component, some 1,900 of the file's 2,276 lines, held them all, watching each
-other through shared refs. That made a question like "what does the start wait on?" hard to answer from the code: #714's limit
-on clearing the reminders rested on an inference (#699). The check is what each part needs from
-the session, and handing it in keeps the order of a sign-out where it can be read.
+**Why.** One component, some 1,900 of the file's 2,276 lines, held them all, watching each other
+through shared refs. That made a question like "what does the start wait on?" hard to answer from
+the code: #714's limit on clearing the reminders rested on an inference (#699). The check is what
+each part needs from the session, and handing it in keeps the order of a sign-out where it can be
+read.
 
 **Rejected:**
 - *A sign-out event each part listens to*: the parts would be looser, but the order they react in
