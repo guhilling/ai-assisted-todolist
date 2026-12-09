@@ -89,10 +89,10 @@ export function stylesFor(theme: Theme) {
     // 2 below the description: the website's optical nudge.
     meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 2 },
     /** An item of the meta line after the first, with the "·" before it. */
-    metaItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    metaItem: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
     metaText: { fontSize: 14, lineHeight: 19.6, fontFamily: font.text, color: theme.textMuted },
     /** A due time (#476): its digits keep their width, so rows' times line up, as on the website. */
-    time: { fontVariant: ['tabular-nums'] },
+    time: { fontVariant: ['tabular-nums'], flexShrink: 1 },
     // As on the website, a ring in the level's colour, told apart by fill as well (#335): hollow,
     // solid, solid with a halo.
     dot: { width: 9, height: 9, borderRadius: 4.5, borderWidth: 2 },
