@@ -364,6 +364,7 @@ export function TaskFestApp({
     undo,
     dismissUndo,
     forgetView,
+    forgetBoard,
     showSignedOut,
   } = board
 
@@ -392,49 +393,65 @@ export function TaskFestApp({
    * A lookup under way is waited for first; and a start, a load or a change begun before the
    * sign-out finds it counted and gives up.
    */
+  /**
+   * What goes at once when a session has ended -- signed out, or found run out at the start: the
+   * backend's view of the board, so a change answered meanwhile does not keep it again; the offer
+   * to undo and the refusal; its files, so one downloaded meanwhile finds its session gone, neither
+   * shown nor kept; and whoever it was, so the next account's avatar starts from its own email.
+   */
+  const forgetSessionAtOnce = useCallback(() => {
+    forgetView()
+    forgetBoard()
+    forgetFiles()
+    setUser(null)
+  }, [forgetBoard, forgetFiles, forgetView])
+
+  /** What the phone keeps for a session that has ended: its board, its previews, its reminders. */
+  const forgetSessionKept = useCallback(async () => {
+    await keptBoard.clear().catch((failure: unknown) => {
+      // Never shown to anyone else regardless: it names its account.
+      console.warn('The kept board could not be forgotten', failure)
+    })
+    await previews.clear().catch((failure: unknown) => {
+      console.warn('The kept previews could not be forgotten', failure)
+    })
+    // No reminder outlives the session it was scheduled for -- waited for only so long (#699).
+    await withinTime(
+      reminders.replace([]).then(
+        () => null,
+        (failure: unknown) => {
+          console.warn('The reminders could not be cleared', failure)
+          return null
+        },
+      ),
+      CLEARING_REMINDERS_MS,
+    )
+  }, [keptBoard, previews, reminders])
+
+  /** What is shown for a session that has ended, over its board: the offers, a form, a failure. */
+  const forgetSessionShown = useCallback(() => {
+    setOfferReminders(false)
+    setOfferExact(false)
+    // An upload's own end no longer clears it once its session has ended.
+    setUploading(null)
+    setForm(null)
+    setAccount(null)
+    setFailure(undefined)
+  }, [])
+
   const signOut = useCallback(
     (notice?: SignedOutNotice) =>
       sessionPart.signOut({
         // Refused, or gone with the account, the session has ended at the backend already.
         endAtBackend: notice !== 'sessionExpired' && notice !== 'accountDeleted',
-        atOnce: () => {
-          // A change answered meanwhile must not keep the board again, and a file downloaded
-          // meanwhile must find its session gone, neither shown nor kept.
-          forgetView()
-          forgetFiles()
-          // Whoever was signed in is no longer: the next account's avatar starts from its own email.
-          setUser(null)
-        },
+        atOnce: forgetSessionAtOnce,
         then: async () => {
-          await keptBoard.clear().catch((failure: unknown) => {
-            // Never shown to anyone else regardless: it names its account.
-            console.warn('The kept board could not be forgotten', failure)
-          })
-          await previews.clear().catch((failure: unknown) => {
-            console.warn('The kept previews could not be forgotten', failure)
-          })
-          // No reminder outlives the session it was scheduled for -- waited for only so long (#699).
-          await withinTime(
-            reminders.replace([]).then(
-              () => null,
-              (failure: unknown) => {
-                console.warn('The reminders could not be cleared', failure)
-                return null
-              },
-            ),
-            CLEARING_REMINDERS_MS,
-          )
-          setOfferReminders(false)
-          setOfferExact(false)
-          // An upload's own end no longer clears it once its session has ended.
-          setUploading(null)
-          setForm(null)
-          setAccount(null)
-          setFailure(undefined)
+          await forgetSessionKept()
+          forgetSessionShown()
           showSignedOut(notice)
         },
       }),
-    [forgetFiles, forgetView, keptBoard, previews, reminders, sessionPart, showSignedOut],
+    [forgetSessionAtOnce, forgetSessionKept, forgetSessionShown, sessionPart, showSignedOut],
   )
 
   /** Offers the reminders while they may be asked for and the offer has not been answered (#273). */
@@ -746,27 +763,26 @@ export function TaskFestApp({
       if (session) {
         await showBoard(session)
       } else {
-        // The session ran out, or there is none: its board, its files and its reminders go with it,
-        // and whoever it was, so the next account's avatar starts from its own email.
-        forgetFiles()
-        setUser(null)
-        const forgetting = (async () => {
-          await keptBoard.clear().catch(() => undefined)
-          await previews.clear().catch(() => undefined)
-          // Waited for only so long, as in signOut (#699).
-          await withinTime(reminders.replace([]).then(() => null, () => null), CLEARING_REMINDERS_MS)
-        })()
+        // The session ran out, or there is none: all of it goes, as at a sign-out, so nothing of
+        // it reaches whoever signs in next.
+        forgetSessionAtOnce()
+        const forgetting = forgetSessionKept()
         forgettingBoard.current = forgetting
         await forgetting
         if (forgettingBoard.current === forgetting) {
           forgettingBoard.current = null
         }
+        // A sign-out, a sign-in or a newer start meanwhile shows what it shows: not the sign-in again.
+        if (signedOut() || superseded()) {
+          return
+        }
+        forgetSessionShown()
         // Already at the sign-in, it stays as it is, with whatever it says -- "account deleted", say.
         showSignIn()
       }
     }
     void start()
-  }, [appVersion, attempt, fetchMinimumAppVersion, forgetFiles, keptBoard, previews, reminders, sessionNow, sessionPart, showBoard, showKept, showSignIn, showTooOld, signOut, sinceLoad, sinceSignIn])
+  }, [appVersion, attempt, fetchMinimumAppVersion, forgetSessionAtOnce, forgetSessionKept, forgetSessionShown, sessionNow, sessionPart, showBoard, showKept, showSignIn, showTooOld, signOut, sinceLoad, sinceSignIn])
 
   const retry = () => {
     showStarting()
