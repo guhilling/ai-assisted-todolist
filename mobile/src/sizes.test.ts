@@ -272,3 +272,83 @@ describe('the app’s completed section', () => {
     expect(styles.mutedButtonText).toMatchObject({ color: colour(quiet.color), fontSize: px(root['font-size']) })
   })
 })
+
+describe('the app’s way to add a task', () => {
+  const row = rule('.add-row')
+  const description = rule('.add-description')
+  const chip = rule('.chip')
+  const active = rule('.chip--active')
+  const primary = rule('.button-primary')
+  const field = rule('.add-field')
+  const input = rule('.add-field input,\n.add-field select')
+
+  it('is the website’s quiet row, a plus before its words in the accent colour', () => {
+    expect(styles.addRow).toMatchObject({
+      minHeight: px(row['min-height']),
+      gap: px(row.gap),
+      paddingHorizontal: px(row.padding.split(/\s+/)[1]),
+      borderRadius: px(row['border-radius']),
+    })
+    expect(styles.addRowPressed.backgroundColor).toBe(colour(rule('.add-row:hover').background))
+    expect(styles.addRowText).toMatchObject({
+      color: colour(row.color),
+      fontFamily: face({ 'font-family': 'var(--font-text)', 'font-weight': row['font-weight'] }),
+      fontSize: px(root['font-size']),
+    })
+  })
+
+  it('takes the description on the website’s underline', () => {
+    const [width, , edge] = description['border-bottom'].split(/\s+/)
+
+    expect(styles.descriptionInput).toMatchObject({
+      minHeight: px(description['min-height']),
+      paddingHorizontal: px(description.padding.split(/\s+/)[1]),
+      borderBottomWidth: px(width),
+      borderBottomColor: colour(edge),
+      fontSize: px(description['font-size']),
+    })
+  })
+
+  it('offers its choices as the website’s pills', () => {
+    expect(styles.chip).toMatchObject({
+      minHeight: px(chip['min-height']),
+      paddingHorizontal: px(chip.padding.split(/\s+/)[1]),
+      borderWidth: px(chip.border),
+      borderColor: colour(chip.border),
+      borderRadius: px(chip['border-radius']),
+      backgroundColor: colour(chip.background),
+    })
+    expect(styles.chipText).toMatchObject({ color: colour(chip.color), fontSize: px(chip['font-size']) })
+    expect(styles.chipActive).toMatchObject({ borderColor: colour(active['border-color']), backgroundColor: colour(active.background) })
+    expect(styles.chipTextActive).toMatchObject({
+      color: colour(active.color),
+      fontSize: px(chip['font-size']),
+      fontFamily: face({ 'font-family': 'var(--font-text)', 'font-weight': active['font-weight'] }),
+    })
+  })
+
+  it('names its fields as the website’s, small and muted, over the website’s fields', () => {
+    expect(styles.fieldLabel).toMatchObject({ fontSize: px(field['font-size']), color: colour(field.color), fontFamily: font.text })
+    expect(styles.field).toMatchObject({
+      minHeight: px(input['min-height']),
+      paddingHorizontal: px(input.padding.split(/\s+/)[1]),
+      borderWidth: px(input.border),
+      borderColor: colour(input.border),
+      borderRadius: px(input['border-radius']),
+      backgroundColor: colour(input.background),
+    })
+  })
+
+  it('adds with the website’s filled pill', () => {
+    expect(styles.primaryButton).toMatchObject({
+      minHeight: px(primary['min-height']),
+      paddingHorizontal: px(primary.padding.split(/\s+/)[1]),
+      borderRadius: px(primary['border-radius']),
+      backgroundColor: colour(primary.background),
+    })
+    expect(styles.primaryButtonText).toMatchObject({
+      color: colour(primary.color),
+      fontFamily: face({ 'font-family': 'var(--font-text)', 'font-weight': primary['font-weight'] }),
+    })
+  })
+})

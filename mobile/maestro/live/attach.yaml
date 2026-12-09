@@ -17,6 +17,10 @@ name: Attach an image on qa
     timeout: 15000
 
 - tapOn: 'Edit "Keep the receipt"'
+# The form's pills (#731) can push its attachments below the screen's edge.
+- scrollUntilVisible:
+    element:
+      text: "Choose a file"
 - tapOn: "Choose a file"
 # Android's file picker opens on recent files; the image is in Downloads.
 - extendedWaitUntil:

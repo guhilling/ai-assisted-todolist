@@ -12,6 +12,8 @@ export const font = {
   /** The weekday beside Today and Tomorrow (#731). */
   sectionWeekday: 'SpaceGrotesk-Regular',
   text: 'InterTight-Regular',
+  /** The add row's words (#731), as the website's: 500. */
+  medium: 'InterTight-Medium',
   strong: 'InterTight-SemiBold',
 } as const
 

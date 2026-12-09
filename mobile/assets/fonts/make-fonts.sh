@@ -36,6 +36,7 @@ cut_font() {
     local name
     case $weight in
       400) name=Regular ;;
+      500) name=Medium ;;
       600) name=SemiBold ;;
       700) name=Bold ;;
       *) echo "make-fonts.sh: no name for weight $weight" >&2 && exit 1 ;;
@@ -79,5 +80,5 @@ upstream="https://raw.githubusercontent.com/andrew-paglinawan/QuicksandFamily/$q
 curl -sfL -o "$work/out/Quicksand-Bold.ttf" "$upstream/fonts/statics/Quicksand-Bold.ttf"
 curl -sfL -o "$work/out/Quicksand-OFL.txt" "$upstream/OFL.txt"
 cut_font spacegrotesk SpaceGrotesk 400 600 700
-cut_font intertight InterTight 400 600
+cut_font intertight InterTight 400 500 600
 mv "$work"/out/* .
