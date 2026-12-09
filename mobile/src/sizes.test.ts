@@ -137,6 +137,13 @@ describe('the app’s task row', () => {
     expect(styles.zone).toMatchObject({ color: colour(rule('.task-zone').color), fontFamily: font.text })
   })
 
+  it('wraps a long time inside the row, as the website’s flex items do', () => {
+    // A browser's flex item shrinks to its text's narrowest and wraps it; React Native's does not
+    // shrink unless told, and "Tue 01:00, Mon 19:00 here" in large text would run past the row.
+    expect(styles.metaItem.flexShrink).toBe(1)
+    expect(styles.time.flexShrink).toBe(1)
+  })
+
   it('marks importance with the website’s dot, ringed on every level', () => {
     const dot = rule('.task-importance')
 
