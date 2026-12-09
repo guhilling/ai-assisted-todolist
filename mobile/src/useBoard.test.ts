@@ -134,6 +134,27 @@ describe('the board kept on the phone (#272)', () => {
   })
 })
 
+describe('keeping the board on the phone', () => {
+  it('keeps the board when its previews cannot be tidied', async () => {
+    const keptBoard = memoryBoard(null)
+    const previews = { ...noPreviews, retain: jest.fn().mockRejectedValue(new Error('disk full')) }
+    const part = await hook(deps({ keptBoard, previews }))
+
+    await act(() => part().board.showBoard(session))
+
+    expect(keptBoard.current()).toMatchObject({ tasks })
+    expect(console.warn).toHaveBeenCalledWith('The kept previews could not be tidied', expect.any(Error))
+  })
+
+  it('says a change was refused while the board may not be current, when told', async () => {
+    const part = await hook()
+
+    await act(async () => part().board.refuse())
+
+    expect(part().board.refused).toBe(true)
+  })
+})
+
 describe('what a failed change leads to', () => {
   it('signs out when the session has ended, with nothing to say', async () => {
     const app = appStandIn()
