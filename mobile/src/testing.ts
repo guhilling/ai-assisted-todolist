@@ -1,9 +1,12 @@
 /**
  * What the tests share: the clock they run on, a signed-in session, a board of three tasks, stores
- * in memory, and the app's {@link Dependencies} with every stand-in in place. A test file whose
+ * in memory, the app's {@link Dependencies} with every stand-in in place, and the website's
+ * stylesheet, which the app's colours and sizes are checked against. A test file whose
  * defaults differ passes overrides, or keeps a constant of its own and says so; a helper one file
  * uses stays in that file. Not part of the app: `collectCoverageFrom` leaves it out.
  */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act } from '@testing-library/react-native'
 import { AppState } from 'react-native'
 import type { BoardTask } from './api'
@@ -170,3 +173,23 @@ export const reminding = (() => {
 
   return { NOW, session, water, train, rent, scheduler, dependencies: remindingDependencies }
 })()
+
+/** The website's stylesheet without its comments, which mention selectors and properties too. */
+const websiteCss = readFileSync(join(__dirname, '../../frontend/src/App.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+
+/**
+ * The declarations of the first block in the website's stylesheet, `frontend/src/App.css`, that
+ * follows `marker`: `':root'`, or `'\n.task-check {'` for exactly that rule. The colours
+ * (`theme.test.ts`) and sizes (`sizes.test.ts`) the app takes from the website are read from it.
+ */
+export function websiteBlock(marker: string): Record<string, string> {
+  const start = websiteCss.indexOf(marker)
+  if (start < 0) throw new Error(`App.css has no ${marker.trim()}`)
+  const body = websiteCss.slice(websiteCss.indexOf('{', start) + 1, websiteCss.indexOf('}', start))
+  return Object.fromEntries([...body.matchAll(/([a-z0-9-]+):\s*([^;]+);/g)].map((match) => [match[1], match[2].trim()]))
+}
+
+/** The website's name for a colour of the app's theme: `surfaceRaised` is `--surface-raised`. */
+export function cssName(key: string) {
+  return `--${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
+}

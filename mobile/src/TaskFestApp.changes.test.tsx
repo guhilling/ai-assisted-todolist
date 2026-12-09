@@ -138,8 +138,8 @@ describe('changing the board from the app (#271)', () => {
   it('ticks a completed task, as the website’s checkbox does', async () => {
     await showBoard(backend())
 
-    expect(within(screen.getByRole('checkbox', { name: 'Mark "Pay the rent" as done' })).getByText('✓')).toBeOnTheScreen()
-    expect(within(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' })).queryByText('✓')).toBeNull()
+    expect(within(screen.getByRole('checkbox', { name: 'Mark "Pay the rent" as done' })).getByTestId('tick')).toBeOnTheScreen()
+    expect(within(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' })).queryByTestId('tick')).toBeNull()
   })
 
   it('opens a completed task again', async () => {

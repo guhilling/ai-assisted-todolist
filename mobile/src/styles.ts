@@ -49,19 +49,34 @@ export function stylesFor(theme: Theme) {
       borderBottomColor: theme.border,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    // The checkbox at the top of a task's row, as on the website (#731): beside a description's
+    // first line, however many it wraps to. A one-line row is as tall as the box, its line centred
+    // on it.
+    taskRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+    rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 },
+    // The website's checkbox (#731): a rounded box with a field's edge, filled in --brand-strong
+    // once done, with a drawn tick in it.
     check: {
       width: 24,
       height: 24,
-      borderRadius: 12,
+      borderRadius: 8,
       borderWidth: 2,
-      borderColor: theme.textMuted,
+      borderColor: theme.fieldEdge,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    // The website's checkbox is ticked in --brand-strong.
     checked: { backgroundColor: theme.brandStrong, borderColor: theme.brandStrong },
-    tick: { color: theme.accentContrast, fontSize: 14, fontWeight: 'bold', lineHeight: 16 },
+    // The website's tick: an L of two borders turned 45°. Its margin of -2, which the centring
+    // halves as the website's grid does, raises it by 1: the turned L's corner sits low.
+    tick: {
+      width: 8.5,
+      height: 13.5,
+      marginTop: -2,
+      borderColor: theme.accentContrast,
+      borderRightWidth: 2.5,
+      borderBottomWidth: 2.5,
+      transform: [{ rotate: '45deg' }],
+    },
     dot: { width: 8, height: 8, borderRadius: 4 },
     // As on the website, told apart by fill as well as colour (#335): hollow, solid, ringed.
     importanceLOW: { borderWidth: 2, borderColor: theme.importanceLow },

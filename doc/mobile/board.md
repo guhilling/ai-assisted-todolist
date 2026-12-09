@@ -61,7 +61,9 @@ and the sign-in has it at its top as well (#384).
 - **The phone's status bar stays readable** (#662). Android draws it over the app, so the app sets
   its icons dark or light by the phone's theme, and a sheet, which fills the screen there, begins
   below it. iOS does both by itself.
-- **Complete or reopen a task** — the circle in front of it, which a completed task shows ticked in the website's green.
+- **Complete or reopen a task** — the box in front of it, the website's rounded one, which a
+  completed task shows filled in the website's green with a tick drawn in it. It stands beside the
+  description's first line, however many lines it wraps to (#731).
 - **Delete a task** — from its form, at once and without "are you sure?": an offer to undo stands
   below the board for eight seconds. **Clear completed** deletes every completed task the same way.
   The completed section says that the backend deletes a completed task a week after it was
@@ -89,7 +91,7 @@ Every text, the app's own included, is in the website's catalogue ([development.
 ## A task the app does not fully understand
 
 A newer backend can add an importance or a state this release does not know (#268). The board
-shows such a task, marked "Unknown", but offers no change to it — no circle, no form, and it is
+shows such a task, marked "Unknown", but offers no change to it — no box, no form, and it is
 left out of Clear completed — and says "Update the app to change this task". The backend replaces
 a whole task on every save, so an older app saving it would overwrite the value it cannot show
 with its stand-in.
