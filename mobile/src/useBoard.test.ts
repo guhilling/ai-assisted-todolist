@@ -217,6 +217,19 @@ describe('the changes', () => {
     expect(part().board.deleted).toBeNull()
   })
 
+  it('forgets the offer to undo and the refusal of a session that ran out, leaving the screen as it is', async () => {
+    const part = await hook(deps({ changes: { ...dependencies().changes, remove: jest.fn().mockResolvedValue(undefined) } }))
+    await act(() => part().board.showBoard(session))
+    await act(() => part().board.remove([rent]))
+    await act(async () => part().board.refuse())
+
+    await act(async () => part().board.forgetBoard())
+
+    expect(part().board.deleted).toBeNull()
+    expect(part().board.refused).toBe(false)
+    expect(part().board.state).toMatchObject({ kind: 'board' })
+  })
+
   it('shows the sign-in with no offer to undo and no refusal left', async () => {
     const part = await hook(deps({ changes: { ...dependencies().changes, remove: jest.fn().mockResolvedValue(undefined) } }))
     await act(() => part().board.showBoard(session))

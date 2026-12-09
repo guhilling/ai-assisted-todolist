@@ -167,8 +167,8 @@ In the platform's keychain (`expo-secure-store`), never in plain storage
 - A session that has ended, or that the backend refuses (401), ends on the phone too, and the app
   says so and offers the sign-in again — as the website does when its cookie has expired.
 - One that ended while the app was away is found at the start back in the foreground, and goes
-  as a signed-out one does: its board, files, reminders and avatar, and the offer to undo a delete,
-  are not left for whoever signs in next (#735).
+  as a signed-out one does, by the same steps: its board, files, reminders and avatar, the offer to
+  undo a delete, and a failure it was told of are not left for whoever signs in next (#735).
 - Signing out ends it on the phone at once ([account.md](account.md)), and at the backend as far
   as it can be told: the app does not wait for the backend's answer, and only logs a failure, so
   offline the session stays valid at the backend until its 30 days are over, though no phone holds
