@@ -5,6 +5,13 @@ import { googleSignInButton } from './web'
 
 /** The app's styles in one theme's colours: one set for every screen, made once per theme. */
 export function stylesFor(theme: Theme) {
+  // A board section's title and the weekday beside it (#731): 14 pt, upper case, spaced 0.06 em.
+  const sectionText = {
+    fontSize: 14,
+    textTransform: 'uppercase',
+    letterSpacing: 0.06 * 14,
+    color: theme.textMuted,
+  } as const
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: theme.bg, paddingHorizontal: 16 },
     signedOut: { flex: 1, justifyContent: 'center', gap: 16 },
@@ -31,15 +38,22 @@ export function stylesFor(theme: Theme) {
     dangerText: { color: theme.danger, fontFamily: font.strong, textAlign: 'center' },
     disabled: { opacity: 0.5 },
     board: { flex: 1 },
-    boardContent: { paddingVertical: 16, gap: 24 },
-    section: { gap: 8 },
+    // The website's 16 between sections (#731). A section's rows touch, as the website's do, each
+    // with its own padding and rule.
+    boardContent: { paddingVertical: 16, gap: 16 },
+    section: {},
     sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     /** A line about the whole section under its heading, smaller than a row's, so it is not read as one. */
     sectionNote: { fontSize: 14 },
     heading: { fontSize: 18, fontFamily: font.heading, color: theme.text },
-    /** A section's heading and the weekday beside it (#337). */
-    headingLine: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-    headingWeekday: { fontSize: 15, fontFamily: font.text, color: theme.textMuted },
+    /** A board section's title (#731): the website's, small, upper case and spaced, in the muted colour. */
+    sectionTitle: { ...sectionText, fontFamily: font.sectionTitle },
+    // A section's title and the weekday beside it (#337), 8 apart, the website's 4 above the rows.
+    // Wrapped, the weekday goes to the next line with its dot.
+    headingLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, marginBottom: 4 },
+    /** The weekday, with its dot before it, 8 apart. */
+    weekdayItem: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+    sectionWeekday: { ...sectionText, fontFamily: font.sectionWeekday },
     overdue: { color: theme.danger },
     // A task's row, and its files below it (#274), between one line and the next: the website's
     // spacing and rule (#731).

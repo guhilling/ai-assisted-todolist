@@ -27,11 +27,25 @@ function px(value: string): number {
   return Number.parseFloat(first) * (first.endsWith('rem') ? px(root['font-size']) : 1)
 }
 
-/** The colour a declaration such as `2px solid var(--field-edge)` names: `--field-edge`. */
+/** The custom property a declaration such as `2px solid var(--field-edge)` names: `--field-edge`. */
 function colour(value: string) {
   const name = /var\((--[a-z0-9-]+)\)/.exec(value)?.[1]
-  if (!name) throw new Error(`${value} names no colour of the website's`)
+  if (!name) throw new Error(`${value} names no custom property of the website's`)
   return name
+}
+
+/** The app's faces for the website's families: one static font per weight (`fonts.ts`). */
+const families: Record<string, string> = { '--font-brand': 'Quicksand', '--font-heading': 'SpaceGrotesk', '--font-text': 'InterTight' }
+const weights: Record<string, string> = { '400': 'Regular', '500': 'Medium', '600': 'SemiBold', '700': 'Bold' }
+
+/** The app's font for a rule's family and weight: `SpaceGrotesk-SemiBold` for headings at 600. */
+function face(declarations: Record<string, string>) {
+  return `${families[colour(declarations['font-family'])]}-${weights[declarations['font-weight'] ?? '400']}`
+}
+
+/** A letter spacing in em, such as `0.06em`, in points at the given size. */
+function spacing(value: string, size: number) {
+  return Number.parseFloat(value) * size
 }
 
 const styles = stylesFor(Object.fromEntries(Object.keys(light).map((key) => [key, cssName(key)])) as Theme)
@@ -142,5 +156,42 @@ describe('the app’s task row', () => {
     for (const level of ['LOW', 'MEDIUM', 'HIGH'] as const) {
       expect(styles[`importance${level}`].borderColor).toBe(colour(rule(`.task-importance--${level.toLowerCase()}`).color))
     }
+  })
+})
+
+describe('the app’s sections', () => {
+  const title = rule('.section-title')
+  const weekday = rule('.section-weekday')
+
+  it('head each with the website’s small upper-case title', () => {
+    expect(styles.sectionTitle).toMatchObject({
+      fontFamily: face(title),
+      fontSize: px(title['font-size']),
+      textTransform: title['text-transform'],
+      color: colour(title.color),
+    })
+    expect(styles.sectionTitle.letterSpacing).toBeCloseTo(spacing(title['letter-spacing'], px(title['font-size'])))
+    expect(styles.overdue.color).toBe(colour(rule('.section-title--overdue').color))
+  })
+
+  it('name the day beside Today and Tomorrow as the website does, after a dot', () => {
+    expect(styles.sectionWeekday).toMatchObject({
+      fontFamily: face(weekday),
+      fontSize: px(weekday['font-size']),
+      textTransform: weekday['text-transform'],
+      color: colour(weekday.color),
+    })
+    expect(styles.sectionWeekday.letterSpacing).toBeCloseTo(spacing(weekday['letter-spacing'], px(weekday['font-size'])))
+    // The website's gap between the title and the weekday, and its dot's margin before the day.
+    expect(styles.headingLine.columnGap).toBe(px(rule('.section-head').gap))
+    expect(styles.weekdayItem.gap).toBe(px(rule('.section-weekday::before')['margin-right']))
+  })
+
+  it('stand as far apart as the website’s, their rows close under their titles and to each other', () => {
+    expect(styles.boardContent.gap).toBe(px(rule('.task-section')['margin-top']))
+    expect(styles.headingLine.marginBottom).toBe(px(title.margin.split(/\s+/)[2]))
+    // The website's list puts nothing between its rows.
+    expect(rule('.task-list')).toMatchObject({ margin: '0', padding: '0' })
+    expect(styles.section).toEqual({})
   })
 })
