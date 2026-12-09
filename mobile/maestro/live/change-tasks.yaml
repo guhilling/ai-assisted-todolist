@@ -47,7 +47,9 @@ name: Change the board on qa
 - assertVisible: "Task deleted"
 - assertNotVisible: "Water the orchids"
 - tapOn: "Undo"
-- extendedWaitUntil:
-    visible: "Water the orchids"
+# The task comes back where it was, which can be below the screen's edge.
+- scrollUntilVisible:
+    element:
+      text: "Water the orchids"
     timeout: 15000
 - takeScreenshot: live-05-undone
