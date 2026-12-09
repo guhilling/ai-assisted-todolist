@@ -221,10 +221,13 @@ describe('the changes', () => {
     const part = await hook(deps({ changes: { ...dependencies().changes, remove: jest.fn().mockResolvedValue(undefined) } }))
     await act(() => part().board.showBoard(session))
     await act(() => part().board.remove([rent]))
+    await act(async () => part().board.refuse())
+    expect(part().board.refused).toBe(true)
 
     await act(async () => part().board.showSignedOut('sessionExpired'))
 
     expect(part().board.deleted).toBeNull()
+    expect(part().board.refused).toBe(false)
     expect(part().board.state).toEqual({ kind: 'signedOut', notice: 'sessionExpired' })
   })
 })
