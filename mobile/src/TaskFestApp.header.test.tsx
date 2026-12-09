@@ -3,6 +3,12 @@ import { TaskFestApp, type Dependencies } from './TaskFestApp'
 import { HOUR, NOW, dependencies, foreground, memorySessions, session, tokenWith } from './testing'
 import { variants } from './variants'
 
+let mockScheme: 'light' | 'dark' = 'light'
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }))
+afterEach(() => {
+  mockScheme = 'light'
+})
+
 /**
  * The board's head as the website's (#731): the name in the accent colour, and beside it the
  * avatar of whoever is signed in -- their picture, or their initials -- which opens the account.
@@ -45,6 +51,28 @@ describe('the board’s head (#731)', () => {
     })
 
     expect(await within(screen.getByRole('button', { name: 'Account' })).findByText('AL')).toBeOnTheScreen()
+  })
+
+  it('shows the panda when it knows neither name nor email of whoever is signed in', async () => {
+    // A session without the email claim, and no answer from the backend: no initials to show.
+    const fetchCurrentUser = jest.fn().mockRejectedValue(new Error('offline'))
+    await showBoard({ sessions: memorySessions({ ...session, email: null }), fetchCurrentUser })
+    await act(() => fetchCurrentUser.mock.results[0].value.catch(() => undefined))
+
+    expect(within(screen.getByRole('button', { name: 'Account' })).getByTestId('avatar-panda').props.source).toBe(
+      require('../assets/avatar-panda.png'),
+    )
+  })
+
+  it('rings the panda in white on the dark theme, where its black outline would vanish', async () => {
+    mockScheme = 'dark'
+    const fetchCurrentUser = jest.fn().mockRejectedValue(new Error('offline'))
+    await showBoard({ sessions: memorySessions({ ...session, email: null }), fetchCurrentUser })
+    await act(() => fetchCurrentUser.mock.results[0].value.catch(() => undefined))
+
+    expect(within(screen.getByRole('button', { name: 'Account' })).getByTestId('avatar-panda').props.source).toBe(
+      require('../assets/avatar-panda-dark.png'),
+    )
   })
 
   it('shows nothing of an account whose session ran out to the next one signed in', async () => {

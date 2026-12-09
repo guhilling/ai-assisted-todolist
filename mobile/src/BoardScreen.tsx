@@ -1,11 +1,17 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
-import { Image, Pressable, ScrollView, Text, View } from 'react-native'
+import { Image, Pressable, ScrollView, Text, useColorScheme, View } from 'react-native'
 import type { BoardTask } from './api'
 import { FileStrip, type FileLinkSource } from './Attachments'
 import { boardOf, isChangeable } from './board'
 import type { Styles } from './styles'
 import { bucketOf, describeDueDate, describeDueTime, dueZone, importanceByRank, localeOf, initialsFor, sectionWeekday, weekdayBeside, type Attachment, type CurrentUser, type Language, type Messages } from './web'
 import { AboutLink } from './LegalLinks'
+
+/**
+ * The logo's panda, alone on nothing, from doc/images/generate.py by assets/render-icons.sh; on the
+ * dark theme in a white ring, where its black ear and outline would vanish.
+ */
+const avatarPanda = { light: require('../assets/avatar-panda.png'), dark: require('../assets/avatar-panda-dark.png') }
 
 /** How long the offer to undo a delete stands: the website's eight seconds. */
 const UNDO_FOR_MS = 8000
@@ -485,19 +491,27 @@ function UndoOffer({
 
 /**
  * Whoever is signed in, as the website's avatar (#731): their picture, or their initials on the
- * accent colour, as a missing picture should not read as a broken one. Decorative: the button
- * around it says what it opens.
+ * accent colour, as a missing picture should not read as a broken one -- or, with neither name
+ * nor email to take them from, the logo's panda. Decorative: the button around it says what it
+ * opens.
  */
 function Avatar({ who, styles }: { who: CurrentUser; styles: Styles }) {
   // By address, so that a new picture is tried afresh rather than inheriting the last one's failure.
   const [failed, setFailed] = useState<string | null>(null)
+  // The app's own word on the theme, as TaskFestApp's: the board's styles do not say which it is.
+  const dark = useColorScheme() === 'dark'
   if (who.pictureUrl && failed !== who.pictureUrl) {
     const url = who.pictureUrl
     return <Image testID="avatar-picture" source={{ uri: url }} style={styles.avatar} onError={() => setFailed(url)} />
   }
+  const initials = initialsFor(who.email, who.name)
+  if (!initials) {
+    // Neither name nor email to take initials from: the logo's panda stands in (Gunnar, #731).
+    return <Image testID="avatar-panda" source={dark ? avatarPanda.dark : avatarPanda.light} style={styles.avatar} />
+  }
   return (
     <View style={[styles.avatar, styles.avatarInitials]}>
-      <Text style={styles.avatarText}>{initialsFor(who.email, who.name)}</Text>
+      <Text style={styles.avatarText}>{initials}</Text>
     </View>
   )
 }
