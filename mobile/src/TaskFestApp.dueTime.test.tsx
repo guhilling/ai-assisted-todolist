@@ -62,8 +62,8 @@ describe("a task's due time on the board (#475)", () => {
     await render(<TaskFestApp variant={variants.dev} language="en" dependencies={dependencies()} />)
 
     const row = await screen.findByTestId('task-3')
-    expect(within(row).getByText('Wed')).toBeOnTheScreen()
-    expect(within(row).getByText('New York: Wed 01:00, Tue 19:00 here')).toBeOnTheScreen()
+    expect(within(row).getByText('New York: Wed')).toBeOnTheScreen()
+    expect(within(row).getByText('Wed 01:00, Tue 19:00 here')).toBeOnTheScreen()
   })
 
   it('reads the due time aloud with the task', async () => {

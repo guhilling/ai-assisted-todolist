@@ -36,12 +36,18 @@ name: Change the board on qa
     timeout: 15000
 - takeScreenshot: live-04-completed
 
+# Under the board's taller rows (#731), the completed task can stand below the screen's edge.
+- scrollUntilVisible:
+    element:
+      text: "Water the orchids"
 - tapOn: "Water the orchids"
 - tapOn: "Delete"
 - assertVisible: "Task deleted"
 - assertNotVisible: "Water the orchids"
 - tapOn: "Undo"
-- extendedWaitUntil:
-    visible: "Water the orchids"
+# The task comes back where it was, which can be below the screen's edge.
+- scrollUntilVisible:
+    element:
+      text: "Water the orchids"
     timeout: 15000
 - takeScreenshot: live-05-undone

@@ -1,3 +1,4 @@
+import { font } from './fonts'
 import { stylesFor } from './styles'
 import { cssName, websiteBlock } from './testing'
 import { light, type Theme } from './theme'
@@ -75,5 +76,71 @@ describe('the app’s checkbox', () => {
 
   it('stands at the top of its row, as the website’s does', () => {
     expect(styles.taskRow.alignItems).toBe(rule('.task-row')['align-items'])
+  })
+})
+
+describe('the app’s task row', () => {
+  const row = rule('.task-row')
+
+  it('has the website’s spacing and rule', () => {
+    const [vertical, horizontal] = row.padding.split(/\s+/).map((value) => px(value))
+
+    expect(styles.taskRow.gap).toBe(px(row.gap))
+    expect(styles.rowWithFiles).toMatchObject({
+      paddingVertical: vertical,
+      paddingHorizontal: horizontal,
+      borderBottomWidth: px(row['border-bottom']),
+      borderBottomColor: colour(row['border-bottom']),
+    })
+  })
+
+  it('has its files where the website’s are: under the meta line, as far in as the description', () => {
+    expect(styles.rowWithFiles.gap).toBe(px(rule('.attachment-list').margin.split(/\s+/)[0]))
+    expect(styles.fileStrip.paddingLeft).toBe(styles.check.width + styles.taskRow.gap)
+    expect(styles.checkRoom.width).toBe(styles.check.width)
+  })
+
+  it('says its description in the website’s body text', () => {
+    expect(styles.taskDescription).toMatchObject({ fontSize: px(root['font-size']), color: colour(root.color) })
+    expect(styles.taskDescription.lineHeight).toBeCloseTo(px(root['font-size']) * Number(root['line-height']))
+  })
+
+  it('has the website’s meta line under it', () => {
+    const meta = rule('.task-meta')
+
+    expect(styles.metaItem.gap).toBe(px(rule('.task-meta > * + *::before')['margin-right']))
+
+    expect(styles.meta).toMatchObject({
+      gap: px(meta.gap),
+      marginTop: px(meta.margin),
+      flexWrap: meta['flex-wrap'],
+      alignItems: meta['align-items'],
+    })
+    expect(styles.metaText).toMatchObject({ fontSize: px(meta['font-size']), color: colour(meta.color) })
+    expect(styles.metaText.lineHeight).toBeCloseTo(px(meta['font-size']) * Number(root['line-height']))
+    // A zone's own face, regular even beside an overdue date's bold.
+    expect(rule('.task-zone')['font-weight']).toBe('400')
+    expect(styles.zone).toMatchObject({ color: colour(rule('.task-zone').color), fontFamily: font.text })
+  })
+
+  it('wraps a long time inside the row, as the website’s flex items do', () => {
+    // A browser's flex item shrinks to its text's narrowest and wraps it; React Native's does not
+    // shrink unless told, and "Tue 01:00, Mon 19:00 here" in large text would run past the row.
+    expect(styles.metaItem.flexShrink).toBe(1)
+    expect(styles.time.flexShrink).toBe(1)
+  })
+
+  it('marks importance with the website’s dot, ringed on every level', () => {
+    const dot = rule('.task-importance')
+
+    expect(styles.dot).toMatchObject({
+      width: px(dot.width),
+      height: px(dot.height),
+      borderRadius: px(dot.width) / 2,
+      borderWidth: px(dot.border),
+    })
+    for (const level of ['LOW', 'MEDIUM', 'HIGH'] as const) {
+      expect(styles[`importance${level}`].borderColor).toBe(colour(rule(`.task-importance--${level.toLowerCase()}`).color))
+    }
   })
 })

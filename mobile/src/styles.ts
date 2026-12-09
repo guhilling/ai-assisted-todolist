@@ -17,8 +17,8 @@ export function stylesFor(theme: Theme) {
     googleButton: { alignSelf: 'center', borderRadius: 20, overflow: 'hidden' },
     googleImage: { width: googleSignInButton.width, height: googleSignInButton.height },
     // A task's files (#274): on its row as the website's 64 px previews, in the editor as a list.
-    // Indented as far as the row's description, past its tick and importance dot.
-    fileStrip: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingLeft: 48 },
+    // Indented as far as the row's description, past its checkbox.
+    fileStrip: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingLeft: 36 },
     fileName: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: 200 },
     preview: { width: 64, height: 64, borderRadius: 6 },
     previewLoading: { backgroundColor: theme.border },
@@ -41,19 +41,20 @@ export function stylesFor(theme: Theme) {
     headingLine: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
     headingWeekday: { fontSize: 15, fontFamily: font.text, color: theme.textMuted },
     overdue: { color: theme.danger },
-    // A task's row, and its files below it (#274), between one line and the next.
+    // A task's row, and its files below it (#274), between one line and the next: the website's
+    // spacing and rule (#731).
     rowWithFiles: {
-      gap: 6,
+      gap: 8,
       paddingVertical: 8,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      paddingHorizontal: 4,
+      borderBottomWidth: 1,
       borderBottomColor: theme.border,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     // The checkbox at the top of a task's row, as on the website (#731): beside a description's
-    // first line, however many it wraps to. A one-line row is as tall as the box, its line centred
-    // on it.
-    taskRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-    rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 },
+    // first line, however many it wraps to.
+    taskRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+    rowBody: { flex: 1 },
     // The website's checkbox (#731): a rounded box with a field's edge, filled in --brand-strong
     // once done, with a drawn tick in it.
     check: {
@@ -66,6 +67,8 @@ export function stylesFor(theme: Theme) {
       justifyContent: 'center',
     },
     checked: { backgroundColor: theme.brandStrong, borderColor: theme.brandStrong },
+    /** The box's room on a row without one. */
+    checkRoom: { width: 24 },
     // The website's tick: an L of two borders turned 45°. Its margin of -2, which the centring
     // halves as the website's grid does, raises it by 1: the turned L's corner sits low.
     tick: {
@@ -77,12 +80,30 @@ export function stylesFor(theme: Theme) {
       borderBottomWidth: 2.5,
       transform: [{ rotate: '45deg' }],
     },
-    dot: { width: 8, height: 8, borderRadius: 4 },
-    // As on the website, told apart by fill as well as colour (#335): hollow, solid, ringed.
-    importanceLOW: { borderWidth: 2, borderColor: theme.importanceLow },
-    importanceMEDIUM: { backgroundColor: theme.importanceMedium },
-    importanceHIGH: { backgroundColor: theme.importanceHigh, boxShadow: `0 0 0 2px ${theme.importanceHigh}4D` },
-    unknownDot: { borderWidth: 1, borderColor: theme.textMuted },
+    /**
+     * A task's description on its row: the website's body text, 16 on lines of 22.4 (#731), beside
+     * which the 24 px box overhangs by under a pixel, as on the website.
+     */
+    taskDescription: { fontSize: 16, lineHeight: 22.4, fontFamily: font.text, color: theme.text },
+    // The line under it (#731): the importance dot, then when the task is due, its items apart.
+    // 2 below the description: the website's optical nudge.
+    meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 2 },
+    /** An item of the meta line after the first, with the "·" before it. */
+    metaItem: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+    metaText: { fontSize: 14, lineHeight: 19.6, fontFamily: font.text, color: theme.textMuted },
+    /** A due time (#476): its digits keep their width, so rows' times line up, as on the website. */
+    time: { fontVariant: ['tabular-nums'], flexShrink: 1 },
+    // As on the website, a ring in the level's colour, told apart by fill as well (#335): hollow,
+    // solid, solid with a halo.
+    dot: { width: 9, height: 9, borderRadius: 4.5, borderWidth: 2 },
+    importanceLOW: { borderColor: theme.importanceLow },
+    importanceMEDIUM: { borderColor: theme.importanceMedium, backgroundColor: theme.importanceMedium },
+    importanceHIGH: {
+      borderColor: theme.importanceHigh,
+      backgroundColor: theme.importanceHigh,
+      boxShadow: `0 0 0 2px ${theme.importanceHigh}4D`,
+    },
+    unknownDot: { borderColor: theme.textMuted },
     description: { flex: 1, fontFamily: font.text, color: theme.text },
     done: { color: theme.textMuted, textDecorationLine: 'line-through' },
     footer: { paddingVertical: 8, gap: 8 },
@@ -128,7 +149,8 @@ export function stylesFor(theme: Theme) {
     signedOutHead: { position: 'absolute', top: 8, right: 0, zIndex: 1 },
     brand: { fontSize: 20, fontFamily: font.brand, color: theme.brandStrong },
     /** A zoned task's zone on its row (#523), in the green of the name above the board. */
-    zone: { color: theme.brandStrong },
+    // Its own face, neither red nor bold beside an overdue date, as on the website.
+    zone: { color: theme.brandStrong, fontFamily: font.text },
     account: { gap: 8 },
     dangerButton: { borderWidth: 1, borderColor: theme.danger, borderRadius: 6, paddingVertical: 12, paddingHorizontal: 16 },
     offerButtons: { flexDirection: 'row', justifyContent: 'flex-end' },

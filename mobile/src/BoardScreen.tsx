@@ -1,10 +1,10 @@
-import { Fragment, useEffect } from 'react'
+import { Fragment, useEffect, type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import type { BoardTask } from './api'
 import { FileStrip, type FileLinkSource } from './Attachments'
 import { boardOf, isChangeable } from './board'
 import type { Styles } from './styles'
-import { bucketOf, describeDueDateWithWeekday, describeDueTime, dueZone, importanceByRank, localeOf, sectionWeekday, type Attachment, type Language, type Messages } from './web'
+import { bucketOf, describeDueDate, describeDueTime, dueZone, importanceByRank, localeOf, sectionWeekday, weekdayBeside, type Attachment, type Language, type Messages } from './web'
 import { AboutLink } from './LegalLinks'
 
 /** How long the offer to undo a delete stands: the website's eight seconds. */
@@ -84,18 +84,48 @@ export function BoardScreen({
   const clearable = board.completed.some(isChangeable)
 
   const locale = localeOf(language)
-  /** When a task is due, and for "Today" and "Tomorrow" which day that is (#337). */
-  const when = (iso: string) => describeDueDateWithWeekday(iso, today, messages.dates, locale)
 
   const row = (task: BoardTask, sayWhen: boolean) => {
     const changeable = isChangeable(task)
     const done = task.state === 'DONE'
-    // Under the description rather than beside the date (#475): the Today and Tomorrow rows say
-    // no date, and a zoned task's time there and here would not fit beside one.
     const time = describeDueTime(task, messages.dates, locale)
-    // A zoned task's zone leads its time (#523): the time is the row's first word of when.
     const zone = dueZone(task, messages.dates)
     const dueTime = time && zone ? `${zone} ${time}` : time
+    // A zoned task's zone (#523), in green, leads what the row says of when: its date, or its time
+    // where the heading says the date.
+    const zoneLabel = zone ? <Text style={styles.zone}>{`${zone} `}</Text> : null
+    const overdue = !done && bucketOf(task.dueDate, today) === 'overdue'
+    // The meta line under the description, after the importance dot (#731), as the website's: the
+    // date and its weekday where the heading does not say them, the time, and a state a newer
+    // backend added (#268), kept open and said to be unknown.
+    const items: { key: string; item: ReactNode }[] = []
+    if (sayWhen) {
+      items.push({
+        key: 'date',
+        item: (
+          <Text style={[styles.metaText, overdue && styles.overdueDate]}>
+            {zoneLabel}
+            {describeDueDate(task.dueDate, today, messages.dates, locale)}
+          </Text>
+        ),
+      })
+      const weekday = weekdayBeside(task.dueDate, today, locale)
+      if (weekday) items.push({ key: 'weekday', item: <Text style={styles.metaText}>{weekday}</Text> })
+    }
+    if (time) {
+      items.push({
+        key: 'time',
+        item: (
+          <Text style={[styles.metaText, styles.time]}>
+            {sayWhen ? null : zoneLabel}
+            {time}
+          </Text>
+        ),
+      })
+    }
+    if (task.unknown?.includes('state')) {
+      items.push({ key: 'state', item: <Text style={styles.metaText}>{messages.row.unknown}</Text> })
+    }
     return (
       // The files stand below the row's button, not inside it: a button's contents are one element
       // to a screen reader, and each file must be reachable on its own.
@@ -113,7 +143,11 @@ export function BoardScreen({
             >
               {done ? <View testID="tick" style={styles.tick} /> : null}
             </Pressable>
-          ) : null}
+          ) : (
+            // No box for a task the app cannot change (#268), but its room, so that its
+            // description and files line up with the rows around it.
+            <View style={styles.checkRoom} />
+          )}
           <Pressable
             accessibilityRole={changeable ? 'button' : undefined}
             accessibilityLabel={
@@ -127,32 +161,30 @@ export function BoardScreen({
             style={styles.rowBody}
             onPress={() => onOpen(task)}
           >
-            {task.unknown?.includes('importance') ? (
-              // An importance a newer backend added (#268): marked, not guessed.
-              <View accessibilityLabel={messages.row.unknown} style={[styles.dot, styles.unknownDot]} />
-            ) : (
-              <View style={[styles.dot, styles[`importance${task.importance}`]]} />
-            )}
-            <View style={styles.description}>
-              <Text style={[styles.description, done && styles.done]}>{task.description}</Text>
-              {time ? (
-                <Text style={styles.muted}>
-                  {zone ? <Text style={styles.zone}>{`${zone} `}</Text> : null}
-                  {time}
-                </Text>
-              ) : null}
-              {changeable ? null : <Text style={styles.muted}>{messages.row.updateToChange}</Text>}
+            <Text style={[styles.taskDescription, done && styles.done]}>{task.description}</Text>
+            <View style={styles.meta}>
+              {task.unknown?.includes('importance') ? (
+                // An importance a newer backend added (#268): marked, not guessed.
+                <View accessibilityLabel={messages.row.unknown} style={[styles.dot, styles.unknownDot]} />
+              ) : (
+                <View style={[styles.dot, styles[`importance${task.importance}`]]} />
+              )}
+              {items.map(({ key, item }, index) =>
+                index === 0 ? (
+                  <Fragment key={key}>{item}</Fragment>
+                ) : (
+                  // The "·" before an item wraps with it, as the website's ::before does, and is
+                  // not read aloud.
+                  <View key={key} style={styles.metaItem}>
+                    <Text aria-hidden style={styles.metaText}>
+                      ·
+                    </Text>
+                    {item}
+                  </View>
+                ),
+              )}
             </View>
-            {task.unknown?.includes('state') ? (
-              // A state a newer backend added (#268): kept open, and said to be unknown.
-              <Text style={styles.muted}>{messages.row.unknown}</Text>
-            ) : null}
-            {sayWhen ? (
-              // Red when overdue, as on the website and as the colours' legend says (#335).
-              <Text style={[styles.muted, !done && bucketOf(task.dueDate, today) === 'overdue' && styles.overdueDate]}>
-                {when(task.dueDate)}
-              </Text>
-            ) : null}
+            {changeable ? null : <Text style={styles.metaText}>{messages.row.updateToChange}</Text>}
           </Pressable>
         </View>
         {files ? (
