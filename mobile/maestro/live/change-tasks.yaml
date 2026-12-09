@@ -10,9 +10,10 @@ name: Change the board on qa
 - tapOn:
     id: "task-description"
 - inputText: "Water the plants"
+# The form's pills (#731) leave the importance under the keyboard.
+- hideKeyboard
 - tapOn: "In 1 week"
 - tapOn: "High"
-- hideKeyboard
 - tapOn: "Add"
 - extendedWaitUntil:
     visible: "Water the plants"
@@ -43,6 +44,10 @@ name: Change the board on qa
     element:
       text: "Water the orchids"
 - tapOn: "Water the orchids"
+# Delete is the form's last button, which its pills (#731) can push below the screen's edge.
+- scrollUntilVisible:
+    element:
+      text: "Delete"
 - tapOn: "Delete"
 - assertVisible: "Task deleted"
 - assertNotVisible: "Water the orchids"
