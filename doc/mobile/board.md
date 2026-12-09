@@ -4,8 +4,10 @@ The app's one screen once signed in (#267, #271): the website's board, in the we
 order, words and colours — *Today* and *Tomorrow* with their weekday beside them (#337) — and
 everything the website does with a task; its files are in [files.md](files.md). Its head is the
 website's (#731): the band of the logo's green along the top, the name in the accent colour, and the
-avatar of whoever is signed in — the picture the backend has (`/api/auth/me`), or their initials —
-which opens the account sheet ([account.md](account.md)). **About ↗**, in a footer under the board
+avatar of whoever is signed in — the picture the backend has (`/api/auth/me`), or their initials
+(a plain circle in the accent colour if the app knows neither name nor email: a session without
+the `email` claim, and no answer from the backend) — which opens the account sheet
+([account.md](account.md)). **About ↗**, in a footer under the board
 as in the website's, opens the documentation's landing page in the browser, and the sign-in has it
 at its top as well (#384).
 

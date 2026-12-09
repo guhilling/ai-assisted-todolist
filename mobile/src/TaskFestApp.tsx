@@ -965,8 +965,10 @@ export function TaskFestApp({
       if (session) {
         await showBoard(session)
       } else {
-        // The session ran out, or there is none: its board, its files and its reminders go with it.
+        // The session ran out, or there is none: its board, its files and its reminders go with it,
+        // and whoever it was, so the next account's avatar starts from its own email.
         forgetFiles()
+        setUser(null)
         const forgetting = (async () => {
           await keptBoard.clear().catch(() => undefined)
           await previews.clear().catch(() => undefined)

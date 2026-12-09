@@ -1,6 +1,6 @@
 import { act, render, screen, userEvent, within } from '@testing-library/react-native'
 import { TaskFestApp, type Dependencies } from './TaskFestApp'
-import { dependencies, memorySessions, session } from './testing'
+import { HOUR, NOW, dependencies, foreground, memorySessions, session, tokenWith } from './testing'
 import { variants } from './variants'
 
 /**
@@ -45,6 +45,32 @@ describe('the board’s head (#731)', () => {
     })
 
     expect(await within(screen.getByRole('button', { name: 'Account' })).findByText('AL')).toBeOnTheScreen()
+  })
+
+  it('shows nothing of an account whose session ran out to the next one signed in', async () => {
+    // Ada's session runs out while the app is away; Bea signs in, and the backend cannot say who
+    // she is: her avatar starts from her own email, not from Ada's name.
+    let clock = NOW
+    const back = foreground()
+    const fetchCurrentUser = jest
+      .fn()
+      .mockResolvedValueOnce({ email: 'ada@example.com', name: 'Ada Lovelace' })
+      .mockRejectedValue(new Error('offline'))
+    const beasToken = tokenWith({ exp: (NOW + 3 * HOUR) / 1000, email: 'bea@example.com' })
+    await showBoard({
+      now: () => clock,
+      fetchCurrentUser,
+      provider: { signIn: jest.fn().mockResolvedValue({ idToken: beasToken }) },
+    })
+    expect(await within(screen.getByRole('button', { name: 'Account' })).findByText('AL')).toBeOnTheScreen()
+
+    clock = NOW + 2 * HOUR
+    await back()
+    await userEvent.setup().press(await screen.findByRole('button', { name: 'Sign in with Keycloak' }))
+    await screen.findByText('Water the plants')
+    await act(() => fetchCurrentUser.mock.results[1].value.catch(() => undefined))
+
+    expect(within(screen.getByRole('button', { name: 'Account' })).getByText('B')).toBeOnTheScreen()
   })
 
   it('opens the account from the avatar', async () => {
