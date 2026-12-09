@@ -364,6 +364,7 @@ export function TaskFestApp({
     undo,
     dismissUndo,
     forgetView,
+    forgetBoard,
     showSignedOut,
   } = board
 
@@ -747,7 +748,9 @@ export function TaskFestApp({
         await showBoard(session)
       } else {
         // The session ran out, or there is none: its board, its files and its reminders go with it,
-        // and whoever it was, so the next account's avatar starts from its own email.
+        // and whoever it was, so the next account's avatar starts from its own email -- as a
+        // sign-out's do, so nothing of it reaches whoever signs in next.
+        forgetView()
         forgetFiles()
         setUser(null)
         const forgetting = (async () => {
@@ -761,12 +764,14 @@ export function TaskFestApp({
         if (forgettingBoard.current === forgetting) {
           forgettingBoard.current = null
         }
+        // No offer to undo a delete of the old account's, nor its refusal, is left for the next one.
+        forgetBoard()
         // Already at the sign-in, it stays as it is, with whatever it says -- "account deleted", say.
         showSignIn()
       }
     }
     void start()
-  }, [appVersion, attempt, fetchMinimumAppVersion, forgetFiles, keptBoard, previews, reminders, sessionNow, sessionPart, showBoard, showKept, showSignIn, showTooOld, signOut, sinceLoad, sinceSignIn])
+  }, [appVersion, attempt, fetchMinimumAppVersion, forgetBoard, forgetFiles, forgetView, keptBoard, previews, reminders, sessionNow, sessionPart, showBoard, showKept, showSignIn, showTooOld, signOut, sinceLoad, sinceSignIn])
 
   const retry = () => {
     showStarting()

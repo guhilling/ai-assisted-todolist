@@ -482,13 +482,21 @@ export function useBoard(session: SessionPart, deps: BoardDependencies, given: B
     [],
   )
 
-  /** Shows the sign-in, and nothing of the board signed out of: no offer to undo, no refusal. */
-  const showSignedOut = useCallback((notice?: SignedOutNotice) => {
+  /** Forgets what is left of the board of a session that has ended: the offer to undo, the refusal. */
+  const forgetBoard = useCallback(() => {
     undoable.current = null
     setDeleted(null)
     setRefused(false)
-    setState({ kind: 'signedOut', notice })
   }, [])
+
+  /** Shows the sign-in, and nothing of the board signed out of: no offer to undo, no refusal. */
+  const showSignedOut = useCallback(
+    (notice?: SignedOutNotice) => {
+      forgetBoard()
+      setState({ kind: 'signedOut', notice })
+    },
+    [forgetBoard],
+  )
 
   return {
     state,
@@ -518,6 +526,7 @@ export function useBoard(session: SessionPart, deps: BoardDependencies, given: B
     undo,
     dismissUndo,
     forgetView,
+    forgetBoard,
     showSignedOut,
   }
 }
