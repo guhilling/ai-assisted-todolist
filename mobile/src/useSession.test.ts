@@ -259,12 +259,13 @@ describe('Sign in with Apple (#281)', () => {
 
 describe('what every other part is handed', () => {
   it('stays the same when Apple’s availability arrives, so nothing that depends on it starts again', async () => {
-    const apple = { available: jest.fn().mockResolvedValue(true), signIn: jest.fn(), confirm: jest.fn() }
-    const rendered = await renderHook(() => useSession(deps({ apple })))
+    const available = later<boolean>()
+    const given = deps({ apple: { available: jest.fn(() => available.promise), signIn: jest.fn(), confirm: jest.fn() } })
+    const rendered = await renderHook(() => useSession(given))
     const before = rendered.result.current.session
-    expect(before.sessionNow).toBeInstanceOf(Function)
+    expect(rendered.result.current.appleAvailable).toBe(false)
 
-    await act(async () => undefined)
+    await act(async () => available.answer(true))
 
     expect(rendered.result.current.appleAvailable).toBe(true)
     expect(rendered.result.current.session).toBe(before)
