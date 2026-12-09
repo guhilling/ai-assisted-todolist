@@ -352,3 +352,52 @@ describe('the app’s way to add a task', () => {
     })
   })
 })
+
+describe('the app’s head of the board', () => {
+  const header = rule('.app-header')
+  const title = rule('.app-title')
+  const avatar = rule('.user-avatar')
+  const initials = rule('.user-avatar--initials')
+
+  it('has the website’s band of the logo’s green along its top', () => {
+    const [width, , band] = rule('html')['border-top'].split(/\s+/)
+
+    expect(styles.brandBand).toMatchObject({ height: px(width), backgroundColor: colour(band) })
+  })
+
+  it('names the app as the website does, in the accent colour, over the website’s rule', () => {
+    expect(styles.appTitle).toMatchObject({
+      fontSize: px(title['font-size']),
+      fontFamily: `Quicksand-${weights[title['font-weight']]}`,
+      color: colour(title.color),
+    })
+    expect(styles.appTitle.letterSpacing).toBeCloseTo(spacing(title['letter-spacing'], px(title['font-size'])))
+    expect(styles.boardHead).toMatchObject({
+      paddingBottom: px(header['padding-bottom']),
+      borderBottomWidth: px(header['border-bottom']),
+      borderBottomColor: colour(header['border-bottom']),
+      gap: px(header.gap),
+    })
+  })
+
+  it('shows whoever is signed in as the website’s avatar', () => {
+    expect(styles.avatar).toMatchObject({ width: px(avatar.width), height: px(avatar.height), borderRadius: px(avatar.width) / 2 })
+    expect(styles.avatarInitials.backgroundColor).toBe(colour(initials.background))
+    expect(styles.avatarText).toMatchObject({
+      fontSize: px(initials['font-size']),
+      color: colour(initials.color),
+      fontFamily: face({ 'font-family': 'var(--font-text)', 'font-weight': initials['font-weight'] }),
+    })
+    expect(styles.avatarText.letterSpacing).toBeCloseTo(spacing(initials['letter-spacing'], px(initials['font-size'])))
+  })
+
+  it('ends the board with the website’s footer rule', () => {
+    const footer = rule('.legal-footer')
+
+    expect(styles.boardFooter).toMatchObject({
+      paddingTop: px(footer['padding-top']),
+      borderTopWidth: px(footer['border-top']),
+      borderTopColor: colour(footer['border-top']),
+    })
+  })
+})

@@ -239,9 +239,10 @@ Sie haben das Recht auf Auskunft über die zu Ihnen gespeicherten Daten, auf Ber
 Löschung, auf Einschränkung der Verarbeitung, auf Datenübertragbarkeit und auf Widerspruch gegen
 eine Verarbeitung, die auf berechtigten Interessen beruht (Art. 15–21 DSGVO).
 
-**Um Ihr Konto zu löschen**, wählen Sie oben auf der Übersicht *Konto* → *Konto löschen*. Nach einer
-Bestätigung wird Ihr Konto sofort mit allem gelöscht, was es enthält: Ihre E-Mail-Adresse, alle Ihre
-Aufgaben, alle Ihre Dateien und die Anmeldungen Ihrer Telefone für Benachrichtigungen. Einzige
+**Um Ihr Konto zu löschen**, wählen Sie oben auf der Übersicht *Konto* → *Konto löschen*; in der
+App ist *Konto* dort Ihr Bild oder Ihre Initialen. Nach einer Bestätigung wird Ihr Konto sofort mit
+allem gelöscht, was es enthält: Ihre E-Mail-Adresse, alle Ihre Aufgaben, alle Ihre Dateien und die
+Anmeldungen Ihrer Telefone für Benachrichtigungen. Einzige
 Ausnahme ist eine Datei, die in diesem Moment noch hochgeladen wurde: Sie kann nach der Löschung
 ankommen und wird dann innerhalb von sieben Tagen gelöscht. Danach werden Sie abgemeldet.
 Melden Sie sich später wieder an, beginnt ein neues, leeres Konto -- ebenso, wenn Sie eine auf

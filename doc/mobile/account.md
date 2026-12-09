@@ -1,8 +1,8 @@
 # The account
 
 What the website keeps in its header and footer, in the app (#275): who is signed in, signing out,
-deleting the account, and the legal pages. **Account**, at the head of the board, opens it as a
-sheet over the board.
+deleting the account, and the legal pages. The avatar at the head of the board (#731), whose name
+is **Account** to a screen reader, opens it as a sheet over the board.
 
 ## What it does
 

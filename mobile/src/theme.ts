@@ -15,6 +15,8 @@ export type Theme = {
   textMuted: string
   accent: string
   accentContrast: string
+  /** The band along the top of the board (#731): the logo's green, in either theme. */
+  brand: string
   brandStrong: string
   danger: string
   importanceLow: string
@@ -33,6 +35,7 @@ export const light: Theme = {
   textMuted: '#656565',
   accent: '#0067a6',
   accentContrast: '#ffffff',
+  brand: '#7eae2a',
   brandStrong: '#58791d',
   danger: '#b42318',
   importanceLow: '#656565',
@@ -50,6 +53,7 @@ export const dark: Theme = {
   textMuted: '#a9a9a9',
   accent: '#a6d8f5',
   accentContrast: '#111111',
+  brand: '#7eae2a',
   brandStrong: '#7eae2a',
   danger: '#f3685e',
   importanceLow: '#a9a9a9',

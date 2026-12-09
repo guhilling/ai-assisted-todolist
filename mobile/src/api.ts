@@ -6,6 +6,7 @@ import {
   restoreInput,
   storageUrl,
   validateAttachmentResponse,
+  validateCurrentUserResponse,
   validateDraftResponse,
   validateLinkResponse,
   validateRefusalResponse,
@@ -15,6 +16,7 @@ import {
   type AccountDeletionRequest,
   type Attachment,
   type AttachmentRefusal,
+  type CurrentUser,
   type DeviceRegistration,
   type Task,
   type TaskInput,
@@ -141,6 +143,15 @@ function readTask(item: unknown): BoardTask {
     }
   }
   throw new ContractBreachError('a task')
+}
+
+/** Who is signed in (#731): their email, and the name and picture the board's avatar shows. */
+export async function fetchCurrentUser(caller: Caller, fetchImpl: typeof fetch = fetch): Promise<CurrentUser> {
+  const data = await send(caller, 'GET', '/api/auth/me', fetchImpl)
+  if (!validateCurrentUserResponse(data)) {
+    throw new ContractBreachError('the signed-in user')
+  }
+  return data
 }
 
 /**

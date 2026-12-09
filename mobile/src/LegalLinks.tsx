@@ -41,14 +41,19 @@ export function LegalLinks({
 }
 
 /**
- * The link to the documentation (#384), at the top of the board and of the sign-in: the page the
- * website's footer links as "About", opened in the browser, so what TaskFest is and how it works is
- * one tap away before signing in as well as after.
+ * The link to the documentation (#384), at the top of the sign-in and in the footer under the board
+ * (#731): the page the website's footer links as "About", opened in the browser, so what TaskFest
+ * is and how it works is one tap away before signing in as well as after. In the footer it is a
+ * footer's link, as the website's, flush with the footer's rule.
  */
-export function AboutLink({ messages, styles }: { messages: Messages; styles: Styles }) {
+export function AboutLink({ messages, styles, inFooter = false }: { messages: Messages; styles: Styles; inFooter?: boolean }) {
   return (
-    <Pressable accessibilityRole="link" style={styles.quietButton} onPress={() => void Linking.openURL(aboutUrl)}>
-      <Text style={styles.quietButtonText}>{messages.footer.about}</Text>
+    <Pressable
+      accessibilityRole="link"
+      style={inFooter ? undefined : styles.quietButton}
+      onPress={() => void Linking.openURL(aboutUrl)}
+    >
+      <Text style={inFooter ? styles.legalLink : styles.quietButtonText}>{messages.footer.about}</Text>
     </Pressable>
   )
 }

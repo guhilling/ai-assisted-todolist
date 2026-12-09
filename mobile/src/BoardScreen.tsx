@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { Image, Pressable, ScrollView, Text, View } from 'react-native'
 import type { BoardTask } from './api'
 import { FileStrip, type FileLinkSource } from './Attachments'
 import { boardOf, isChangeable } from './board'
 import type { Styles } from './styles'
-import { bucketOf, describeDueDate, describeDueTime, dueZone, importanceByRank, localeOf, sectionWeekday, weekdayBeside, type Attachment, type Language, type Messages } from './web'
+import { bucketOf, describeDueDate, describeDueTime, dueZone, importanceByRank, localeOf, initialsFor, sectionWeekday, weekdayBeside, type Attachment, type CurrentUser, type Language, type Messages } from './web'
 import { AboutLink } from './LegalLinks'
 
 /** How long the offer to undo a delete stands: the website's eight seconds. */
@@ -38,6 +38,7 @@ export function BoardScreen({
   onUndo,
   onDismissUndo,
   onAccount,
+  who,
   kept,
   onRetry,
   files,
@@ -64,6 +65,8 @@ export function BoardScreen({
   /** Must keep its identity across renders, or the undo's countdown starts over with each. */
   onDismissUndo: () => void
   onAccount: () => void
+  /** Whoever is signed in, for the avatar: their email, and the name and picture the backend has. */
+  who: CurrentUser
   /**
    * Set while the board shown is the one kept on the phone (#272): still `loading` the current
    * one, or `failed` to, with when the kept one is from.
@@ -205,14 +208,22 @@ export function BoardScreen({
 
   return (
     <View style={styles.board}>
+      {/* The website's band of the logo's green along the top, and its head (#731): the name in the
+          accent colour, and the avatar of whoever is signed in, which opens the account. */}
+      <View style={styles.brandBand} />
       <View style={styles.boardHead}>
-        <Text style={styles.brand}>TaskFest</Text>
-        <View style={styles.headActions}>
-          <AboutLink messages={messages} styles={styles} />
-          <Pressable accessibilityRole="button" style={styles.quietButton} onPress={onAccount}>
-            <Text style={styles.quietButtonText}>{messages.account.open}</Text>
-          </Pressable>
-        </View>
+        <Text accessibilityRole="header" style={styles.appTitle}>
+          TaskFest
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={messages.account.open}
+          hitSlop={8}
+          style={({ pressed }) => pressed && styles.pressed}
+          onPress={onAccount}
+        >
+          <Avatar who={who} styles={styles} />
+        </Pressable>
       </View>
       {/* The board, and the offer to undo floating over its end: inside the area it floats in, where
           Android delivers its taps, which it does not to a view drawn outside its parent. */}
@@ -354,6 +365,10 @@ export function BoardScreen({
               ) : null}
             </View>
           ) : null}
+          {/* The documentation's link under the board, as in the website's footer (#731). */}
+          <View testID="board-footer" style={styles.boardFooter}>
+            <AboutLink messages={messages} styles={styles} inFooter />
+          </View>
         </ScrollView>
         {deleted ? (
           <UndoOffer
@@ -464,6 +479,25 @@ function UndoOffer({
           <Text style={styles.undoDismissText}>×</Text>
         </Pressable>
       </View>
+    </View>
+  )
+}
+
+/**
+ * Whoever is signed in, as the website's avatar (#731): their picture, or their initials on the
+ * accent colour, as a missing picture should not read as a broken one. Decorative: the button
+ * around it says what it opens.
+ */
+function Avatar({ who, styles }: { who: CurrentUser; styles: Styles }) {
+  // By address, so that a new picture is tried afresh rather than inheriting the last one's failure.
+  const [failed, setFailed] = useState<string | null>(null)
+  if (who.pictureUrl && failed !== who.pictureUrl) {
+    const url = who.pictureUrl
+    return <Image testID="avatar-picture" source={{ uri: url }} style={styles.avatar} onError={() => setFailed(url)} />
+  }
+  return (
+    <View style={[styles.avatar, styles.avatarInitials]}>
+      <Text style={styles.avatarText}>{initialsFor(who.email, who.name)}</Text>
     </View>
   )
 }
