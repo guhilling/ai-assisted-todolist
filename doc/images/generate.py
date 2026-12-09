@@ -618,6 +618,19 @@ def android_foreground() -> str:
 """
 
 
+# The app's avatar when it knows neither name nor email of whoever is signed in (#731): the panda
+# alone, on nothing, in the smallest square round it and its badge (x 21 to 117.5, y 12.5 to 115).
+AVATAR_VIEWBOX = "17 12 104 104"
+
+
+def avatar_panda() -> str:
+    """The app's stand-in avatar: the panda and its badge, without a tile, filling the square."""
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="{AVATAR_VIEWBOX}">
+  {panda()}
+</svg>
+"""
+
+
 def android_background() -> str:
     """The adaptive icon's background: the tile's mint, all over."""
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ADAPTIVE} {ADAPTIVE}">
@@ -810,6 +823,7 @@ def main() -> None:
         repo / "mobile/assets/icons/icon.svg": app_icon,
         repo / "mobile/assets/icons/android-icon-foreground.svg": android_foreground,
         repo / "mobile/assets/icons/android-icon-background.svg": android_background,
+        repo / "mobile/assets/icons/avatar-panda.svg": avatar_panda,
         repo / "mobile/assets/icons/android-icon-monochrome.svg": android_monochrome,
         repo / "mobile/assets/icons/notification-icon.svg": notification_icon,
         repo / "mobile/assets/icons/feature-graphic.svg": feature_graphic,

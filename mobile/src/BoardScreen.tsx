@@ -7,6 +7,9 @@ import type { Styles } from './styles'
 import { bucketOf, describeDueDate, describeDueTime, dueZone, importanceByRank, localeOf, initialsFor, sectionWeekday, weekdayBeside, type Attachment, type CurrentUser, type Language, type Messages } from './web'
 import { AboutLink } from './LegalLinks'
 
+/** The logo's panda, alone on nothing, from doc/images/generate.py by assets/render-icons.sh. */
+const avatarPanda = require('../assets/avatar-panda.png')
+
 /** How long the offer to undo a delete stands: the website's eight seconds. */
 const UNDO_FOR_MS = 8000
 
@@ -485,8 +488,9 @@ function UndoOffer({
 
 /**
  * Whoever is signed in, as the website's avatar (#731): their picture, or their initials on the
- * accent colour, as a missing picture should not read as a broken one. Decorative: the button
- * around it says what it opens.
+ * accent colour, as a missing picture should not read as a broken one -- or, with neither name
+ * nor email to take them from, the logo's panda. Decorative: the button around it says what it
+ * opens.
  */
 function Avatar({ who, styles }: { who: CurrentUser; styles: Styles }) {
   // By address, so that a new picture is tried afresh rather than inheriting the last one's failure.
@@ -495,9 +499,14 @@ function Avatar({ who, styles }: { who: CurrentUser; styles: Styles }) {
     const url = who.pictureUrl
     return <Image testID="avatar-picture" source={{ uri: url }} style={styles.avatar} onError={() => setFailed(url)} />
   }
+  const initials = initialsFor(who.email, who.name)
+  if (!initials) {
+    // Neither name nor email to take initials from: the logo's panda stands in (Gunnar, #731).
+    return <Image testID="avatar-panda" source={avatarPanda} style={styles.avatar} />
+  }
   return (
     <View style={[styles.avatar, styles.avatarInitials]}>
-      <Text style={styles.avatarText}>{initialsFor(who.email, who.name)}</Text>
+      <Text style={styles.avatarText}>{initials}</Text>
     </View>
   )
 }

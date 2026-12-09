@@ -47,6 +47,15 @@ describe('the board’s head (#731)', () => {
     expect(await within(screen.getByRole('button', { name: 'Account' })).findByText('AL')).toBeOnTheScreen()
   })
 
+  it('shows the panda when it knows neither name nor email of whoever is signed in', async () => {
+    // A session without the email claim, and no answer from the backend: no initials to show.
+    const fetchCurrentUser = jest.fn().mockRejectedValue(new Error('offline'))
+    await showBoard({ sessions: memorySessions({ ...session, email: null }), fetchCurrentUser })
+    await act(() => fetchCurrentUser.mock.results[0].value.catch(() => undefined))
+
+    expect(within(screen.getByRole('button', { name: 'Account' })).getByTestId('avatar-panda')).toBeOnTheScreen()
+  })
+
   it('shows nothing of an account whose session ran out to the next one signed in', async () => {
     // Ada's session runs out while the app is away; Bea signs in, and the backend cannot say who
     // she is: her avatar starts from her own email, not from Ada's name.
