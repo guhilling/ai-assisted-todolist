@@ -207,3 +207,36 @@ describe('the changes', () => {
     expect(part().board.state).toEqual({ kind: 'signedOut', notice: 'sessionExpired' })
   })
 })
+
+describe('what the app shows', () => {
+  it('keeps the sign-in as it is, with what it says, unless told otherwise', async () => {
+    const part = await hook()
+    await act(async () => part().board.showSignIn('accountDeleted'))
+
+    await act(async () => part().board.showSignIn())
+    expect(part().board.state).toEqual({ kind: 'signedOut', notice: 'accountDeleted' })
+
+    await act(async () => part().board.showSignIn('signInFailed'))
+    expect(part().board.state).toEqual({ kind: 'signedOut', notice: 'signInFailed' })
+  })
+
+  it('marks only a board that may not be current as loading again', async () => {
+    const part = await hook()
+    await act(() => part().board.showBoard(session))
+
+    await act(async () => part().board.markLoadingAgain())
+
+    expect(part().board.state).toMatchObject({ kind: 'board' })
+    expect(part().board.state).not.toHaveProperty('kept')
+  })
+
+  it('says the backend no longer serves this release, and starts afresh when asked', async () => {
+    const part = await hook()
+
+    await act(async () => part().board.showTooOld())
+    expect(part().board.state).toEqual({ kind: 'tooOld' })
+
+    await act(async () => part().board.showStarting())
+    expect(part().board.state).toEqual({ kind: 'starting' })
+  })
+})

@@ -27,7 +27,7 @@ import { Sheet } from './Sheet'
 import { stylesFor, type Styles } from './styles'
 import { TaskForm, type TaskValues } from './TaskForm'
 import { dark, light } from './theme'
-import { KeptBoardShownError, useBoard, type SignedOutNotice } from './useBoard'
+import { KeptBoardShownError, useBoard, type SignedOutNotice, type TaskChanges } from './useBoard'
 import { useSession } from './useSession'
 import type { Variant } from './variants'
 import {
@@ -42,29 +42,9 @@ import {
   type Language,
   type Messages,
   type Task,
-  type TaskInput,
 } from './web'
 
-/** How the app changes tasks on the backend (#271), each as the signed-in user. */
-export type TaskChanges = {
-  create(caller: Caller, input: TaskInput): Promise<BoardTask>
-  update(caller: Caller, task: Task): Promise<BoardTask>
-  remove(caller: Caller, task: Task): Promise<void>
-  /**
-   * Puts a deleted task back; it returns with a new id. Created but not dated back to its own day,
-   * it rejects with a `NotDatedBackError` carrying the task, which exists and is shown (#426).
-   */
-  restore(caller: Caller, task: Task, today: string): Promise<BoardTask>
-  /**
-   * Draft tasks (#381), which the add form's files upload to while it is open. Left out, or
-   * refused by a backend from before them, the files wait for Add.
-   */
-  drafts?: {
-    start(caller: Caller): Promise<number>
-    add(caller: Caller, draftId: number, input: TaskInput): Promise<BoardTask>
-    discard(caller: Caller, draftId: number): Promise<void>
-  }
-}
+export type { TaskChanges } from './useBoard'
 
 /** What the app needs from outside itself, handed in so tests can stand in for each. */
 export type Dependencies = {
@@ -358,9 +338,12 @@ export function TaskFestApp({
   )
   const {
     state,
-    setState,
     refused,
-    setRefused,
+    refuse,
+    showStarting,
+    showTooOld,
+    showSignIn,
+    markLoadingAgain,
     busy,
     deleted,
     today,
@@ -625,10 +608,10 @@ export function TaskFestApp({
     }
     owedByPush.current = false
     // A board that could not be loaded says it is being loaded again, as "Try again" does.
-    setState((current) => (current.kind === 'board' && current.kept ? { ...current, kept: 'loading' } : current))
+    markLoadingAgain()
     setAttempt((count) => count + 1)
     return true
-  }, [sessionPart, setState])
+  }, [markLoadingAgain, sessionPart])
 
   /** Starts over if a push is owed one and nothing holds it back any more. */
   const settleOwed = useCallback(() => {
@@ -743,7 +726,7 @@ export function TaskFestApp({
       }
       // Too old stays too old, whatever load began meanwhile -- a sign-in's, say (#432).
       if (minimum && isTooOld(appVersion, minimum)) {
-        setState({ kind: 'tooOld' })
+        showTooOld()
         return
       }
       // A sign-in begun meanwhile decides what is shown, and what is kept: this start read the
@@ -779,14 +762,14 @@ export function TaskFestApp({
           forgettingBoard.current = null
         }
         // Already at the sign-in, it stays as it is, with whatever it says -- "account deleted", say.
-        setState((current) => (current.kind === 'signedOut' ? current : { kind: 'signedOut' }))
+        showSignIn()
       }
     }
     void start()
-  }, [appVersion, attempt, fetchMinimumAppVersion, forgetFiles, keptBoard, previews, reminders, sessionNow, sessionPart, setState, showBoard, showKept, signOut, sinceLoad, sinceSignIn])
+  }, [appVersion, attempt, fetchMinimumAppVersion, forgetFiles, keptBoard, previews, reminders, sessionNow, sessionPart, showBoard, showKept, showSignIn, showTooOld, signOut, sinceLoad, sinceSignIn])
 
   const retry = () => {
-    setState({ kind: 'starting' })
+    showStarting()
     setAttempt((count) => count + 1)
   }
 
@@ -841,7 +824,7 @@ export function TaskFestApp({
     sessionPart.signIn(via, {
       first: () => forgettingBoard.current,
       signedIn: showBoard,
-      failed: () => setState({ kind: 'signedOut', notice: 'signInFailed' }),
+      failed: () => showSignIn('signInFailed'),
     })
 
   // A share opens "Add a task" once the board is current and nothing else is open over it: not
@@ -1075,7 +1058,7 @@ export function TaskFestApp({
    */
   const attachFailure = async (cause: unknown, name: string, fallback: string): Promise<string> => {
     if (cause instanceof KeptBoardShownError) {
-      setRefused(true)
+      refuse()
       return messages.offline.readOnly
     }
     return refusalText(cause, name) ?? (await failed(cause, fallback)) ?? ''
@@ -1513,8 +1496,6 @@ export function TaskFestApp({
       markBusy(task, false)
     }
   }
-
-  /** Stable, so that a new render of the board does not restart the undo's countdown. */
 
   return (
     <SafeAreaProvider>

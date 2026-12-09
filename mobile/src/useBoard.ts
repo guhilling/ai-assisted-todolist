@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { SignedOutError, TimedOutError, type BoardTask, type Caller } from './api'
 import type { KeptBoardStore } from './keptBoard'
 import type { ReminderScheduler } from './notifications'
@@ -6,9 +6,8 @@ import type { PreviewStore } from './previews'
 import { remindersFor } from './reminders'
 import { hasEnded, type Session } from './session'
 import type { SessionStore } from './staySignedIn'
-import type { TaskChanges } from './TaskFestApp'
 import type { SessionPart } from './useSession'
-import { NotDatedBackError, REQUESTS_AT_ONCE, settledInTurn, todayIso, type Messages } from './web'
+import { NotDatedBackError, REQUESTS_AT_ONCE, settledInTurn, todayIso, type Messages, type Task, type TaskInput } from './web'
 
 /** A change asked for while the board shown may not be current: refused, not sent (#272). */
 export class KeptBoardShownError extends Error {
@@ -40,6 +39,27 @@ export type State =
     }
   | { kind: 'failed' }
   | { kind: 'tooOld' }
+
+/** How the app changes tasks on the backend (#271), each as the signed-in user. */
+export type TaskChanges = {
+  create(caller: Caller, input: TaskInput): Promise<BoardTask>
+  update(caller: Caller, task: Task): Promise<BoardTask>
+  remove(caller: Caller, task: Task): Promise<void>
+  /**
+   * Puts a deleted task back; it returns with a new id. Created but not dated back to its own day,
+   * it rejects with a `NotDatedBackError` carrying the task, which exists and is shown (#426).
+   */
+  restore(caller: Caller, task: Task, today: string): Promise<BoardTask>
+  /**
+   * Draft tasks (#381), which the add form's files upload to while it is open. Left out, or
+   * refused by a backend from before them, the files wait for Add.
+   */
+  drafts?: {
+    start(caller: Caller): Promise<number>
+    add(caller: Caller, draftId: number, input: TaskInput): Promise<BoardTask>
+    discard(caller: Caller, draftId: number): Promise<void>
+  }
+}
 
 /** What the board needs from outside the app: the app's own dependencies of these names. */
 export type BoardDependencies = {
@@ -89,7 +109,8 @@ export function useBoard(session: SessionPart, deps: BoardDependencies, given: B
   const { sessions, fetchTasks, changes, keptBoard, previews, reminders, now, baseUrl, messages } = deps
   const { sinceSignIn } = session
   const app = useRef(given)
-  useEffect(() => {
+  // Before any effect or answer can call it: never the last render's.
+  useLayoutEffect(() => {
     app.current = given
   })
   const [state, setState] = useState<State>({ kind: 'starting' })
@@ -426,6 +447,7 @@ export function useBoard(session: SessionPart, deps: BoardDependencies, given: B
     }
   }
 
+  /** Stable, so that a new render of the board does not restart the undo's countdown. */
   const dismissUndo = useCallback(() => {
     undoable.current = null
     setDeleted(null)
@@ -435,6 +457,30 @@ export function useBoard(session: SessionPart, deps: BoardDependencies, given: B
   const forgetView = useCallback(() => {
     agreed.current = null
   }, [])
+
+  /** Says a change was refused because the board shown may not be current (#272). */
+  const refuse = useCallback(() => setRefused(true), [])
+
+  /** Shows the start, as "Try again" does. */
+  const showStarting = useCallback(() => setState({ kind: 'starting' }), [])
+
+  /** Says the backend no longer serves this release. */
+  const showTooOld = useCallback(() => setState({ kind: 'tooOld' }), [])
+
+  /**
+   * Shows the sign-in with this notice; without one, a sign-in already shown stays as it is, with
+   * whatever it says -- "account deleted", say.
+   */
+  const showSignIn = useCallback(
+    (notice?: SignedOutNotice) => setState((current) => (notice === undefined && current.kind === 'signedOut' ? current : { kind: 'signedOut', notice })),
+    [],
+  )
+
+  /** Marks a board that may not be current as loading again, as a start over begins. */
+  const markLoadingAgain = useCallback(
+    () => setState((current) => (current.kind === 'board' && current.kept ? { ...current, kept: 'loading' } : current)),
+    [],
+  )
 
   /** Shows the sign-in, and nothing of the board signed out of: no offer to undo, no refusal. */
   const showSignedOut = useCallback((notice?: SignedOutNotice) => {
@@ -446,9 +492,12 @@ export function useBoard(session: SessionPart, deps: BoardDependencies, given: B
 
   return {
     state,
-    setState,
     refused,
-    setRefused,
+    refuse,
+    showStarting,
+    showTooOld,
+    showSignIn,
+    markLoadingAgain,
     busy,
     deleted,
     today,
@@ -456,7 +505,6 @@ export function useBoard(session: SessionPart, deps: BoardDependencies, given: B
     keep,
     showKept,
     showBoard,
-    loadFailed,
     sinceLoad,
     reload,
     refusedWhileKept,
@@ -465,7 +513,6 @@ export function useBoard(session: SessionPart, deps: BoardDependencies, given: B
     caller,
     failed,
     markBusy,
-    offerUndo,
     toggle,
     remove,
     undo,
