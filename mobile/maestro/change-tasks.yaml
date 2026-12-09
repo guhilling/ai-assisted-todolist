@@ -53,7 +53,9 @@ name: Change the board
 - assertNotVisible: "Water the orchids"
 - takeScreenshot: 08-deleted
 - tapOn: "Undo"
-- extendedWaitUntil:
-    visible: "Water the orchids"
+# The task comes back where it was, which can be below the screen's edge.
+- scrollUntilVisible:
+    element:
+      text: "Water the orchids"
     timeout: 10000
 - takeScreenshot: 09-undone
