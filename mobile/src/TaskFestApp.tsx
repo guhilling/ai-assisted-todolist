@@ -2,10 +2,9 @@ import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, Image, Platform, Pressable, Text, useColorScheme, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
-import { RequestFailedError, VERSION_CHECK_MS, type BoardTask, type Caller } from './api'
+import { VERSION_CHECK_MS, type BoardTask, type Caller } from './api'
 import { FileViewer } from './Attachments'
 import type { SharedDraft, SharedLink } from './incoming'
-import type { PickSource } from './pick'
 import type { PickedFile } from './upload'
 import { AccountScreen } from './AccountScreen'
 import { isTooOld } from './appVersion'
@@ -27,18 +26,17 @@ import { stylesFor, type Styles } from './styles'
 import { TaskForm, type TaskValues } from './TaskForm'
 import { dark, light } from './theme'
 import { useBoard, type SignedOutNotice, type TaskChanges } from './useBoard'
-import { useFiles, type Form } from './useFiles'
+import type { Form } from './form'
+import { useFiles, type FilesDependencies } from './useFiles'
 import { useSession } from './useSession'
 import type { Variant } from './variants'
 import {
   catalogues,
   googleSignInButton,
   localeOf,
-  type Attachment,
   type CurrentUser,
   type Language,
   type Messages,
-  type Task,
 } from './web'
 
 export type { TaskChanges } from './useBoard'
@@ -60,32 +58,11 @@ export type Dependencies = {
   /** Who is signed in (#731): their name and picture, for the board's avatar. */
   fetchCurrentUser(caller: Caller): Promise<CurrentUser>
   changes: TaskChanges
-  /** A task's files (#274): links that show them, signed for a limited time, and removing one. */
-  attachments?: {
-    link(caller: Caller, taskId: Task['id'], attachmentId: Attachment['id'], thumbnail: boolean): Promise<string>
-    remove(caller: Caller, taskId: Task['id'], attachmentId: Attachment['id']): Promise<void>
-    /** Attaches a picked file to a task, reporting the upload's progress as a fraction (#274). */
-    upload?(caller: Caller, taskId: Task['id'], file: PickedFile, onProgress: (fraction: number) => void): Promise<Attachment>
-    /** Adds a link a share brought to a task (#414). */
-    addLink?(caller: Caller, taskId: Task['id'], link: SharedLink): Promise<Attachment>
-  }
-  /** Picks a file to attach (#274); null when the user turned back. */
-  pickFile?(source: PickSource): Promise<PickedFile | null>
-  /**
-   * Lets picked files go from the phone (#432) -- the pickers' copies in the app's cache, and the
-   * JPEGs made of HEIC photos -- once no form holds them and no upload uses them.
-   */
-  forgetPicked?(files: PickedFile[]): Promise<void>
-  /**
-   * Files other than images, opened in the phone's own viewer, and the copies that takes forgotten
-   * (#274); and a viewed image's original, handed to the share sheet to save (#586) -- no Download
-   * where there is no `save`.
-   */
-  documents?: {
-    open(url: string, fileName: string, contentType: string): Promise<void>
-    forget(): Promise<void>
-    save?(url: string, fileName: string, contentType: string): Promise<void>
-  }
+  /** A task's files (#274), the pickers, and the phone's viewer: as the files part takes them (#735). */
+  attachments?: FilesDependencies['attachments']
+  pickFile?: FilesDependencies['pickFile']
+  forgetPicked?: FilesDependencies['forgetPicked']
+  documents?: FilesDependencies['documents']
   /** Deletes the signed-in user's account with everything in it (#275). */
   deleteAccount(caller: Caller, appleAuthorizationCode?: string): Promise<void>
   /** The last board loaded, kept on the phone to be read without a connection (#272). */
@@ -300,14 +277,15 @@ export function TaskFestApp({
   /** A task's files (#735), handed the session, the board and the form. */
   const {
     viewing,
-    setViewing,
+    closeViewer,
     uploading,
-    setUploading,
     draftWorking,
     forgetFiles,
+    forgetShown: forgetFilesShown,
     isOpening,
     hold,
-    draftFor,
+    addFromDraft,
+    notOnDraft,
     attach,
     attachPending,
     letGoFromDraft,
@@ -383,11 +361,11 @@ export function TaskFestApp({
     setOfferReminders(false)
     setOfferExact(false)
     // An upload's own end no longer clears it once its session has ended.
-    setUploading(null)
+    forgetFilesShown()
     setForm(null)
     setAccount(null)
     setFailure(undefined)
-  }, [setUploading])
+  }, [forgetFilesShown])
 
   const signOut = useCallback(
     (notice?: SignedOutNotice) =>
@@ -853,24 +831,9 @@ export function TaskFestApp({
           replace(saved)
           keep((kept) => kept.set(saved.id, saved))
         } else {
-          const draft = started?.opened === undefined ? undefined : draftFor(started.opened)
           const input = { ...values, state: 'TODO' } as const
-          let created: BoardTask | undefined
-          if (changes.drafts && draft?.id !== undefined && !draft.unavailable) {
-            try {
-              created = await changes.drafts.add(await caller(), draft.id, input)
-              draft.added = true
-            } catch (cause) {
-              // Swept while the form stood open past the hour (#381): added the way it was before
-              // drafts, its files uploaded again from the phone. A task the draft became is no 404
-              // (#427); one deleted elsewhere after a lost answer is, and is added again.
-              if (!(cause instanceof RequestFailedError && cause.status === 404)) {
-                throw cause
-              }
-              draft.unavailable = true
-              draft.uploaded.clear()
-            }
-          }
+          // From the form's draft, where its files may be already (#381).
+          let created = await addFromDraft(started?.opened, input)
           // Swept, the draft is added afresh -- not as whoever signed in after a sign-out (#428).
           if (signedOut()) {
             return
@@ -885,7 +848,7 @@ export function TaskFestApp({
           // What is not on the draft yet -- all of it, without one -- goes up now, as before #381.
           attachLater = {
             task: created,
-            files: (started?.pending ?? []).filter((file) => !draft?.uploaded.has(file)),
+            files: notOnDraft(started?.opened, started?.pending ?? []),
             links: files?.addLink ? (started?.links ?? []) : [],
           }
         }
@@ -943,7 +906,7 @@ export function TaskFestApp({
             styles={styles}
             onRetry={() => {
               setForm(null)
-              setViewing(null)
+              closeViewer()
               // Not while the account is being deleted: nothing else is offered until the backend answers.
               setAccount((current) => (current?.deleting ? current : null))
             }}
@@ -1038,7 +1001,7 @@ export function TaskFestApp({
               file={viewing}
               messages={messages}
               styles={styles}
-              onClose={() => setViewing(null)}
+              onClose={() => closeViewer()}
               onDownload={
                 documents?.save && viewing ? () => saveViewed(viewing) : undefined
               }

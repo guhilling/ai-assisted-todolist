@@ -1,44 +1,24 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { Linking } from 'react-native'
-import { AttachmentRefusedError, SignedOutError, type BoardTask, type Caller } from './api'
+import { AttachmentRefusedError, RequestFailedError, SignedOutError, type BoardTask, type Caller } from './api'
 import { isImage, isLink } from './files'
+import type { Form } from './form'
 import type { SharedLink } from './incoming'
 import { CameraRefusedError, type PickSource } from './pick'
 import type { PreviewStore } from './previews'
 import type { PickedFile } from './upload'
 import { KeptBoardShownError, type BoardPart, type TaskChanges } from './useBoard'
 import type { SessionPart } from './useSession'
-import { attachmentLimits, checkFile, isWebAddress, type Attachment, type Messages, type Task } from './web'
+import { attachmentLimits, checkFile, isWebAddress, type Attachment, type Messages, type Task, type TaskInput } from './web'
 
 /** How long a link to a file is used again: minutes, where the backend signs it for an hour. */
 const LINK_KEPT_MS = 5 * 60 * 1000
-
-/** The form over the board: adding a task, or editing one. */
-export type Form = {
-  task?: BoardTask
-  failure?: string
-  /** Files picked while adding a task, attached once it exists (#274). */
-  pending?: PickedFile[]
-  /** The description a share brought, to add a task with (#355). */
-  description?: string
-  /** The files a share brought, all of them, forgotten once the form closes (#355). */
-  shared?: PickedFile[]
-  /** The links a share brought, added once the task exists (#414). */
-  links?: SharedLink[]
-  /**
-   * Which share this is, counted: the form's key, so that a share opened straight after another
-   * one closes is a new form, not the last one's with its text (#355).
-   */
-  share?: number
-  /** Which add form this is -- `add-<n>`, or `share-<n>` for a share's -- what its draft belongs to (#381). */
-  opened?: string
-}
 
 /**
  * The draft task an add form's files upload to while it is open (#381), kept beside the form rather
  * than in it: nothing here is shown, and an answer may arrive after the form has closed.
  */
-export type DraftUploads = {
+type DraftUploads = {
   /** The draft, once started. */
   id?: number
   /** Whether the backend takes no drafts, or could not start one: the files then wait for Add. */
@@ -51,15 +31,27 @@ export type DraftUploads = {
 
 /** What the files need from outside the app: the app's own dependencies of these names. */
 export type FilesDependencies = {
-  /** A task's files (#274): links that show them, removing one, uploading and adding a link. */
+  /** A task's files (#274): links that show them, signed for a limited time, and removing one. */
   attachments?: {
     link(caller: Caller, taskId: Task['id'], attachmentId: Attachment['id'], thumbnail: boolean): Promise<string>
     remove(caller: Caller, taskId: Task['id'], attachmentId: Attachment['id']): Promise<void>
+    /** Attaches a picked file to a task, reporting the upload's progress as a fraction (#274). */
     upload?(caller: Caller, taskId: Task['id'], file: PickedFile, onProgress: (fraction: number) => void): Promise<Attachment>
+    /** Adds a link a share brought to a task (#414). */
     addLink?(caller: Caller, taskId: Task['id'], link: SharedLink): Promise<Attachment>
   }
+  /** Picks a file to attach (#274); null when the user turned back. */
   pickFile?(source: PickSource): Promise<PickedFile | null>
+  /**
+   * Lets picked files go from the phone (#432) -- the pickers' copies in the app's cache, and the
+   * JPEGs made of HEIC photos -- once no form holds them and no upload uses them.
+   */
   forgetPicked?(files: PickedFile[]): Promise<void>
+  /**
+   * Files other than images, opened in the phone's own viewer, and the copies that takes forgotten
+   * (#274); and a viewed image's original, handed to the share sheet to save (#586) -- no Download
+   * where there is no `save`.
+   */
   documents?: {
     open(url: string, fileName: string, contentType: string): Promise<void>
     forget(): Promise<void>
@@ -690,19 +682,56 @@ export function useFiles(session: SessionPart, board: BoardPart, deps: FilesDepe
   /** Whether a file is being opened: the app does not start over meanwhile. */
   const isOpening = useCallback(() => opening.current, [])
 
-  /** The draft of the add form with this number, if it has one (#381). */
-  const draftFor = (opened: string) => draftUploads.current.get(opened)
+  /**
+   * Adds the task of the add form with this number from its draft (#381), when it has one the
+   * backend still holds: the task it became, or undefined. Swept while the form stood open past the
+   * hour, the draft is let go, and the task is to be added the way it was before drafts, its files
+   * uploaded again from the phone. A task the draft became is no 404 (#427); one deleted elsewhere
+   * after a lost answer is, and is added again.
+   */
+  const addFromDraft = async (opened: string | undefined, input: TaskInput): Promise<BoardTask | undefined> => {
+    const draft = opened === undefined ? undefined : draftUploads.current.get(opened)
+    if (!changes.drafts || draft?.id === undefined || draft.unavailable) {
+      return undefined
+    }
+    try {
+      const created = await changes.drafts.add(await caller(), draft.id, input)
+      // Made a task: closing the form leaves it.
+      draft.added = true
+      return created
+    } catch (cause) {
+      if (!(cause instanceof RequestFailedError && cause.status === 404)) {
+        throw cause
+      }
+      draft.unavailable = true
+      draft.uploaded.clear()
+      return undefined
+    }
+  }
+
+  /** The files of the add form with this number not on its draft yet: all of them, without one. */
+  const notOnDraft = (opened: string | undefined, pending: PickedFile[]) => {
+    const draft = opened === undefined ? undefined : draftUploads.current.get(opened)
+    return pending.filter((file) => !draft?.uploaded.has(file))
+  }
+
+  /** Closes the image viewer. */
+  const closeViewer = useCallback(() => setViewing(null), [])
+
+  /** What is shown of a session's files once it has ended: no upload's progress (#428). */
+  const forgetShown = useCallback(() => setUploading(null), [])
 
   return {
     viewing,
-    setViewing,
+    closeViewer,
     uploading,
-    setUploading,
     draftWorking,
     forgetFiles,
+    forgetShown,
     isOpening,
     hold,
-    draftFor,
+    addFromDraft,
+    notOnDraft,
     attach,
     attachPending,
     letGoFromDraft,

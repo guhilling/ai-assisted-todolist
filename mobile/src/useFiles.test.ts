@@ -5,7 +5,8 @@ import { noPreviews } from './previews'
 import { BASE, dependencies, later, linkTo, session } from './testing'
 import type { PickedFile } from './upload'
 import { useBoard } from './useBoard'
-import { useFiles, type FilesDependencies, type Form } from './useFiles'
+import type { Form } from './form'
+import { useFiles, type FilesDependencies } from './useFiles'
 import { useSession } from './useSession'
 import { catalogues, type Attachment } from './web'
 
@@ -20,27 +21,27 @@ const pdf: Attachment = { id: 8, fileName: 'invoice.pdf', contentType: 'applicat
 const withFiles: BoardTask = { id: 1, description: 'Water the plants', dueDate: '2026-10-10', importance: 'HIGH', state: 'TODO', attachments: [photo, pdf] }
 const picked: PickedFile = { uri: 'file:///cache/receipt.jpg', name: 'receipt.jpg', type: 'image/jpeg', size: 1000 }
 
-function filesDeps(overrides: Partial<FilesDependencies> = {}): FilesDependencies {
+/** The app's shared stand-ins, one set for every part, with files to show, pick and upload. */
+function filesDeps(overrides: Partial<FilesDependencies> = {}) {
   return {
+    ...dependencies({ fetchTasks: jest.fn().mockResolvedValue([withFiles]) }),
     attachments: { link: jest.fn(linkTo), remove: jest.fn().mockResolvedValue(undefined), upload: jest.fn().mockResolvedValue({ ...photo, id: 9, fileName: 'receipt.jpg' }) },
     pickFile: jest.fn().mockResolvedValue(picked),
     forgetPicked: jest.fn().mockResolvedValue(undefined),
     documents: { open: jest.fn().mockResolvedValue(undefined), forget: jest.fn().mockResolvedValue(undefined) },
-    changes: dependencies().changes,
     previews: noPreviews,
-    now: dependencies().now,
     messages,
     ...overrides,
   }
 }
 
 /** The files part with the session and the board it is handed, and a form, as the app has them. */
-async function hook(given: FilesDependencies = filesDeps(), signOut = jest.fn().mockResolvedValue(undefined)) {
-  const app = dependencies({ fetchTasks: jest.fn().mockResolvedValue([withFiles]) })
+async function hook(given: ReturnType<typeof filesDeps> = filesDeps(), signOut = jest.fn().mockResolvedValue(undefined)) {
+  const app = given
   const setFailure = jest.fn()
   const rendered = await renderHook(() => {
     const { session: part } = useSession({ ...app, baseUrl: BASE })
-    const board = useBoard(part, { ...app, previews: noPreviews, baseUrl: BASE, messages }, {
+    const board = useBoard(part, { ...app, baseUrl: BASE }, {
       signOut,
       startAgain: jest.fn(),
       loaded: jest.fn(),
@@ -53,7 +54,7 @@ async function hook(given: FilesDependencies = filesDeps(), signOut = jest.fn().
     formNow.current = form
     const sheetOpen = useRef(false)
     const files = useFiles(part, board, given, { form, setForm, formNow, sheetOpen, sending: (change) => change(), setFailure, signOut })
-    return { board, files, form, setForm }
+    return { board, files, form, setForm, session: part }
   })
   const current = () => rendered.result.current
   await act(() => current().board.showBoard(session))
@@ -172,8 +173,20 @@ describe('attaching a file', () => {
   })
 })
 
-describe('a sign-out', () => {
-  it('forgets the image open and the copies in the phone’s viewer', async () => {
+describe('after a sign-out (#428)', () => {
+  it('opens nothing whose link arrives once the session has ended', async () => {
+    const asked = later<string>()
+    const { current } = await hook(filesDeps({ attachments: { link: jest.fn().mockReturnValue(asked.promise), remove: jest.fn() } }))
+
+    const opening = current().files.openFile(withFiles, photo)
+    await act(() => current().session.signOut({ endAtBackend: false, atOnce: () => undefined, then: async () => undefined }))
+    asked.answer('https://files.example/7')
+    await act(() => opening)
+
+    expect(current().files.viewing).toBeNull()
+  })
+
+  it('forgets the image open and the copies in the phone’s viewer when told', async () => {
     const given = filesDeps()
     const { current } = await hook(given)
     await act(() => current().files.openFile(withFiles, photo))
