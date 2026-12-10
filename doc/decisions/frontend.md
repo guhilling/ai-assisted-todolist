@@ -87,7 +87,7 @@ nothing. The native date field stays alongside, so typing a date keeps working.
 ## Colours and faces from hilling.it's new site
 
 *Accepted · 2026-11-07 · #527*
-*Revised in part · 2026-12-10: the near-black is now black and the dark page's raised grey
+*Revised in part · 2026-12-10 · #759: the near-black is now black and the dark page's raised grey
 charcoal, so dark errors on that grey have 3.9:1
 ([Black and charcoal for the dark page](#black-and-charcoal-for-the-dark-page)).*
 
@@ -807,7 +807,7 @@ keeps the view: the List/Week switch waits until the form closes, since switchin
 
 ## Black and charcoal for the dark page
 
-*Accepted · 2026-12-10*
+*Accepted · 2026-12-10 · #759*
 
 **Decision.** Black `#000000` replaces the near-black `#111111`, for text on the light page and
 for the dark page itself, and charcoal `#383838` replaces the dark page's raised grey `#2d2d2d`,
