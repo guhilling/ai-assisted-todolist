@@ -684,35 +684,37 @@ export function useFiles(session: SessionPart, board: BoardPart, deps: FilesDepe
 
   /**
    * Adds the task of the add form with this number from its draft (#381), when it has one the
-   * backend still holds: the task it became, or undefined. Swept while the form stood open past the
-   * hour, the draft is let go, and the task is to be added the way it was before drafts, its files
-   * uploaded again from the phone. A task the draft became is no 404 (#427); one deleted elsewhere
-   * after a lost answer is, and is added again.
+   * backend still holds: `created` is the task it became, or undefined. Swept while the form stood
+   * open past the hour, the draft is let go, and the task is to be added the way it was before
+   * drafts, its files uploaded again from the phone. A task the draft became is no 404 (#427); one
+   * deleted elsewhere after a lost answer is, and is added again.
+   *
+   * `notOnDraft` says which of the form's files are not on the draft yet -- all of them, without
+   * one. It asks the draft taken here, which a form closed while Add was on its way has dropped
+   * from the list: asked again, its files would go up twice.
    */
-  const addFromDraft = async (opened: string | undefined, input: TaskInput): Promise<BoardTask | undefined> => {
+  const addFromDraft = async (
+    opened: string | undefined,
+    input: TaskInput,
+  ): Promise<{ created: BoardTask | undefined; notOnDraft: (pending: PickedFile[]) => PickedFile[] }> => {
     const draft = opened === undefined ? undefined : draftUploads.current.get(opened)
+    const notOnDraft = (pending: PickedFile[]) => pending.filter((file) => !draft?.uploaded.has(file))
     if (!changes.drafts || draft?.id === undefined || draft.unavailable) {
-      return undefined
+      return { created: undefined, notOnDraft }
     }
     try {
       const created = await changes.drafts.add(await caller(), draft.id, input)
       // Made a task: closing the form leaves it.
       draft.added = true
-      return created
+      return { created, notOnDraft }
     } catch (cause) {
       if (!(cause instanceof RequestFailedError && cause.status === 404)) {
         throw cause
       }
       draft.unavailable = true
       draft.uploaded.clear()
-      return undefined
+      return { created: undefined, notOnDraft }
     }
-  }
-
-  /** The files of the add form with this number not on its draft yet: all of them, without one. */
-  const notOnDraft = (opened: string | undefined, pending: PickedFile[]) => {
-    const draft = opened === undefined ? undefined : draftUploads.current.get(opened)
-    return pending.filter((file) => !draft?.uploaded.has(file))
   }
 
   /** Closes the image viewer. */
@@ -731,7 +733,6 @@ export function useFiles(session: SessionPart, board: BoardPart, deps: FilesDepe
     isOpening,
     hold,
     addFromDraft,
-    notOnDraft,
     attach,
     attachPending,
     letGoFromDraft,

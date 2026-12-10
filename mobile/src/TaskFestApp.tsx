@@ -285,7 +285,6 @@ export function TaskFestApp({
     isOpening,
     hold,
     addFromDraft,
-    notOnDraft,
     attach,
     attachPending,
     letGoFromDraft,
@@ -833,7 +832,8 @@ export function TaskFestApp({
         } else {
           const input = { ...values, state: 'TODO' } as const
           // From the form's draft, where its files may be already (#381).
-          let created = await addFromDraft(started?.opened, input)
+          const fromDraft = await addFromDraft(started?.opened, input)
+          let created = fromDraft.created
           // Swept, the draft is added afresh -- not as whoever signed in after a sign-out (#428).
           if (signedOut()) {
             return
@@ -848,7 +848,7 @@ export function TaskFestApp({
           // What is not on the draft yet -- all of it, without one -- goes up now, as before #381.
           attachLater = {
             task: created,
-            files: notOnDraft(started?.opened, started?.pending ?? []),
+            files: fromDraft.notOnDraft(started?.pending ?? []),
             links: files?.addLink ? (started?.links ?? []) : [],
           }
         }

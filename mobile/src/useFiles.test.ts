@@ -173,6 +173,26 @@ describe('attaching a file', () => {
   })
 })
 
+describe('the add form’s draft (#381)', () => {
+  it('does not upload a file again that went to the draft, when the form closed while Add was on its way', async () => {
+    const adding = later<BoardTask>()
+    const drafts = { start: jest.fn().mockResolvedValue(42), add: jest.fn().mockReturnValue(adding.promise), discard: jest.fn().mockResolvedValue(undefined) }
+    const given = filesDeps({ changes: { ...dependencies().changes, drafts } })
+    const { current } = await hook(given)
+    await act(async () => current().setForm({ opened: 'add-1', pending: [picked] }))
+    await act(async () => undefined)
+    expect(given.attachments.upload).toHaveBeenCalledWith(expect.anything(), 42, picked, expect.any(Function))
+
+    const added = current().files.addFromDraft('add-1', { description: 'Pay the bill', dueDate: '2026-10-11', importance: 'LOW', state: 'TODO' })
+    await act(async () => current().setForm(null))
+    adding.answer({ ...withFiles, id: 43 })
+    const { created, notOnDraft } = await added
+
+    expect(created).toMatchObject({ id: 43 })
+    expect(notOnDraft([picked])).toEqual([])
+  })
+})
+
 describe('after a sign-out (#428)', () => {
   it('opens nothing whose link arrives once the session has ended', async () => {
     const asked = later<string>()
