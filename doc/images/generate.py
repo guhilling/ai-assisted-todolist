@@ -34,7 +34,8 @@ class Palette:
     service and what is someone else's, or in the workflow what runs on AWS and the checks. Those
     three are the colour of lines and words on the page; a box of one of them is filled with its
     `_fill` and edged in its `_edge`, the same colour darker, with `on_fill` text, the same in both
-    schemes."""
+    schemes. Every word is in `text` or `muted`, which are black on the light page and white on
+    the dark one; only the arrows (`line`) stay grey (Gunnar, 2026-12-10)."""
 
     name: str
     bg: str
@@ -42,6 +43,7 @@ class Palette:
     border: str
     text: str
     muted: str
+    line: str
     accent: str
     aws: str
     external: str
@@ -56,29 +58,31 @@ class Palette:
     on_fill: str = "#000000"
 
 
-# white, light-grey, mid-grey, black, grey; logo-blue, logo-dot-dark, logo-green-dark (lines
-# and words on the page: the darker orange and green, as the light ones fail contrast on white).
+# white, light-grey, black, grey; logo-blue, logo-dot-dark, logo-green-dark (lines and words on
+# the page: the darker orange and green, as the light ones fail contrast on white).
 LIGHT = Palette(
     name="light",
     bg="#ffffff",
     surface="#f2f2f2",
-    border="#a9a9a9",
+    border="#000000",
     text="#000000",
-    muted="#656565",
+    muted="#000000",
+    line="#656565",
     accent="#0067a6",
     aws="#be510e",
     external="#58791d",
 )
 
-# black, charcoal, grey, light-grey, mid-grey; light-blue, logo-dot, logo-green (lines and
-# words on the page).
+# black, charcoal, grey, white, mid-grey; light-blue, logo-dot, logo-green (lines and words on
+# the page).
 DARK = Palette(
     name="dark",
     bg="#000000",
     surface="#383838",
     border="#656565",
-    text="#f2f2f2",
-    muted="#a9a9a9",
+    text="#ffffff",
+    muted="#ffffff",
+    line="#a9a9a9",
     accent="#a6d8f5",
     aws="#f28b4b",
     external="#7eae2a",
@@ -125,7 +129,7 @@ def box(x, y, w, h, lines, p: Palette, *, accent=False, tint=None, dashed=False,
 def arrow(points, p: Palette, *, accent=False, dashed=False, marker="arrow", both=False):
     """A polyline with an arrowhead at the end, and with `both` at the start too.
     `points` is [(x, y), ...]."""
-    colour = p.accent if accent else p.muted
+    colour = p.accent if accent else p.line
     dash = ' stroke-dasharray="5 4"' if dashed else ""
     path = " ".join(f"{x},{y}" for x, y in points)
     suffix = "-accent" if accent else ""
@@ -160,7 +164,7 @@ def document(width, height, body, p: Palette, aria: str) -> str:
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7"
             markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="{p.muted}"/>
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="{p.line}"/>
     </marker>
     <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7"
             markerHeight="7" orient="auto-start-reverse">
@@ -190,7 +194,7 @@ def architecture(p: Palette) -> str:
     def down(x, y1, y2, text=None, **kw):
         out = [arrow([(x, y1), (x, y2)], p, **kw)]
         if text:
-            out.append(label(x + gap, (y1 + y2) / 2 + 4, text, p, anchor="start", size=11))
+            out.append(label(x + gap, (y1 + y2) / 2 + 4, text, p, anchor="start"))
         return out
 
     parts = [
@@ -216,8 +220,8 @@ def architecture(p: Palette) -> str:
         label(lc + 10, 152, "the browser never holds a token", p, anchor="start", accent=True,
               size=12),
         arrow([(rc, 114), (rc, 170)], p),
-        label(rc + gap, 136, "their app", p, anchor="start", size=11),
-        label(rc + gap, 151, "session's token", p, anchor="start", size=11),
+        label(rc + gap, 136, "their app", p, anchor="start"),
+        label(rc + gap, 151, "session's token", p, anchor="start"),
         arrow([(main_x + main_w, 202), (side_x, 202)], p),
 
         box(main_x, 300, main_w, 64, ["API Gateway, HTTP API", "with CloudFront's secret header"], p,
@@ -240,9 +244,9 @@ def architecture(p: Palette) -> str:
             ["push · Go on Lambda", "a change to a task, to the owner's", "other devices"], p,
             accent=True),
         arrow([(main_x + main_w, 460), (side_x, 460)], p),
-        label((main_x + main_w + side_x) / 2, 452, "async", p, size=11),
+        label((main_x + main_w + side_x) / 2, 452, "async", p),
         arrow([(side_x + 30, 500), (side_x + 30, 592), (right_x + left_w, 592)], p),
-        label(right_x + left_w + 8, 584, "reads", p, anchor="start", size=11),
+        label(right_x + left_w + 8, 584, "reads", p, anchor="start"),
         box(side_x + 80, 560, side_w - 80, 64, ["APNs · FCM", "to the iPhones and Androids"], p,
             tint="external"),
         *down(side_x + 80 + (side_w - 80) / 2, 500, 560, "sends"),
@@ -262,9 +266,9 @@ def architecture(p: Palette) -> str:
         # How it is watched (#558, #508).
         label(main_x, 816, "Watching it", p, anchor="start", size=13),
         rule(140, side_x + side_w, 811, p),
-        label(side_x, 744, "Every function, api included, and", p, anchor="start", size=11),
-        label(side_x, 760, "the HTTP API report metrics and", p, anchor="start", size=11),
-        label(side_x, 776, "write their log lines below.", p, anchor="start", size=11),
+        label(side_x, 744, "Every function, api included, and", p, anchor="start"),
+        label(side_x, 760, "the HTTP API report metrics and", p, anchor="start"),
+        label(side_x, 776, "write their log lines below.", p, anchor="start"),
         box(main_x, 860, left_w, 64, ["CloudWatch Logs", "every function, the access log"], p,
             tint="aws"),
         box(right_x, 860, left_w, 64, ["CloudWatch metrics", "Lambda \u00b7 HTTP API \u00b7 table"],
@@ -273,21 +277,21 @@ def architecture(p: Palette) -> str:
             tint="aws"),
         # Labelled below the rule, which would strike them through at the arrows' middle.
         *down(lc, 764, 860, None),
-        label(lc + gap, 842, "log lines", p, anchor="start", size=11),
+        label(lc + gap, 842, "log lines", p, anchor="start"),
         *down(rc, 764, 860, None),
-        label(rc + gap, 842, "metrics", p, anchor="start", size=11),
+        label(rc + gap, 842, "metrics", p, anchor="start"),
         arrow([(right_x + left_w, 892), (side_x, 892)], p),
-        label((right_x + left_w + side_x) / 2, 884, "draws", p, size=11),
+        label((right_x + left_w + side_x) / 2, 884, "draws", p),
 
         box(main_x, 980, left_w, 64, ["logship", "Go on Lambda \u00b7 qa"], p, accent=True),
         box(right_x, 980, left_w, 64, ["11 alarms", "10 on metrics, 1 on a log line"], p,
             tint="aws"),
         *down(lc - 50, 924, 980, None),
-        label(lc - 38, 956, "subscription", p, anchor="start", size=11),
+        label(lc - 38, 956, "subscription", p, anchor="start"),
         arrow([(rc, 924), (rc, 980)], p),
         # The orphan alert counts a log line, through a metric filter (alerting.tf).
         arrow([(lc + 50, 924), (lc + 50, 952), (rc - 50, 952), (rc - 50, 980)], p),
-        label(lc + 60, 946, "metric filter", p, anchor="start", size=11),
+        label(lc + 60, 946, "metric filter", p, anchor="start"),
 
         box(main_x, 1100, left_w, 64, ["VictoriaLogs \u00b7 Perses", "a Hetzner VM, shared"], p,
             tint="external"),
@@ -298,8 +302,8 @@ def architecture(p: Palette) -> str:
         box(right_x, 1220, left_w, 56, ["Gunnar", "by mail"], p),
         arrow([(rc, 1164), (rc, 1220)], p),
         arrow([(right_x, 1248), (lc, 1248), (lc, 1164)], p),
-        label(lc + gap, 1204, "the dashboards,", p, anchor="start", size=11),
-        label(lc + gap, 1220, "through SSH", p, anchor="start", size=11),
+        label(lc + gap, 1204, "the dashboards,", p, anchor="start"),
+        label(lc + gap, 1220, "through SSH", p, anchor="start"),
     ]
     aria = (
         "TaskFest on the Go backend, top to bottom. The browser and the iOS and Android apps sign "
@@ -354,13 +358,13 @@ def architecture_containers(p: Palette) -> str:
         label(485, 216, "/api", p),
         arrow([(720, 226), (810, 226)], p),
         label(765, 216, "SQL", p),
-        label(890, 292, "every query carries", p, size=11),
-        label(890, 307, "an owner predicate", p, size=11),
+        label(890, 292, "every query carries", p),
+        label(890, 307, "an owner predicate", p),
 
         # The backend talks to the provider itself; the browser is only ever redirected.
         arrow([(625, row_y), (625, 104)], p),
-        label(640, 148, "code exchange,", p, anchor="start", size=11),
-        label(640, 163, "server to server", p, anchor="start", size=11),
+        label(640, 148, "code exchange,", p, anchor="start"),
+        label(640, 163, "server to server", p, anchor="start"),
         arrow([(105, row_y), (105, 16), (580, 16), (580, 40)], p),
         label(187, 34, "redirected to sign in", p),
 
@@ -368,8 +372,8 @@ def architecture_containers(p: Palette) -> str:
         arrow([(440, 76), (530, 76)], p),
         label(485, 66, "sign in", p),
         arrow([(355, 108), (355, row_y)], p),
-        label(367, 145, "/api, with the", p, anchor="start", size=11),
-        label(367, 160, "ID token as Bearer", p, anchor="start", size=11),
+        label(367, 145, "/api, with the", p, anchor="start"),
+        label(367, 160, "ID token as Bearer", p, anchor="start"),
 
         # The claim this picture exists to make, routed clear of the row above it.
         arrow([(625, bottom), (625, 312), (105, 312), (105, bottom)], p, accent=True),
@@ -379,8 +383,8 @@ def architecture_containers(p: Palette) -> str:
         # Attachments (#204): the backend only signs links and looks after the objects; the
         # content goes straight between the browser and S3, so it never passes through it.
         arrow([(700, bottom), (700, 418), (810, 418)], p),
-        label(712, 372, "signs links, checks,", p, anchor="start", size=11),
-        label(712, 387, "deletes", p, anchor="start", size=11),
+        label(712, 372, "signs links, checks,", p, anchor="start"),
+        label(712, 387, "deletes", p, anchor="start"),
         arrow([(55, bottom), (55, 454), (810, 454)], p, accent=True),
         label(380, 444, "files, straight from the browser and the apps: presigned PUT and GET", p,
               accent=True, size=12),
@@ -492,11 +496,11 @@ def workflow(p: Palette) -> str:
         label(panel_x + panel_w / 2, panel_y + 26, "Every check must pass", p, size=12),
 
         arrow([(570, 200), (panel_x, 200)], p),
-        label(615, 190, "pull request", p, size=11),
+        label(615, 190, "pull request", p),
         arrow([(panel_x + panel_w, 200), (950, 200)], p, accent=True),
-        label(925, 190, "squash", p, accent=True, size=11),
+        label(925, 190, "squash", p, accent=True),
         # SonarCloud runs after the merge, on main only; a failed gate becomes an issue.
-        label(1005, 160, "SonarCloud gate \u2192 issue", p, size=11),
+        label(1005, 160, "SonarCloud gate \u2192 issue", p),
     ]
 
     for i, name in enumerate(gates):
