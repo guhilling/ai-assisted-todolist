@@ -21,16 +21,29 @@ const texts = ["text", "textMuted", "accent", "brandStrong", "danger"] as const;
 const grounds = ["bg", "surfaceRaised"] as const;
 
 /**
- * Every colour text is set in can be read on the page and on the raised grey (#527): WCAG's 4.5:1.
- * `theme.test.ts` keeps these the website's colours, so this holds for both.
+ * The pairs held under 4.5:1 in the dark theme: on the charcoal raised grey the pale red has 3.9:1
+ * and the logo green 4.45:1, which Gunnar accepted for raised surfaces that stand apart from the
+ * page (#759; "Black and charcoal for the dark page" in doc/decisions/frontend.md).
+ */
+const darkFloors: Partial<Record<`${(typeof texts)[number]} on ${(typeof grounds)[number]}`, number>> = {
+  "danger on surfaceRaised": 3.7,
+  "brandStrong on surfaceRaised": 4.4,
+};
+
+/**
+ * Every colour text is set in can be read on the page and on the raised grey (#527): WCAG's 4.5:1,
+ * but for the dark pairs above. `theme.test.ts` keeps these the website's colours, so this holds
+ * for both.
  */
 describe.each([
-  ["light", light],
-  ["dark", dark],
-] as [string, Theme][])("the %s colours", (_, theme) => {
+  ["light", light, {}],
+  ["dark", dark, darkFloors],
+] as [string, Theme, typeof darkFloors][])("the %s colours", (_, theme, floors) => {
   it.each(
     texts.flatMap((text) => grounds.map((ground) => [text, ground] as const)),
   )("set %s readably on %s", (text, ground) => {
-    expect(contrast(theme[text], theme[ground])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme[text], theme[ground])).toBeGreaterThanOrEqual(
+      floors[`${text} on ${ground}`] ?? 4.5,
+    );
   });
 });
