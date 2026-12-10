@@ -61,6 +61,7 @@ is **Account** to a screen reader, opens it as a sheet over the board.
 | The board's part of a sign-out: its view forgotten, the sign-in shown | `mobile/src/useBoard.ts` |
 | The files' part of a sign-out: the image open, the links asked for, the copies opened in the phone's viewer, and no upload shown | `forgetFiles` and `forgetShown` in `mobile/src/useFiles.ts` |
 | A share's form closed by a sign-out: its copies let go, and the share with the platform (#432) | `mobile/src/useShares.ts` |
+| The reminders' part of a sign-out: none scheduled any more, waited for only so long (#699), and neither offer shown | `clearReminders` and `forgetOffers` in `mobile/src/useReminders.ts` |
 | The request | `deleteAccount` in `mobile/src/api.ts` |
 | The addresses of the legal pages and the documentation, shared with the website | `frontend/src/links.ts` |
 
