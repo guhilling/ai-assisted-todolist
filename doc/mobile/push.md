@@ -157,12 +157,13 @@ on the other. Without the backend:
 | Registering, the installation id, a push told from a reminder | `mobile/src/push.ts` |
 | The request | `registerDevice` in `mobile/src/api.ts` |
 | expo-notifications adapted, the foreground handler | `mobile/src/Main.tsx` |
-| When it registers, reloading on a push, the offer | `mobile/src/TaskFestApp.tsx` |
+| When it registers, the offer, a push heard of (#735) | `mobile/src/useReminders.ts` |
+| Reloading on a push, or owing it while something holds the start back | `mobile/src/TaskFestApp.tsx` |
 | The offer made once more | `createReminderScheduler` in `mobile/src/notifications.ts` |
 | Which builds have push; the entitlement, Firebase's file and channel | `mobile/src/variants.ts`, `mobile/app.config.ts` |
 | The release's Firebase file | `.github/workflows/mobile-release.yml` |
 | Firebase started only by the app | `mobile/src/firebaseAutoStart.ts`, `mobile/plugins/withoutFirebaseAutoStart.ts` |
 
-`push.test.ts`, `api.devices.test.ts`, `TaskFestApp.push.test.tsx`, `variants.push.test.ts`,
-`appConfig.test.ts`, `appConfig.firebase.test.ts` and `firebaseAutoStart.test.ts` cover them;
-`notifications.test.ts` the offer made once more.
+`push.test.ts`, `api.devices.test.ts`, `useReminders.test.ts`, `TaskFestApp.push.test.tsx`,
+`variants.push.test.ts`, `appConfig.test.ts`, `appConfig.firebase.test.ts` and
+`firebaseAutoStart.test.ts` cover them; `notifications.test.ts` the offer made once more.

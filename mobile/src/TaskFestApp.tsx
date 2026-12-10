@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, Image, Platform, Pressable, Text, useColorScheme, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
-import { VERSION_CHECK_MS, type BoardTask, type Caller } from './api'
+import type { BoardTask, Caller } from './api'
 import { FileViewer } from './Attachments'
 import type { SharedLink } from './incoming'
 import type { PickedFile } from './upload'
@@ -18,7 +18,7 @@ import type { KeptBoardStore } from './keptBoard'
 import { noPreviews, type PreviewStore } from './previews'
 import { AboutLink, LegalLinks } from './LegalLinks'
 import type { ExactAlarmOffer, ReminderScheduler } from './notifications'
-import type { Push, PushToken } from './push'
+import type { Push } from './push'
 import type { Session } from './session'
 import type { SessionStore, Tokens, Trade } from './staySignedIn'
 import { Sheet } from './Sheet'
@@ -29,8 +29,10 @@ import { useBoard, type SignedOutNotice, type TaskChanges } from './useBoard'
 import type { Form } from './form'
 import { useFiles, type FilesDependencies } from './useFiles'
 import { useSession } from './useSession'
+import { usePushListeners, useReminders } from './useReminders'
 import { useShares, type SharesDependencies } from './useShares'
 import type { Variant } from './variants'
+import { withinTime } from './withinTime'
 import {
   catalogues,
   googleSignInButton,
@@ -101,25 +103,6 @@ export type Dependencies = {
  */
 const TAP_PAIR_MS = 2000
 
-/** The promise's value, or null once the time is up -- never a wait without end. */
-function withinTime<T>(promise: Promise<T | null>, ms = VERSION_CHECK_MS): Promise<T | null> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(null), ms)
-    void promise.then((value) => {
-      clearTimeout(timer)
-      resolve(value)
-    })
-  })
-}
-
-/**
- * How long clearing the reminders is waited for before the app goes on (#699): on a freshly booted
- * iOS simulator the notifications once never answered, and the start stayed on its spinner. It
- * takes some 50 ms when they do. Gone on, the clearing still finishes when they answer, before any
- * reminders scheduled after it: the reminders' requests take turns (`notifications.ts`).
- */
-const CLEARING_REMINDERS_MS = 3000
-
 /** The account sheet over the board: whether a delete is on its way, or what went wrong with the last. */
 type Account = { deleting?: boolean; failure?: string }
 
@@ -188,12 +171,6 @@ export function TaskFestApp({
   }, [form])
   /** How many add forms the Add button has opened: each one's number, for its draft (#381). */
   const addsOpened = useRef(0)
-  /** Whether the reminders may be offered (#273): they may be asked for, and the offer was not answered. */
-  const [offerReminders, setOfferReminders] = useState(false)
-  /** Whether exact alarms may be offered (#665): the reminders are on, they are not, and it was not answered. */
-  const [offerExact, setOfferExact] = useState(false)
-  /** Set once it is answered: a look begun before the answer, and ending after it, then offers nothing. */
-  const exactAnswered = useRef(false)
   /** Whether the board's colours still need explaining (#335): until dismissed once on this phone. */
   const [explainColours, setExplainColours] = useState(false)
   useEffect(() => {
@@ -222,11 +199,8 @@ export function TaskFestApp({
       signOut: (notice) => signOut(notice),
       startAgain: () => setAttempt((count) => count + 1),
       loaded: (session, isCurrent) => {
-        void offerIfAsked()
-        void offerExactIfWanted()
-        // At every load, which sends only what the backend does not know yet: a new session's
-        // registration, after every sign-in, or a new token (#277).
-        registerForPush(session)
+        // The offers, if they may be made, and the phone registered for push (#273, #277).
+        void remindersLoaded(session)
         // Who it is, for the avatar (#731), at every load, as the website asks at every visit:
         // the board does not wait for it, and without it the avatar shows the email's initials.
         fetchCurrentUser({ baseUrl: variant.apiBaseUrl, token: session.token }).then(
@@ -301,6 +275,23 @@ export function TaskFestApp({
       signOut: (notice) => signOut(notice),
     },
   )
+  /** The reminders with push (#735), handed the session. */
+  const {
+    offerReminders,
+    offerExact,
+    loaded: remindersLoaded,
+    registerForPush,
+    turnOnReminders,
+    declineReminders,
+    allowExactAlarms,
+    declineExactAlarms,
+    forgetOffers,
+    clearReminders,
+  } = useReminders(
+    sessionPart,
+    { reminders, exactAlarms, push, baseUrl: variant.apiBaseUrl },
+    { keep: () => keep() },
+  )
 
   /**
    * The start forgetting the board of a session that ran out, while it does: a sign-in begun
@@ -337,29 +328,18 @@ export function TaskFestApp({
     await previews.clear().catch((failure: unknown) => {
       console.warn('The kept previews could not be forgotten', failure)
     })
-    // No reminder outlives the session it was scheduled for -- waited for only so long (#699).
-    await withinTime(
-      reminders.replace([]).then(
-        () => null,
-        (failure: unknown) => {
-          console.warn('The reminders could not be cleared', failure)
-          return null
-        },
-      ),
-      CLEARING_REMINDERS_MS,
-    )
-  }, [keptBoard, previews, reminders])
+    await clearReminders()
+  }, [clearReminders, keptBoard, previews])
 
   /** What is shown for a session that has ended, over its board: the offers, a form, a failure. */
   const forgetSessionShown = useCallback(() => {
-    setOfferReminders(false)
-    setOfferExact(false)
+    forgetOffers()
     // An upload's own end no longer clears it once its session has ended.
     forgetFilesShown()
     setForm(null)
     setAccount(null)
     setFailure(undefined)
-  }, [forgetFilesShown])
+  }, [forgetFilesShown, forgetOffers])
 
   const signOut = useCallback(
     (notice?: SignedOutNotice) =>
@@ -374,53 +354,6 @@ export function TaskFestApp({
         },
       }),
     [forgetSessionAtOnce, forgetSessionKept, forgetSessionShown, sessionPart, showSignedOut],
-  )
-
-  /** Offers the reminders while they may be asked for and the offer has not been answered (#273). */
-  const offerIfAsked = useCallback(async () => {
-    const signedOut = sinceSignIn()
-    let offer: boolean
-    try {
-      offer = (await reminders.permission()) === 'undetermined' && !(await reminders.answered())
-    } catch {
-      offer = false
-    }
-    // An answer arriving after a sign-out is the old session's, and the sign-out has reset it.
-    if (!signedOut()) {
-      setOfferReminders(offer)
-    }
-  }, [reminders, sinceSignIn])
-
-  /** Offers exact alarms while the reminders are on and may come late, until answered (#665). */
-  const offerExactIfWanted = useCallback(async () => {
-    const signedOut = sinceSignIn()
-    let offer: boolean
-    try {
-      offer = !!exactAlarms && (await reminders.permission()) === 'granted' && (await exactAlarms.wanted())
-    } catch {
-      offer = false
-    }
-    if (!signedOut() && !exactAnswered.current) {
-      setOfferExact(offer)
-    }
-  }, [exactAlarms, reminders, sinceSignIn])
-
-  /**
-   * Registers this phone for the session's pushes (#277), with the token handed in or the
-   * platform's. Never waited for, and never in the way: a phone not registered gets no pushes.
-   */
-  const registerForPush = useCallback(
-    (session: Session, token?: PushToken) => {
-      if (!push) {
-        return
-      }
-      const caller = { baseUrl: variant.apiBaseUrl, token: session.token }
-      const registering = token ? push.register(caller, token) : push.register(caller)
-      registering.catch((failure: unknown) => {
-        console.warn('This phone could not be registered for push', failure)
-      })
-    },
-    [push, variant.apiBaseUrl],
   )
 
   /**
@@ -530,27 +463,14 @@ export function TaskFestApp({
   // A push (#277) says a task changed on another device: arrived while the app is in the
   // foreground, where it shows nothing (`foregroundBehaviour`), or tapped, the board loads anew --
   // and the reminders follow it. Not over a form or a change on its way, as on coming back to the
-  // foreground: then it is owed, and comes once they are done. A new token is registered as it
-  // comes.
-  useEffect(() => {
-    if (!push) {
-      return
+  // foreground: then it is owed, and comes once they are done.
+  const pushArrived = useCallback(() => {
+    if (!startOverIfFree()) {
+      owedByPush.current = true
     }
-    const stops = [
-      push.onArrival(() => {
-        if (!startOverIfFree()) {
-          owedByPush.current = true
-        }
-      }),
-      push.onOpened(() => startOverFor(true)),
-      push.onTokenChange((token) => {
-        sessionNow()
-          .then((session) => session && registerForPush(session, token))
-          .catch(() => undefined)
-      }),
-    ]
-    return () => stops.forEach((stop) => stop())
-  }, [push, registerForPush, sessionNow, startOverFor, startOverIfFree])
+  }, [startOverIfFree])
+  const pushOpened = useCallback(() => startOverFor(true), [startOverFor])
+  usePushListeners(sessionPart, push, registerForPush, { arrived: pushArrived, opened: pushOpened })
 
   useEffect(() => {
     /** From the kept session to the board, or to the sign-in. */
@@ -620,50 +540,10 @@ export function TaskFestApp({
     setAttempt((count) => count + 1)
   }
 
-  /**
-   * Asks the platform for the notifications' permission, and schedules the reminders and registers
-   * for push once it is given (#273, #277).
-   */
-  const turnOnReminders = async () => {
-    setOfferReminders(false)
-    if (await reminders.ask().catch(() => false)) {
-      keep()
-      void offerExactIfWanted()
-      // The same permission brings the pushes (#277).
-      const session = await sessionNow().catch(() => null)
-      if (session) {
-        registerForPush(session)
-      }
-    }
-  }
-
-  /**
-   * "Open settings": the system's setting for exact alarms. Allowed there, the return to the
-   * foreground schedules the reminders anew, as exact ones (`Main.tsx`).
-   */
-  const allowExactAlarms = () => {
-    exactAnswered.current = true
-    setOfferExact(false)
-    exactAlarms?.allow().catch((failure: unknown) => console.warn('The setting for exact alarms could not be opened', failure))
-  }
-
-  /** "Not now", to exact alarms: the offer is not made again. */
-  const declineExactAlarms = () => {
-    exactAnswered.current = true
-    setOfferExact(false)
-    exactAlarms?.decline().catch((failure: unknown) => console.warn('The declined offer could not be kept', failure))
-  }
-
   /** "Got it": the colours are not explained again on this phone (#335). */
   const dismissLegend = () => {
     setExplainColours(false)
     legend?.dismiss().catch((failure: unknown) => console.warn('The explained colours could not be remembered', failure))
-  }
-
-  /** "Not now": the offer is not made again. */
-  const declineReminders = () => {
-    setOfferReminders(false)
-    reminders.decline().catch((failure: unknown) => console.warn('The declined offer could not be kept', failure))
   }
 
   /** Signs in (#281), the board shown once it has; a start forgetting an old board is done first (#634). */
