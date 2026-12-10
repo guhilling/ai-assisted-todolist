@@ -164,6 +164,7 @@ module's value is made what the app expects where it enters (`mobile/CLAUDE.md`)
 | The platform's date picker | `mobile/src/DueDatePicker.tsx` |
 | Loading it, keeping it, refusing a change while it may be out of date, the changes and their undo, and what a failure leads to (#735) | `mobile/src/useBoard.ts` |
 | Saving the form, with its files | `mobile/src/TaskFestApp.tsx` |
+| A task's files: uploads, drafts, links, previews ([files.md](files.md)) | `mobile/src/useFiles.ts` |
 | The message for an error while drawing (#687) | `mobile/src/BoardBoundary.tsx` |
 | The board kept on the phone | `mobile/src/keptBoard.ts` |
 | The previews kept with it | `mobile/src/previews.ts` |

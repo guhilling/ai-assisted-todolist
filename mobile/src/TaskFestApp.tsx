@@ -1,12 +1,10 @@
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, AppState, Image, Linking, Platform, Pressable, Text, useColorScheme, View } from 'react-native'
+import { ActivityIndicator, AppState, Image, Platform, Pressable, Text, useColorScheme, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
-import { AttachmentRefusedError, RequestFailedError, SignedOutError, VERSION_CHECK_MS, type BoardTask, type Caller } from './api'
+import { VERSION_CHECK_MS, type BoardTask, type Caller } from './api'
 import { FileViewer } from './Attachments'
-import { isImage, isLink } from './files'
 import type { SharedDraft, SharedLink } from './incoming'
-import { CameraRefusedError, type PickSource } from './pick'
 import type { PickedFile } from './upload'
 import { AccountScreen } from './AccountScreen'
 import { isTooOld } from './appVersion'
@@ -27,21 +25,18 @@ import { Sheet } from './Sheet'
 import { stylesFor, type Styles } from './styles'
 import { TaskForm, type TaskValues } from './TaskForm'
 import { dark, light } from './theme'
-import { KeptBoardShownError, useBoard, type SignedOutNotice, type TaskChanges } from './useBoard'
+import { useBoard, type SignedOutNotice, type TaskChanges } from './useBoard'
+import type { Form } from './form'
+import { useFiles, type FilesDependencies } from './useFiles'
 import { useSession } from './useSession'
 import type { Variant } from './variants'
 import {
-  attachmentLimits,
   catalogues,
-  checkFile,
   googleSignInButton,
-  isWebAddress,
   localeOf,
-  type Attachment,
   type CurrentUser,
   type Language,
   type Messages,
-  type Task,
 } from './web'
 
 export type { TaskChanges } from './useBoard'
@@ -63,32 +58,11 @@ export type Dependencies = {
   /** Who is signed in (#731): their name and picture, for the board's avatar. */
   fetchCurrentUser(caller: Caller): Promise<CurrentUser>
   changes: TaskChanges
-  /** A task's files (#274): links that show them, signed for a limited time, and removing one. */
-  attachments?: {
-    link(caller: Caller, taskId: Task['id'], attachmentId: Attachment['id'], thumbnail: boolean): Promise<string>
-    remove(caller: Caller, taskId: Task['id'], attachmentId: Attachment['id']): Promise<void>
-    /** Attaches a picked file to a task, reporting the upload's progress as a fraction (#274). */
-    upload?(caller: Caller, taskId: Task['id'], file: PickedFile, onProgress: (fraction: number) => void): Promise<Attachment>
-    /** Adds a link a share brought to a task (#414). */
-    addLink?(caller: Caller, taskId: Task['id'], link: SharedLink): Promise<Attachment>
-  }
-  /** Picks a file to attach (#274); null when the user turned back. */
-  pickFile?(source: PickSource): Promise<PickedFile | null>
-  /**
-   * Lets picked files go from the phone (#432) -- the pickers' copies in the app's cache, and the
-   * JPEGs made of HEIC photos -- once no form holds them and no upload uses them.
-   */
-  forgetPicked?(files: PickedFile[]): Promise<void>
-  /**
-   * Files other than images, opened in the phone's own viewer, and the copies that takes forgotten
-   * (#274); and a viewed image's original, handed to the share sheet to save (#586) -- no Download
-   * where there is no `save`.
-   */
-  documents?: {
-    open(url: string, fileName: string, contentType: string): Promise<void>
-    forget(): Promise<void>
-    save?(url: string, fileName: string, contentType: string): Promise<void>
-  }
+  /** A task's files (#274), the pickers, and the phone's viewer: as the files part takes them (#735). */
+  attachments?: FilesDependencies['attachments']
+  pickFile?: FilesDependencies['pickFile']
+  forgetPicked?: FilesDependencies['forgetPicked']
+  documents?: FilesDependencies['documents']
   /** Deletes the signed-in user's account with everything in it (#275). */
   deleteAccount(caller: Caller, appleAuthorizationCode?: string): Promise<void>
   /** The last board loaded, kept on the phone to be read without a connection (#272). */
@@ -129,45 +103,6 @@ export type Dependencies = {
  * the phone tells of both, in either order, within moments.
  */
 const TAP_PAIR_MS = 2000
-
-/** How long a link to a file is used again: minutes, where the backend signs it for an hour. */
-const LINK_KEPT_MS = 5 * 60 * 1000
-
-/** The form over the board: adding a task, or editing one. */
-type Form = {
-  task?: BoardTask
-  failure?: string
-  /** Files picked while adding a task, attached once it exists (#274). */
-  pending?: PickedFile[]
-  /** The description a share brought, to add a task with (#355). */
-  description?: string
-  /** The files a share brought, all of them, forgotten once the form closes (#355). */
-  shared?: PickedFile[]
-  /** The links a share brought, added once the task exists (#414). */
-  links?: SharedLink[]
-  /**
-   * Which share this is, counted: the form's key, so that a share opened straight after another
-   * one closes is a new form, not the last one's with its text (#355).
-   */
-  share?: number
-  /** Which add form this is -- `add-<n>`, or `share-<n>` for a share's -- what its draft belongs to (#381). */
-  opened?: string
-}
-
-/**
- * The draft task an add form's files upload to while it is open (#381), kept beside the form rather
- * than in it: nothing here is shown, and an answer may arrive after the form has closed.
- */
-type DraftUploads = {
-  /** The draft, once started. */
-  id?: number
-  /** Whether the backend takes no drafts, or could not start one: the files then wait for Add. */
-  unavailable?: boolean
-  /** The files already on the draft. */
-  uploaded: Map<PickedFile, Attachment>
-  /** Whether Add made it a task, so closing the form leaves it. */
-  added?: boolean
-}
 
 /** The promise's value, or null once the time is up -- never a wait without end. */
 function withinTime<T>(promise: Promise<T | null>, ms = VERSION_CHECK_MS): Promise<T | null> {
@@ -225,7 +160,6 @@ export function TaskFestApp({
     changes,
     attachments: files,
     pickFile,
-    forgetPicked,
     documents,
     keptBoard,
     previews = noPreviews,
@@ -250,24 +184,8 @@ export function TaskFestApp({
   const [attempt, setAttempt] = useState(0)
   const [account, setAccount] = useState<Account | null>(null)
   const [failure, setFailure] = useState<string>()
-  /** The image opened from a task, shown over everything (#274). */
-  const [viewing, setViewing] = useState<{
-    taskId: Task['id']
-    attachmentId: Attachment['id']
-    url: string
-    fileName: string
-    contentType: string
-  } | null>(null)
   /** What other apps shared, oldest first, each waiting until the board can take it (#355). */
   const [shares, setShares] = useState<{ draft: SharedDraft; number: number }[]>([])
-  /**
-   * The links to files asked for, each kept for a few minutes -- well inside the backend's signing
-   * time, and by the phone's clock alone, so a phone whose clock is off does not keep a dead link --
-   * so a preview does not ask on every render, and two asking at once share one request.
-   */
-  const links = useRef(new Map<string, { link: Promise<string>; until: number }>())
-  /** The file uploading, to which task -- or the one being added -- and how far it has got (#274). */
-  const [uploading, setUploading] = useState<{ taskId: Task['id'] | 'new'; name: string; fraction: number } | null>(null)
   /** The form open now, for an answer that arrives after it may have closed. */
   const formNow = useRef<Form | null>(null)
   useEffect(() => {
@@ -275,16 +193,6 @@ export function TaskFestApp({
   }, [form])
   /** How many add forms the Add button has opened: each one's number, for its draft (#381). */
   const addsOpened = useRef(0)
-  /** The draft of each add form that has one, by the form's number (#381). */
-  const draftUploads = useRef(new Map<string, DraftUploads>())
-  /** Whether a file is on its way to a draft; one at a time, as the editor's uploads go. */
-  const draftBusy = useRef(false)
-  /** Raised when a draft's upload ends, so the next file waiting starts. */
-  const [, setDraftTurn] = useState(0)
-  /** Whether a draft is being started or a file put on it: Add waits, as it does for an upload. */
-  const [draftWorking, setDraftWorking] = useState(false)
-  /** Whether a file is being opened: a second tap meanwhile opens nothing more. */
-  const opening = useRef(false)
   /** Whether the reminders may be offered (#273): they may be asked for, and the offer was not answered. */
   const [offerReminders, setOfferReminders] = useState(false)
   /** Whether exact alarms may be offered (#665): the reminders are on, they are not, and it was not answered. */
@@ -339,7 +247,6 @@ export function TaskFestApp({
   const {
     state,
     refused,
-    refuse,
     showStarting,
     showTooOld,
     showSignIn,
@@ -367,24 +274,44 @@ export function TaskFestApp({
     forgetBoard,
     showSignedOut,
   } = board
+  /** A task's files (#735), handed the session, the board and the form. */
+  const {
+    viewing,
+    closeViewer,
+    uploading,
+    draftWorking,
+    forgetFiles,
+    forgetShown: forgetFilesShown,
+    isOpening,
+    hold,
+    addFromDraft,
+    attach,
+    attachPending,
+    letGoFromDraft,
+    openFile,
+    removeFile,
+    saveViewed,
+    previewLink,
+  } = useFiles(
+    sessionPart,
+    board,
+    { ...dependencies, previews, messages },
+    {
+      form,
+      setForm,
+      formNow,
+      sheetOpen,
+      sending: (change) => sending(change),
+      setFailure,
+      signOut: (notice) => signOut(notice),
+    },
+  )
 
   /**
    * The start forgetting the board of a session that ran out, while it does: a sign-in begun
    * meanwhile waits for it, or its board and reminders would be forgotten with the old ones (#634).
    */
   const forgettingBoard = useRef<Promise<void> | null>(null)
-
-  /**
-   * Forgets every file of the session: the image open, the links asked for, and the copies opened
-   * in the phone's viewer -- none of it is for whoever signs in next.
-   */
-  const forgetFiles = useCallback(() => {
-    setViewing(null)
-    links.current.clear()
-    documents?.forget().catch((failure: unknown) => {
-      console.warn('The opened files could not be forgotten', failure)
-    })
-  }, [documents])
 
   /**
    * Forgets the session on the phone and everything shown for it, and goes back to the sign-in.
@@ -433,11 +360,11 @@ export function TaskFestApp({
     setOfferReminders(false)
     setOfferExact(false)
     // An upload's own end no longer clears it once its session has ended.
-    setUploading(null)
+    forgetFilesShown()
     setForm(null)
     setAccount(null)
     setFailure(undefined)
-  }, [])
+  }, [forgetFilesShown])
 
   const signOut = useCallback(
     (notice?: SignedOutNotice) =>
@@ -558,50 +485,6 @@ export function TaskFestApp({
     }
   }, [form, forgetShare])
 
-  /**
-   * The files picked that are still on the phone (#432), and how many uploads use each: one goes
-   * once no form lists it and no upload uses it -- in the editor once its upload is over; while
-   * adding a task once it is added, let go, cancelled, refused, or closed by a sign-out. A share's
-   * files are the share's, and go with it.
-   */
-  const pickedHeld = useRef(new Set<PickedFile>())
-  const inUse = useRef(new Map<PickedFile, number>())
-  /** Raised when a file is picked or an upload lets its files go, so they are looked at again after the render. */
-  const [, setFilesReleased] = useState(0)
-  /** Keeps these files on the phone, whatever form holds them, until the function handed back is called. */
-  const hold = (used: PickedFile[]) => {
-    used.forEach((file) => inUse.current.set(file, (inUse.current.get(file) ?? 0) + 1))
-    return () => {
-      for (const file of used) {
-        const count = inUse.current.get(file)! - 1
-        if (count === 0) {
-          inUse.current.delete(file)
-        } else {
-          inUse.current.set(file, count)
-        }
-      }
-      setFilesReleased((count) => count + 1)
-    }
-  }
-  /** Runs work that uses these files, which stay on the phone until it is done. */
-  const using = async <T,>(used: PickedFile[], work: () => Promise<T>): Promise<T> => {
-    const release = hold(used)
-    try {
-      return await work()
-    } finally {
-      release()
-    }
-  }
-  useEffect(() => {
-    const listed = form?.pending ?? []
-    const unused = [...pickedHeld.current].filter((file) => !listed.includes(file) && !inUse.current.has(file))
-    if (unused.length === 0) {
-      return
-    }
-    unused.forEach((file) => pickedHeld.current.delete(file))
-    forgetPicked?.(unused).catch((failure: unknown) => console.warn('The picked files could not be forgotten', failure))
-  })
-
   /** Drops the time zone the engine cached (#526), kept apart so the listener below stays put. */
   const dropTimeZone = useRef(resetTimeZone)
   useEffect(() => {
@@ -620,7 +503,7 @@ export function TaskFestApp({
    * (#277). Hands back whether it did.
    */
   const startOverIfFree = useCallback(() => {
-    if (sheetOpen.current || sessionPart.isSigningIn() || opening.current || inFlight.current > 0) {
+    if (sheetOpen.current || sessionPart.isSigningIn() || isOpening() || inFlight.current > 0) {
       return false
     }
     owedByPush.current = false
@@ -628,7 +511,7 @@ export function TaskFestApp({
     markLoadingAgain()
     setAttempt((count) => count + 1)
     return true
-  }, [markLoadingAgain, sessionPart])
+  }, [isOpening, markLoadingAgain, sessionPart])
 
   /** Starts over if a push is owed one and nothing holds it back any more. */
   const settleOwed = useCallback(() => {
@@ -947,24 +830,10 @@ export function TaskFestApp({
           replace(saved)
           keep((kept) => kept.set(saved.id, saved))
         } else {
-          const draft = started?.opened === undefined ? undefined : draftUploads.current.get(started.opened)
           const input = { ...values, state: 'TODO' } as const
-          let created: BoardTask | undefined
-          if (changes.drafts && draft?.id !== undefined && !draft.unavailable) {
-            try {
-              created = await changes.drafts.add(await caller(), draft.id, input)
-              draft.added = true
-            } catch (cause) {
-              // Swept while the form stood open past the hour (#381): added the way it was before
-              // drafts, its files uploaded again from the phone. A task the draft became is no 404
-              // (#427); one deleted elsewhere after a lost answer is, and is added again.
-              if (!(cause instanceof RequestFailedError && cause.status === 404)) {
-                throw cause
-              }
-              draft.unavailable = true
-              draft.uploaded.clear()
-            }
-          }
+          // From the form's draft, where its files may be already (#381).
+          const fromDraft = await addFromDraft(started?.opened, input)
+          let created = fromDraft.created
           // Swept, the draft is added afresh -- not as whoever signed in after a sign-out (#428).
           if (signedOut()) {
             return
@@ -979,7 +848,7 @@ export function TaskFestApp({
           // What is not on the draft yet -- all of it, without one -- goes up now, as before #381.
           attachLater = {
             task: created,
-            files: (started?.pending ?? []).filter((file) => !draft?.uploaded.has(file)),
+            files: fromDraft.notOnDraft(started?.pending ?? []),
             links: files?.addLink ? (started?.links ?? []) : [],
           }
         }
@@ -1013,506 +882,6 @@ export function TaskFestApp({
     }
   }
 
-  /** The website's words for why a file was not attached, or null when it was no refusal. */
-  const refusalText = (cause: unknown, fileName: string) =>
-    cause instanceof AttachmentRefusedError ? messages.attachments.refusals[cause.refusal](fileName) : null
-
-  /** Adds a file just attached to its task: on the board, in the editor and in the board kept. */
-  const addFile = (taskId: Task['id'], attachment: Attachment) => {
-    const withFile = (each: BoardTask): BoardTask =>
-      each.id === taskId ? { ...each, attachments: [...(each.attachments ?? []), attachment] } : each
-    setTasks((tasks) => tasks.map(withFile))
-    keep((kept) => {
-      const stored = kept.get(taskId)
-      if (stored) {
-        kept.set(taskId, withFile(stored))
-      }
-    })
-    setForm((current) => (current?.task?.id === taskId ? { ...current, task: withFile(current.task) } : current))
-  }
-
-  /**
-   * Says how far an upload has got, and null once it is done -- until its session ends: what shows
-   * as uploading after a sign-out is the next account's, and is left to it (#428).
-   */
-  const uploadShown = (signedOut: () => boolean, taskId: Task['id'] | 'new', file: PickedFile) => (fraction: number | null) => {
-    if (!signedOut()) {
-      setUploading(fraction === null ? null : { taskId, name: file.name, fraction })
-    }
-  }
-
-  /** Uploads a file to a task, saying how far it has got; resolves to why not, or null once attached. */
-  const uploadTo = async (task: BoardTask, file: PickedFile, adding = false): Promise<string | null> => {
-    const upload = files?.upload
-    if (!upload) {
-      return null
-    }
-    const taskId = adding ? 'new' : task.id
-    const signedOut = sinceSignIn()
-    const showUploading = uploadShown(signedOut, taskId, file)
-    showUploading(0)
-    try {
-      const attachment = await using([file], () => sending(async () => upload(await caller(), task.id, file, showUploading)))
-      // Answered after a sign-out: the task is the old account's, whatever board is shown (#428).
-      if (!signedOut()) {
-        addFile(task.id, attachment)
-      }
-      return null
-    } catch (cause) {
-      if (signedOut()) {
-        return null
-      }
-      return attachFailure(cause, file.name, messages.attachments.uploadFailed(file.name))
-    } finally {
-      showUploading(null)
-    }
-  }
-
-  /**
-   * Why a file or a link (#414) was not attached, in the user's words: the board kept being shown,
-   * the backend's refusal, or the fallback; '' when the failure was handled otherwise.
-   */
-  const attachFailure = async (cause: unknown, name: string, fallback: string): Promise<string> => {
-    if (cause instanceof KeptBoardShownError) {
-      refuse()
-      return messages.offline.readOnly
-    }
-    return refusalText(cause, name) ?? (await failed(cause, fallback)) ?? ''
-  }
-
-  /**
-   * Picks a file and attaches it (#274): at once to the task being edited, or, while adding one,
-   * held until it exists -- refused at once, as the website's add row does, when the backend would
-   * refuse it anyway.
-   */
-  const attach = async (source: PickSource) => {
-    const task = form?.task
-    if (!pickFile || (task && !markBusy(task, true))) {
-      return
-    }
-    const sameForm = (current: Form | null) => current !== null && current.task?.id === task?.id
-    const say = (failure: string | undefined) => setForm((current) => (sameForm(current) ? { ...current!, failure } : current))
-    try {
-      if (task && refusedWhileKept()) {
-        say(messages.offline.readOnly)
-        return
-      }
-      say(undefined)
-      let file: PickedFile | null
-      try {
-        file = await pickFile(source)
-      } catch (cause) {
-        console.warn('No file could be picked', cause)
-        say(cause instanceof CameraRefusedError ? messages.attachments.cameraRefused : messages.errors.uploadAttachment)
-        return
-      }
-      if (!file) {
-        return
-      }
-      // Kept on the phone from here until no form lists it and no upload uses it (#432), and looked
-      // at after the next render, which this asks for: a form closed meanwhile changes no state.
-      pickedHeld.current.add(file)
-      setFilesReleased((count) => count + 1)
-      if (task) {
-        const failure = await uploadTo(task, file)
-        if (failure) {
-          // The editor may have been closed meanwhile: then the board says it.
-          if (sameForm(formNow.current)) {
-            say(failure)
-          } else {
-            setFailure(failure)
-          }
-        }
-        return
-      }
-      const refusal = checkFile(file)
-      if (refusal) {
-        say(messages.attachments.refusals[refusal](file.name))
-        return
-      }
-      const picked = file
-      setForm((current) =>
-        sameForm(current) && (current!.pending?.length ?? 0) + (current!.links?.length ?? 0) < attachmentLimits.perTask
-          ? { ...current!, pending: [...(current!.pending ?? []), picked] }
-          : current,
-      )
-    } finally {
-      if (task) {
-        markBusy(task, false)
-      }
-    }
-  }
-
-  /** Attaches the files picked while a task was added, now that it exists; says which could not be. */
-  const attachPending = async (task: BoardTask, picked: PickedFile[], links: SharedLink[] = []) => {
-    // What still waits after a sign-out is not sent: it would go as whoever signed in next (#428).
-    const signedOut = sinceSignIn()
-    const failures: string[] = []
-    for (const file of picked) {
-      if (signedOut()) {
-        return
-      }
-      const failure = await uploadTo(task, file, true)
-      if (failure) {
-        failures.push(failure)
-      }
-    }
-    for (const link of links) {
-      if (signedOut()) {
-        return
-      }
-      const failure = await addLinkTo(task, link)
-      if (failure) {
-        failures.push(failure)
-      }
-    }
-    if (failures.length > 0 && !signedOut()) {
-      setFailure(failures.join('\n'))
-    }
-  }
-
-  /** Adds a link a share brought to its task (#414); resolves to why not, or null once added. */
-  const addLinkTo = async (task: BoardTask, link: SharedLink): Promise<string | null> => {
-    const add = files?.addLink
-    if (!add) {
-      return null
-    }
-    const name = link.title ?? link.url
-    const signedOut = sinceSignIn()
-    try {
-      const attachment = await sending(async () => add(await caller(), task.id, link))
-      // As for a file: answered after a sign-out, it is the old account's (#428).
-      if (!signedOut()) {
-        addFile(task.id, attachment)
-      }
-      return null
-    } catch (cause) {
-      if (signedOut()) {
-        return null
-      }
-      return attachFailure(cause, name, messages.attachments.linkFailed(name))
-    }
-  }
-
-  /** The draft of the add form with this number, made when first asked for. */
-  const draftOf = (opened: string) => {
-    let draft = draftUploads.current.get(opened)
-    if (!draft) {
-      draft = { uploaded: new Map() }
-      draftUploads.current.set(opened, draft)
-    }
-    return draft
-  }
-
-  /** Discards a draft whose form closed without Add; one that cannot be is swept on the backend. */
-  const discardDraft = (draft: DraftUploads) => {
-    const id = draft.id
-    if (id === undefined || draft.added || !changes.drafts) {
-      return
-    }
-    void caller()
-      .then((asWhom) => changes.drafts!.discard(asWhom, id))
-      .catch((cause: unknown) => console.warn('The draft could not be discarded; the backend sweeps it', cause))
-  }
-
-  /** Takes a file let go in the form off its draft, where it had got to already. */
-  const letGoFromDraft = (opened: string | undefined, file: PickedFile) => {
-    const draft = opened === undefined ? undefined : draftUploads.current.get(opened)
-    const attachment = draft?.uploaded.get(file)
-    if (!draft || draft.id === undefined || !attachment || !files) {
-      return
-    }
-    draft.uploaded.delete(file)
-    const id = draft.id
-    void caller()
-      .then((asWhom) => files.remove(asWhom, id, attachment.id))
-      .catch((cause: unknown) => console.warn('A file let go could not be taken off the draft', cause))
-  }
-
-  /**
-   * Uploads one file of the add form with this number to its draft (#381), starting the draft
-   * first; says in the form why a file could not go, and leaves it out.
-   */
-  const uploadToDraft = async (opened: string, file: PickedFile) => {
-    const draft = draftOf(opened)
-    const upload = files?.upload
-    if (!changes.drafts || !upload) {
-      return
-    }
-    const signedOut = sinceSignIn()
-    // After a sign-out, the draft is the old account's: off the list, so nothing is done to it as
-    // whoever signed in next; the backend sweeps it (#428).
-    const dropped = () => {
-      const gone = signedOut()
-      if (gone) {
-        draftUploads.current.delete(opened)
-      }
-      return gone
-    }
-    if (draft.id === undefined) {
-      try {
-        draft.id = await sending(async () => changes.drafts!.start(await caller()))
-      } catch (cause) {
-        // A backend from before drafts, or none to be had now: the files wait for Add.
-        console.warn('No draft could be started; the files wait for Add', cause)
-        draft.unavailable = true
-        return
-      }
-      if (dropped()) {
-        return
-      }
-      if (formNow.current?.opened !== opened) {
-        // Off the list first: the clean-up after the next render would otherwise discard it again.
-        draftUploads.current.delete(opened)
-        discardDraft(draft)
-        return
-      }
-    }
-    const id = draft.id
-    const showUploading = uploadShown(signedOut, 'new', file)
-    showUploading(0)
-    try {
-      const attachment = await sending(async () => upload(await caller(), id, file, showUploading))
-      if (dropped()) {
-        return
-      }
-      draft.uploaded.set(file, attachment)
-      // Let go while it went up: off the draft again.
-      if (formNow.current?.opened !== opened || !formNow.current.pending?.includes(file)) {
-        letGoFromDraft(opened, file)
-      }
-    } catch (cause) {
-      if (dropped()) {
-        return
-      }
-      const text = refusalText(cause, file.name) ?? (await failed(cause, messages.attachments.uploadFailed(file.name)))
-      if (text === null) {
-        // Nothing to say -- the board shown is not current, or the sign-in ended: the files wait
-        // for Add, as before drafts, rather than vanish.
-        draft.unavailable = true
-        return
-      }
-      setForm((current) =>
-        current?.opened === opened
-          ? { ...current, pending: current.pending?.filter((each) => each !== file), failure: text || current.failure }
-          : current,
-      )
-    } finally {
-      showUploading(null)
-    }
-  }
-
-  // An add form's files go up while it is open (#381): one at a time, each as soon as the last one
-  // is up, to the form's draft.
-  useEffect(() => {
-    const opened = form?.opened
-    if (opened === undefined || form?.task || !changes.drafts || !files?.upload || uploading || draftBusy.current) {
-      return
-    }
-    const draft = draftOf(opened)
-    const next = draft.unavailable ? undefined : form?.pending?.find((file) => !draft.uploaded.has(file))
-    if (!next) {
-      return
-    }
-    draftBusy.current = true
-    // Kept on the phone from here, while the draft is started too: it may be let go meanwhile (#432).
-    const release = hold([next])
-    // After this render, not in it: the upload says how far it has got from its first step.
-    queueMicrotask(() => {
-      setDraftWorking(true)
-      void uploadToDraft(opened, next).finally(() => {
-        release()
-        draftBusy.current = false
-        setDraftWorking(false)
-        setDraftTurn((turn) => turn + 1)
-      })
-    })
-  })
-
-  // Closed without Add -- cancelled, or closed by a sign-out -- its draft goes with its files. After
-  // every render, as the form or an upload's end may have changed which drafts are left.
-  useEffect(() => {
-    for (const [opened, draft] of draftUploads.current) {
-      if (opened !== form?.opened && !draftBusy.current) {
-        draftUploads.current.delete(opened)
-        discardDraft(draft)
-      }
-    }
-  })
-
-  /**
-   * A link to a file or its thumbnail (#274): the one asked for in the last few minutes, and a new
-   * one otherwise. Asked as whoever is signed in, kept board or not: showing a file changes nothing.
-   */
-  const fileLink = (taskId: Task['id'], attachmentId: Attachment['id'], thumbnail: boolean): Promise<string> => {
-    const key = `${taskId}/${attachmentId}/${thumbnail}`
-    const known = links.current.get(key)
-    if (known && known.until > now()) {
-      return known.link
-    }
-    const link = (async () => {
-      if (!files) {
-        throw new Error('This app cannot show files.')
-      }
-      return files.link(await signedInCaller(), taskId, attachmentId, thumbnail)
-    })()
-    links.current.set(key, { link, until: now() + LINK_KEPT_MS })
-    // A failed ask is not kept: the next one asks again.
-    link.catch(() => {
-      if (links.current.get(key)?.link === link) {
-        links.current.delete(key)
-      }
-    })
-    return link
-  }
-  /**
-   * Saves the image in the viewer (#586) from a link asked for now: the viewer's own may have
-   * expired while it stayed open. A session found ended signs out, as opening a file does.
-   */
-  const saveViewed = async (file: { taskId: Task['id']; attachmentId: Attachment['id']; fileName: string; contentType: string }) => {
-    try {
-      const url = await fileLink(file.taskId, file.attachmentId, false)
-      await documents?.save?.(url, file.fileName, file.contentType)
-    } catch (cause) {
-      if (cause instanceof SignedOutError) {
-        await signOut('sessionExpired')
-        return
-      }
-      throw cause
-    }
-  }
-  const latestFileLink = useRef(fileLink)
-  useEffect(() => {
-    latestFileLink.current = fileLink
-  })
-  /**
-   * Where a preview is shown from, with one identity for the app's lifetime, so a preview asks once
-   * and not per render: its copy kept on the phone, which needs no connection (#397), or else its
-   * link -- shown at once, and kept meanwhile for the next time.
-   */
-  const previewLink = useCallback(
-    async (taskId: Task['id'], attachmentId: Attachment['id'], thumbnail: boolean) => {
-      const kept = await previews.find(attachmentId, thumbnail).catch(() => null)
-      if (kept) {
-        return kept
-      }
-      const signedOut = sinceSignIn()
-      const url = await latestFileLink.current(taskId, attachmentId, thumbnail)
-      // A link that arrives after a sign-out is not kept: the previews went with that session.
-      // Not kept, it is asked for again the next time: nothing worth a notice.
-      if (!signedOut()) {
-        previews.keep(attachmentId, thumbnail, url).catch(() => undefined)
-      }
-      return url
-    },
-    [previews, sinceSignIn],
-  )
-
-  /**
-   * Opens a file: an image in the app's own viewer, anything else in the phone's. One at a time;
-   * and once the link is there, only if the user is still where they asked -- signed in as then,
-   * with no form or sheet opened meanwhile.
-   *
-   * A link that could not be had is not a change gone wrong: nothing is reloaded or refused for it.
-   */
-  const openFile = async (task: BoardTask, attachment: Attachment) => {
-    // A link opens its own address in the browser (#414), and only a web address.
-    if (isLink(attachment)) {
-      if (attachment.url && isWebAddress(attachment.url)) {
-        const signedOut = sinceSignIn()
-        setFailure(undefined)
-        await Linking.openURL(attachment.url).catch((cause) => {
-          console.warn('A link could not be opened', cause)
-          if (!signedOut()) {
-            setFailure(messages.errors.openLink)
-          }
-        })
-      }
-      return
-    }
-    if (opening.current) {
-      return
-    }
-    opening.current = true
-    const signedOut = sinceSignIn()
-    setFailure(undefined)
-    try {
-      const url = await fileLink(task.id, attachment.id, false)
-      if (signedOut() || sheetOpen.current) {
-        return
-      }
-      if (isImage(attachment)) {
-        setViewing({
-          taskId: task.id,
-          attachmentId: attachment.id,
-          url,
-          fileName: attachment.fileName,
-          contentType: attachment.contentType,
-        })
-      } else {
-        await documents?.open(url, attachment.fileName, attachment.contentType)
-      }
-    } catch (cause) {
-      // Found ended after a sign-out, the session is one that sign-out has ended already (#428).
-      if (signedOut()) {
-        return
-      }
-      if (cause instanceof SignedOutError) {
-        await signOut('sessionExpired')
-        return
-      }
-      console.warn('A file could not be opened', cause)
-      setFailure(messages.errors.openAttachment)
-    } finally {
-      opening.current = false
-    }
-  }
-
-  /** Removes a file from its task for good, on the board, in the editor and in the board kept. */
-  const removeFile = async (task: BoardTask, attachment: Attachment) => {
-    if (!files || !markBusy(task, true)) {
-      return
-    }
-    if (refusedWhileKept()) {
-      // The board's notice is hidden under the form: the form says it too.
-      setForm((current) => (current?.task?.id === task.id ? { ...current, failure: messages.offline.readOnly } : current))
-      markBusy(task, false)
-      return
-    }
-    const without = (each: BoardTask): BoardTask =>
-      each.id === task.id ? { ...each, attachments: each.attachments?.filter((kept) => kept.id !== attachment.id) } : each
-    setForm((current) => (current?.task?.id === task.id ? { ...current, failure: undefined } : current))
-    const signedOut = sinceSignIn()
-    try {
-      await sending(async () => files.remove(await caller(), task.id, attachment.id))
-      // Answered after a sign-out: the board and the form shown are no longer the old account's (#428).
-      if (signedOut()) {
-        return
-      }
-      for (const thumbnail of [false, true]) {
-        links.current.delete(`${task.id}/${attachment.id}/${thumbnail}`)
-      }
-      setTasks((tasks) => tasks.map(without))
-      keep((kept) => {
-        const stored = kept.get(task.id)
-        if (stored) {
-          kept.set(task.id, without(stored))
-        }
-      })
-      setForm((current) => (current?.task?.id === task.id ? { ...current, task: without(current.task) } : current))
-    } catch (cause) {
-      if (signedOut()) {
-        return
-      }
-      const text = await failed(cause, messages.errors.removeAttachment)
-      if (text) {
-        setForm((current) => (current?.task?.id === task.id ? { ...current, failure: text } : current))
-      }
-    } finally {
-      markBusy(task, false)
-    }
-  }
-
   return (
     <SafeAreaProvider>
       {/* Android's is drawn over the app, its icons white unless told otherwise (#662); iOS follows the theme itself. */}
@@ -1537,7 +906,7 @@ export function TaskFestApp({
             styles={styles}
             onRetry={() => {
               setForm(null)
-              setViewing(null)
+              closeViewer()
               // Not while the account is being deleted: nothing else is offered until the backend answers.
               setAccount((current) => (current?.deleting ? current : null))
             }}
@@ -1632,7 +1001,7 @@ export function TaskFestApp({
               file={viewing}
               messages={messages}
               styles={styles}
-              onClose={() => setViewing(null)}
+              onClose={() => closeViewer()}
               onDownload={
                 documents?.save && viewing ? () => saveViewed(viewing) : undefined
               }

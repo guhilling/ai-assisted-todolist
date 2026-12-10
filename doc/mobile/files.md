@@ -4,6 +4,11 @@ A task's files in the app (#274), as on the website ([domain-model.md](../domain
 and images, attached from the phone's camera, photo library or files, shown on the board, opened,
 and removed.
 
+How the app does all of it — uploads and their progress, the add form's drafts, links and
+previews, opening and removing a file, and the picked files held while a form uses them — is one
+part of the app, `mobile/src/useFiles.ts` (#735), with tests of its own in `useFiles.test.ts`.
+Saving the form that attaches them is `save` in `mobile/src/TaskFestApp.tsx`.
+
 ## Attaching them
 
 - **In the editor** of an open task: **Take a photo**, **Choose a photo** or **Choose a file**, with
