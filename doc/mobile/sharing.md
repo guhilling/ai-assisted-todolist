@@ -82,8 +82,10 @@ the raw share, is in [decisions/mobile-app.md](../decisions/mobile-app.md).
 
 ## When the form opens
 
-`TaskFestApp` takes a share when the app starts and whenever it comes back to the foreground, and
-opens the form once the board can take it. Until its form is closed, the share stays where the
+The app takes a share when it starts and whenever it comes back to the foreground, and opens the
+form once the board can take it: the shares part, `mobile/src/useShares.ts` (#735), which
+`TaskFestApp` tells when the board can. It is not handed the session: a share is no answer from
+the backend, and waits through a sign-in. Until its form is closed, the share stays where the
 platform keeps it (#432, `sharesFrom` in `mobile/src/incoming.ts`): it is read but not cleared, and
 the files the iOS extension left are not let go, so an app the system ends meanwhile — while the
 user signs in, or is off in another app for a password with the form open — finds it again when it
@@ -111,6 +113,8 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
 
 - `incoming.test.ts`: what a share becomes, names and refusals included; and that it stays with
   the platform until its form is closed (#432).
+- `useShares.test.ts`: the shares part alone — the form each opens, in turn, and when its copies
+  go.
 - `TaskFestApp.sharing.test.tsx`: when the form opens, when the copies go, and when the share is
   let go where the platform keeps it.
 - Mobile CI's `board` share (`mobile/maestro/share/`): text sent to the app as another app sends
