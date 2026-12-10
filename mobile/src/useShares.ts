@@ -22,8 +22,9 @@ export type SharesApp = {
   /** The form open now, for a task added after its form may have closed. */
   formNow: MutableRefObject<Form | null>
   /**
-   * Whether the board can take a share: current, and nothing open over it -- not signed out, nor
-   * the kept board, which takes no change (#272), nor a form, the account sheet or a file.
+   * Whether the board can take a share: current, and nothing else open over it -- not signed out,
+   * nor the kept board, which takes no change (#272), nor the account sheet or a file. A form open
+   * is the part's own to see.
    */
   canOpen: boolean
 }
@@ -116,11 +117,12 @@ export function useShares({ incoming, messages }: SharesDependencies, { form, se
     [forgetShare, formNow],
   )
 
-  // A share opens "Add a task" once the board can take it. Set while rendering, as React has state
+  // A share opens "Add a task" once the board can take it, and no form is open, whatever it holds.
+  // Set while rendering, as React has state
   // adjusted to other state, rather than in an effect that would render the board once more
   // without it.
   const [next] = shares
-  if (next && canOpen) {
+  if (next && canOpen && !form) {
     const { draft: share, number } = next
     const refused = share.refused
       .map((each) =>

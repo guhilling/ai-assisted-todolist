@@ -60,6 +60,7 @@ is **Account** to a screen reader, opens it as a sheet over the board.
 | The session's part of both: forgetting it, ending it at the backend, Apple's confirmation (#735) | `mobile/src/useSession.ts` |
 | The board's part of a sign-out: its view forgotten, the sign-in shown | `mobile/src/useBoard.ts` |
 | The files' part of a sign-out: the image open, the links asked for, the copies opened in the phone's viewer, and no upload shown | `forgetFiles` and `forgetShown` in `mobile/src/useFiles.ts` |
+| A share's form closed by a sign-out: its copies let go, and the share with the platform (#432) | `mobile/src/useShares.ts` |
 | The request | `deleteAccount` in `mobile/src/api.ts` |
 | The addresses of the legal pages and the documentation, shared with the website | `frontend/src/links.ts` |
 

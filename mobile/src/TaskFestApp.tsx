@@ -430,7 +430,7 @@ export function TaskFestApp({
    */
   const { takeShare, holdShare } = useShares(
     { incoming, messages },
-    { form, setForm, formNow, canOpen: state.kind === 'board' && !state.kept && !form && !account && !viewing },
+    { form, setForm, formNow, canOpen: state.kind === 'board' && !state.kept && !account && !viewing },
   )
 
   /** Drops the time zone the engine cached (#526), kept apart so the listener below stays put. */
@@ -737,9 +737,10 @@ export function TaskFestApp({
     if (task && !markBusy(task, true)) {
       return false
     }
-    // A share's files stay on the phone until its task is added, whatever closes the form meanwhile.
+    // Whatever closes the form meanwhile: the share it brought stays with the platform, its copies
+    // kept, until its task is added (#432); and the picked files, the share's among them, stay on
+    // the phone until they are attached.
     const releaseShare = holdShare(started)
-    // Its files stay on the phone until they are attached, whatever closes the form meanwhile.
     const releasePending = hold(started?.pending ?? [])
     try {
       await sending(async () => {

@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Form } from './form'
 import type { SharedDraft } from './incoming'
 import type { PickedFile } from './upload'
@@ -34,9 +34,12 @@ async function hook(incoming: SharesDependencies['incoming'], initiallyOpen = tr
   const rendered = await renderHook(
     ({ open }: { open: boolean }) => {
       const [form, setForm] = useState<Form | null>(null)
+      // Kept once the form is shown, as the app keeps it.
       const formNow = useRef(form)
-      formNow.current = form
-      const shares = useShares({ incoming, messages }, { form, setForm, formNow, canOpen: open && !form })
+      useEffect(() => {
+        formNow.current = form
+      }, [form])
+      const shares = useShares({ incoming, messages }, { form, setForm, formNow, canOpen: open })
       return { form, setForm, shares }
     },
     { initialProps: { open: initiallyOpen } },
@@ -135,6 +138,21 @@ describe('letting a share go (#432)', () => {
     await act(async () => release())
 
     expect(incoming.forget).toHaveBeenCalledWith([receipt])
+    expect(incoming.settle).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets them go with the form the added task closes, once its upload is done', async () => {
+    const incoming = incomingOf(draft())
+    const { current } = await hook(incoming)
+    const release = current().shares.holdShare(current().form)
+
+    // As saving does: the form closed, and the hold let go, before the app renders again.
+    await act(async () => {
+      current().setForm(null)
+      release()
+    })
+
+    expect(incoming.forget).toHaveBeenCalledTimes(1)
     expect(incoming.settle).toHaveBeenCalledTimes(1)
   })
 

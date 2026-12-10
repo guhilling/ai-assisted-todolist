@@ -699,11 +699,12 @@ first.
 the session, the board, files, shares, and reminders with push. Each is a hook, or a plain module
 where no React is needed, with tests of its own; `TaskFestApp` puts them together and chooses the
 screen. The session, `useSession` in `mobile/src/useSession.ts`, comes first, and every other part
-is handed it, with its check that the sign-in has not ended since a request went out
-(`sinceSignIn`, #428). A part asks the session before it acts on an answer that may have arrived
-after a sign-out. A sign-out is one sequence in `TaskFestApp`: the session counts it; the app's
-steps that must not wait run at once (`atOnce`); the session is forgotten, on the phone, at Google
-and at the backend; and then the app clears what each part keeps, in order (`then`). The part is
+that acts on the backend's answers is handed it, with its check that the sign-in has not ended
+since a request went out (`sinceSignIn`, #428): it asks the session before it acts on an answer
+that may have arrived after a sign-out. The shares part acts on none, and is not handed it (#757).
+A sign-out is one sequence in `TaskFestApp`: the session counts it; the app's steps that must not
+wait run at once (`atOnce`); the session is forgotten, on the phone, at Google and at the backend;
+and then the app clears what each part keeps, in order (`then`). The part is
 handed out without the one value of the session that changes after the start, whether Apple can be
 offered, so a part that depends on it does not run again when that arrives. Gunnar's decision, on
 2026-12-09.
