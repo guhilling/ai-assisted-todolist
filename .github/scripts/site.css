@@ -11,7 +11,7 @@
   --bg: #ffffff;
   --surface: #f2f2f2;
   --border: #a9a9a9;
-  --text: #111111;
+  --text: #000000;
   --muted: #656565;
   --accent: #0067a6;
   --accent-soft: #f2f2f2;
@@ -23,13 +23,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111111;
-    --surface: #2d2d2d;
+    --bg: #000000;
+    --surface: #383838;
     --border: #656565;
     --text: #f2f2f2;
     --muted: #a9a9a9;
     --accent: #a6d8f5;
-    --accent-soft: #2d2d2d;
+    --accent-soft: #383838;
     --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 30%);
   }
 }

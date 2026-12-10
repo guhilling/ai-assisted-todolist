@@ -87,6 +87,9 @@ nothing. The native date field stays alongside, so typing a date keeps working.
 ## Colours and faces from hilling.it's new site
 
 *Accepted · 2026-11-07 · #527*
+*Revised in part · 2026-12-10: the near-black is now black and the dark page's raised grey
+charcoal, so dark errors on that grey have 3.9:1
+([Black and charcoal for the dark page](#black-and-charcoal-for-the-dark-page)).*
 
 **Decision.** The website and the apps take their colours from hilling.it's new site, from the
 [palette the two share](https://github.com/guhilling/conventions/blob/main/palette/README.md) in
@@ -801,3 +804,26 @@ list the open tasks of the days left out, so the two must agree, and one place d
 width is measured, and where it cannot be, every day shows. A task half typed in the add form
 keeps the view: the List/Week switch waits until the form closes, since switching would empty it.
 
+
+## Black and charcoal for the dark page
+
+*Accepted · 2026-12-10*
+
+**Decision.** Black `#000000` replaces the near-black `#111111`, for text on the light page and
+for the dark page itself, and charcoal `#383838` replaces the dark page's raised grey `#2d2d2d`,
+for raised surfaces and lines alike. Both went into the
+[shared palette](https://github.com/guhilling/conventions/blob/main/palette/README.md) first
+(Gunnar, 2026-12-10). hilling.it follows in an issue of its own, and the two old greys leave the
+palette once neither uses them. The website, the app and the documentation site all change
+together, and so do the diagrams.
+
+**Why.** Against `#111111` the raised grey had 1.4:1, and on some screens the two looked the same:
+the open add form, the week view's heads and a hovered menu item did not stand apart from the
+page. Charcoal on black has 1.8:1, and muted text on charcoal still has 5.0:1.
+
+**What it costs.** Red text on the raised grey, as in the overdue week panel's head, Delete in the
+row menu and an upload problem, falls from 4.6:1 to 3.9:1 in the dark theme, under the 4.5:1 that
+text needs; so does the green of a due time's zone in the open add form, from 5.2:1 to 4.45:1.
+Gunnar accepted both for the clearer surfaces. The design system's contrast check
+(`.design-sync/build/generate.py`) holds the red on the raised grey at 3.7:1 in the dark theme,
+and at 4.5:1 in the light one as before.

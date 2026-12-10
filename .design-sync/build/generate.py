@@ -72,11 +72,16 @@ def ratio(a, b):
     return (la + 0.05) / (lb + 0.05)
 
 
+def floor_in(floor, theme):
+    """A pair's floor in `theme`: one number for both themes, or a number per theme."""
+    return floor[theme] if isinstance(floor, dict) else floor
+
+
 def contrast_failures(values, pairs):
     """Each `<theme>: <fg> on <bg>` whose contrast is under its floor; `values` maps a colour's name
     to its value per theme."""
     return [f"{theme}: {fg} on {bg}" for theme in ("light", "dark") for fg, bg, floor in pairs
-            if ratio(values[fg][theme], values[bg][theme]) < floor]
+            if ratio(values[fg][theme], values[bg][theme]) < floor_in(floor, theme)]
 
 
 def declaration(text, start):
@@ -305,14 +310,17 @@ def main():
     PAIRS = [("text", "bg", 4.5), ("text", "surface", 4.5), ("text", "surface-raised", 4.5),
              ("text-muted", "bg", 4.5), ("text-muted", "surface", 4.5),
              ("accent", "bg", 4.5), ("accent-contrast", "accent", 4.5), ("danger", "bg", 4.5),
-             ("danger", "surface-raised", 4.5), ("brand-strong", "bg", 4.5), ("field-edge", "bg", 3),
+             # 3.9:1 in dark, accepted for the lighter raised grey (Gunnar, 2026-12-10;
+             # doc/decisions/frontend.md).
+             ("danger", "surface-raised", {"light": 4.5, "dark": 3.7}), ("brand-strong", "bg", 4.5), ("field-edge", "bg", 3),
              ("accent-contrast", "brand-strong", 3),
              ("importance-low", "bg", 3), ("importance-medium", "bg", 3), ("importance-high", "bg", 3)]
     values = {c["name"]: c["value"] for c in colors}
     for theme in ("light", "dark"):
         for fg, bg, floor in PAIRS:
             r = ratio(values[fg][theme], values[bg][theme])
-            print(f"contrast {theme:5} {fg:18} on {bg:15} {r:5.2f} {'ok' if r >= floor else 'FAILS ' + str(floor)}")
+            least = floor_in(floor, theme)
+            print(f"contrast {theme:5} {fg:18} on {bg:15} {r:5.2f} {'ok' if r >= least else 'FAILS ' + str(least)}")
     too_low = contrast_failures(values, PAIRS)
     if too_low:
         sys.exit("contrast too low: " + "; ".join(too_low))

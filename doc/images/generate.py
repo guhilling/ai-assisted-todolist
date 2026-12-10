@@ -46,36 +46,36 @@ class Palette:
     aws: str
     external: str
     # The boxes: light-blue and logo-blue, logo-dot and logo-dot-dark, logo-green and
-    # logo-green-dark, with near-black text.
+    # logo-green-dark, with black text.
     accent_fill: str = "#a6d8f5"
     accent_edge: str = "#0067a6"
     aws_fill: str = "#f28b4b"
     aws_edge: str = "#be510e"
     external_fill: str = "#7eae2a"
     external_edge: str = "#58791d"
-    on_fill: str = "#111111"
+    on_fill: str = "#000000"
 
 
-# white, light-grey, mid-grey, near-black, grey; logo-blue, logo-dot-dark, logo-green-dark (lines
+# white, light-grey, mid-grey, black, grey; logo-blue, logo-dot-dark, logo-green-dark (lines
 # and words on the page: the darker orange and green, as the light ones fail contrast on white).
 LIGHT = Palette(
     name="light",
     bg="#ffffff",
     surface="#f2f2f2",
     border="#a9a9a9",
-    text="#111111",
+    text="#000000",
     muted="#656565",
     accent="#0067a6",
     aws="#be510e",
     external="#58791d",
 )
 
-# near-black, dark-grey, grey, light-grey, mid-grey; light-blue, logo-dot, logo-green (lines and
+# black, charcoal, grey, light-grey, mid-grey; light-blue, logo-dot, logo-green (lines and
 # words on the page).
 DARK = Palette(
     name="dark",
-    bg="#111111",
-    surface="#2d2d2d",
+    bg="#000000",
+    surface="#383838",
     border="#656565",
     text="#f2f2f2",
     muted="#a9a9a9",
@@ -100,7 +100,7 @@ def box(x, y, w, h, lines, p: Palette, *, accent=False, tint=None, dashed=False,
     kind = tint or ("accent" if accent else None)
     fill, stroke = (getattr(p, f"{kind}_fill"), getattr(p, f"{kind}_edge")) if kind else (
         p.surface, p.border)
-    # On a coloured fill both lines are near-black: the grey would be too faint on it.
+    # On a coloured fill both lines are black: the grey would be too faint on it.
     name_colour, detail_colour = (p.on_fill, p.on_fill) if kind else (p.text, p.muted)
     dash = ' stroke-dasharray="5 4"' if dashed else ""
     out = [

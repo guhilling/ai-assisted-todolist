@@ -80,6 +80,7 @@ commit that first wrote each one down. CI checks every line and that this index 
 - [The whole task section opens the editor](frontend.md#the-whole-task-section-opens-the-editor)
 - [The task checkbox is drawn, a rounded box](frontend.md#the-task-checkbox-is-drawn-a-rounded-box)
 - [The board has a week view beside the list](frontend.md#the-board-has-a-week-view-beside-the-list)
+- [Black and charcoal for the dark page](frontend.md#black-and-charcoal-for-the-dark-page)
 
 ## [Testing](testing.md)
 

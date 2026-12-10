@@ -88,6 +88,14 @@ class Contrast(unittest.TestCase):
         floor = generate.ratio("#767676", "#ffffff")
         self.assertEqual(generate.contrast_failures(values, [("a", "b", floor)]), [])
 
+    def test_a_floor_can_differ_per_theme(self):
+        values = {"danger": {"light": "#b42318", "dark": "#f3685e"},
+                  "raised": {"light": "#f2f2f2", "dark": "#383838"}}
+        floors = {"light": 4.5, "dark": 3.7}
+        self.assertEqual(generate.contrast_failures(values, [("danger", "raised", floors)]), [])
+        self.assertEqual(generate.contrast_failures(values, [("danger", "raised", {"light": 4.5, "dark": 4.5})]),
+                         ["dark: danger on raised"])
+
 
 class Exported(unittest.TestCase):
 
