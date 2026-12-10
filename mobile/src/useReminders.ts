@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ExactAlarmOffer, ReminderScheduler } from './notifications'
 import type { Push, PushToken } from './push'
 import type { Session } from './session'
+import { withinTime } from './timeLimit'
+import type { BoardPart } from './useBoard'
 import type { SessionPart } from './useSession'
-import { withinTime } from './withinTime'
 
 /**
  * How long clearing the reminders is waited for before the app goes on (#699): on a freshly booted
@@ -25,12 +26,6 @@ export type RemindersDependencies = {
   baseUrl: string
 }
 
-/** What the reminders ask of the rest of the app. */
-export type RemindersApp = {
-  /** Schedules the reminders for the board shown: the board's own `keep`. */
-  keep(): void
-}
-
 /** What the app does with a push (#277): one arrived while it is in the foreground, or tapped. */
 export type PushHandlers = {
   /** A push arrived while the app is in the foreground, where it shows nothing. */
@@ -43,15 +38,12 @@ export type PushHandlers = {
  * The reminders with push (#273, #277, #665, #735): the offer of the reminders and of exact alarms,
  * and their answers; the reminders cleared with the session; and the phone registered for the
  * session's pushes, with the app told of each push. The same permission brings both, so they are
- * one part. Handed the session, whose check drops an answer that arrives after a sign-out (#428).
+ * one part. Handed the session, whose check drops an answer that arrives after a sign-out (#428),
+ * and the board, whose `keep` schedules the reminders for it.
  */
-export function useReminders(session: SessionPart, { reminders, exactAlarms, push, baseUrl }: RemindersDependencies, given: RemindersApp) {
+export function useReminders(session: SessionPart, board: Pick<BoardPart, 'keep'>, { reminders, exactAlarms, push, baseUrl }: RemindersDependencies) {
   const { sessionNow, sinceSignIn } = session
-  const app = useRef(given)
-  // Before any effect or answer can call it: never the last render's.
-  useLayoutEffect(() => {
-    app.current = given
-  })
+  const { keep } = board
   /** Whether the reminders may be offered (#273): they may be asked for, and the offer was not answered. */
   const [offerReminders, setOfferReminders] = useState(false)
   /** Whether exact alarms may be offered (#665): the reminders are on, they are not, and it was not answered. */
@@ -122,12 +114,15 @@ export function useReminders(session: SessionPart, { reminders, exactAlarms, pus
 
   /**
    * "Turn on": asks the platform for the notifications' permission, and schedules the reminders and
-   * registers for push once it is given (#273, #277).
+   * registers for push once it is given (#273, #277). Given after a sign-out -- the platform's
+   * question still open as the session ran out -- it is the phone's, and nothing more is done for
+   * the session that ended (#428): the next one's board offers what it may.
    */
   const turnOnReminders = useCallback(async () => {
+    const signedOut = sinceSignIn()
     setOfferReminders(false)
-    if (await reminders.ask().catch(() => false)) {
-      app.current.keep()
+    if ((await reminders.ask().catch(() => false)) && !signedOut()) {
+      keep()
       void offerExactIfWanted()
       // The same permission brings the pushes (#277).
       const signedIn = await sessionNow().catch(() => null)
@@ -135,7 +130,7 @@ export function useReminders(session: SessionPart, { reminders, exactAlarms, pus
         registerForPush(signedIn)
       }
     }
-  }, [offerExactIfWanted, registerForPush, reminders, sessionNow])
+  }, [keep, offerExactIfWanted, registerForPush, reminders, sessionNow, sinceSignIn])
 
   /** "Not now": the offer is not made again. */
   const declineReminders = useCallback(() => {

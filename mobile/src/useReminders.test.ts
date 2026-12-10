@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react-native'
 import type { ExactAlarmOffer, ReminderPermission } from './notifications'
 import type { Push, PushToken } from './push'
 import { BASE, dependencies, later, memorySessions, reminding, session } from './testing'
-import { usePushListeners, useReminders, type PushHandlers, type RemindersApp, type RemindersDependencies } from './useReminders'
+import { usePushListeners, useReminders, type PushHandlers, type RemindersDependencies } from './useReminders'
 import { useSession } from './useSession'
 
 /**
@@ -42,8 +42,9 @@ function exactAlarmsWanted(wanted = true): ExactAlarmOffer & { [K in keyof Exact
   return { wanted: jest.fn().mockResolvedValue(wanted), allow: jest.fn().mockResolvedValue(undefined), decline: jest.fn().mockResolvedValue(undefined) }
 }
 
-function appStandIn(): RemindersApp & PushHandlers & { [K in keyof (RemindersApp & PushHandlers)]: jest.Mock } {
-  return { keep: jest.fn(), arrived: jest.fn(), opened: jest.fn() }
+/** The board's `keep`, and what the app does with a push. */
+function appStandIn() {
+  return { keep: jest.fn(), arrived: jest.fn(), opened: jest.fn() } satisfies PushHandlers & { keep(): void }
 }
 
 /** The part with the session it is handed, Ada's kept on the phone, as the app puts them together. */
@@ -51,7 +52,7 @@ async function hook(given: Partial<RemindersDependencies> = {}, app = appStandIn
   const deps: RemindersDependencies = { reminders: scheduler('undetermined'), baseUrl: BASE, ...given }
   const rendered = await renderHook(() => {
     const { session: part } = useSession({ ...dependencies({ sessions: memorySessions(session) }), baseUrl: BASE })
-    const reminders = useReminders(part, deps, app)
+    const reminders = useReminders(part, app, deps)
     usePushListeners(part, deps.push, reminders.registerForPush, app)
     return { reminders, session: part }
   })
@@ -123,6 +124,24 @@ describe('the offer of the reminders (#273)', () => {
     expect(push.register).toHaveBeenCalledWith(caller)
   })
 
+  it('"Turn on", allowed only after a sign-out: nothing more for the session that ended (#428)', async () => {
+    const { push } = pushing()
+    const asked = later<boolean>()
+    const reminders = { ...scheduler('undetermined'), ask: jest.fn().mockReturnValue(asked.promise) }
+    const { current, app } = await hook({ reminders, push, exactAlarms: exactAlarmsWanted() })
+    await act(() => current().reminders.loaded(session))
+    push.register.mockClear()
+
+    const turningOn = current().reminders.turnOnReminders()
+    await signOut(current)
+    asked.answer(true)
+    await act(() => turningOn)
+
+    expect(app.keep).not.toHaveBeenCalled()
+    expect(current().reminders.offerExact).toBe(false)
+    expect(push.register).not.toHaveBeenCalled()
+  })
+
   it('"Turn on", refused by the platform: nothing is scheduled', async () => {
     const { current, app } = await hook({ reminders: scheduler('undetermined', { allows: false }) })
     await act(() => current().reminders.loaded(session))
@@ -181,6 +200,19 @@ describe('the offer of exact alarms (#665)', () => {
 
     expect(none.current().reminders.offerExact).toBe(false)
     expect(unwanted.current().reminders.offerExact).toBe(false)
+  })
+
+  it('is not made on an answer that arrives after a sign-out (#428)', async () => {
+    const wanted = later<boolean>()
+    const exactAlarms = { ...exactAlarmsWanted(), wanted: jest.fn().mockReturnValue(wanted.promise) }
+    const { current } = await hook({ reminders: scheduler('granted'), exactAlarms })
+
+    const loading = current().reminders.loaded(session)
+    await signOut(current)
+    wanted.answer(true)
+    await act(() => loading)
+
+    expect(current().reminders.offerExact).toBe(false)
   })
 
   it('"Open settings": the offer goes, and a look begun before does not bring it back', async () => {

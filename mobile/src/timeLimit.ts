@@ -50,3 +50,19 @@ export async function withinLimit<T>(work: (signal: AbortSignal) => Promise<T>, 
     clearTimeout(timer)
   }
 }
+
+/**
+ * The promise's value, or null once `ms` are up, or at once when it fails -- for what the app goes
+ * on without: the start's check of the releases the backend serves (#268), and the clearing of the
+ * reminders (#699). Unlike {@link withinLimit}, nothing is aborted, and no time up is a failure.
+ */
+export function withinTime<T>(promise: Promise<T | null>, ms: number): Promise<T | null> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), ms)
+    const settle = (value: T | null) => {
+      clearTimeout(timer)
+      resolve(value)
+    }
+    promise.then(settle, () => settle(null))
+  })
+}

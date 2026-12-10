@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, Image, Platform, Pressable, Text, useColorScheme, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
-import type { BoardTask, Caller } from './api'
+import { VERSION_CHECK_MS, type BoardTask, type Caller } from './api'
 import { FileViewer } from './Attachments'
 import type { SharedLink } from './incoming'
 import type { PickedFile } from './upload'
@@ -31,8 +31,8 @@ import { useFiles, type FilesDependencies } from './useFiles'
 import { useSession } from './useSession'
 import { usePushListeners, useReminders } from './useReminders'
 import { useShares, type SharesDependencies } from './useShares'
+import { withinTime } from './timeLimit'
 import type { Variant } from './variants'
-import { withinTime } from './withinTime'
 import {
   catalogues,
   googleSignInButton,
@@ -289,8 +289,8 @@ export function TaskFestApp({
     clearReminders,
   } = useReminders(
     sessionPart,
+    board,
     { reminders, exactAlarms, push, baseUrl: variant.apiBaseUrl },
-    { keep: () => keep() },
   )
 
   /**
@@ -483,7 +483,7 @@ export function TaskFestApp({
       // reason to lock anyone out.
       const [, minimum, outcome] = await Promise.all([
         showKept(),
-        withinTime(fetchMinimumAppVersion().catch(() => null)),
+        withinTime(fetchMinimumAppVersion().catch(() => null), VERSION_CHECK_MS),
         sessionNow().then(
           (session) => ({ session }),
           (failure: unknown) => ({ failure }),
