@@ -35,29 +35,29 @@
   <text x="890.0" y="431.5" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">Object storage</text>
   <text x="890.0" y="450.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">S3 · attachments</text>
   <polyline points="180,226 270,226" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="225" y="216" text-anchor="middle" font-size="11.5" fill="#a9a9a9">same origin</text>
+  <text x="225" y="216" text-anchor="middle" font-size="11.5" fill="#ffffff">same origin</text>
   <polyline points="440,226 530,226" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="485" y="216" text-anchor="middle" font-size="11.5" fill="#a9a9a9">/api</text>
+  <text x="485" y="216" text-anchor="middle" font-size="11.5" fill="#ffffff">/api</text>
   <polyline points="720,226 810,226" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="765" y="216" text-anchor="middle" font-size="11.5" fill="#a9a9a9">SQL</text>
-  <text x="890" y="292" text-anchor="middle" font-size="11" fill="#a9a9a9">every query carries</text>
-  <text x="890" y="307" text-anchor="middle" font-size="11" fill="#a9a9a9">an owner predicate</text>
+  <text x="765" y="216" text-anchor="middle" font-size="11.5" fill="#ffffff">SQL</text>
+  <text x="890" y="292" text-anchor="middle" font-size="11.5" fill="#ffffff">every query carries</text>
+  <text x="890" y="307" text-anchor="middle" font-size="11.5" fill="#ffffff">an owner predicate</text>
   <polyline points="625,190 625,104" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="640" y="148" text-anchor="start" font-size="11" fill="#a9a9a9">code exchange,</text>
-  <text x="640" y="163" text-anchor="start" font-size="11" fill="#a9a9a9">server to server</text>
+  <text x="640" y="148" text-anchor="start" font-size="11.5" fill="#ffffff">code exchange,</text>
+  <text x="640" y="163" text-anchor="start" font-size="11.5" fill="#ffffff">server to server</text>
   <polyline points="105,190 105,16 580,16 580,40" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="187" y="34" text-anchor="middle" font-size="11.5" fill="#a9a9a9">redirected to sign in</text>
+  <text x="187" y="34" text-anchor="middle" font-size="11.5" fill="#ffffff">redirected to sign in</text>
   <polyline points="440,76 530,76" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="485" y="66" text-anchor="middle" font-size="11.5" fill="#a9a9a9">sign in</text>
+  <text x="485" y="66" text-anchor="middle" font-size="11.5" fill="#ffffff">sign in</text>
   <polyline points="355,108 355,190" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="367" y="145" text-anchor="start" font-size="11" fill="#a9a9a9">/api, with the</text>
-  <text x="367" y="160" text-anchor="start" font-size="11" fill="#a9a9a9">ID token as Bearer</text>
+  <text x="367" y="145" text-anchor="start" font-size="11.5" fill="#ffffff">/api, with the</text>
+  <text x="367" y="160" text-anchor="start" font-size="11.5" fill="#ffffff">ID token as Bearer</text>
   <polyline points="625,262 625,312 105,312 105,262" fill="none" stroke="#a6d8f5" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
   <text x="365" y="334" text-anchor="middle" font-size="12" fill="#a6d8f5">encrypted session cookie</text>
   <text x="365" y="352" text-anchor="middle" font-size="12" fill="#a6d8f5">the browser never holds a token</text>
   <polyline points="700,262 700,418 810,418" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="712" y="372" text-anchor="start" font-size="11" fill="#a9a9a9">signs links, checks,</text>
-  <text x="712" y="387" text-anchor="start" font-size="11" fill="#a9a9a9">deletes</text>
+  <text x="712" y="372" text-anchor="start" font-size="11.5" fill="#ffffff">signs links, checks,</text>
+  <text x="712" y="387" text-anchor="start" font-size="11.5" fill="#ffffff">deletes</text>
   <polyline points="55,262 55,454 810,454" fill="none" stroke="#a6d8f5" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
   <text x="380" y="444" text-anchor="middle" font-size="12" fill="#a6d8f5">files, straight from the browser and the apps: presigned PUT and GET</text>
   <text x="380" y="476" text-anchor="middle" font-size="12" fill="#a6d8f5">file content never passes through the backend</text>

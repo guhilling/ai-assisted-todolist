@@ -23,9 +23,9 @@
   <text x="660.0" y="77.5" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">Identity providers</text>
   <text x="660.0" y="96.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">Google · Apple, in prod</text>
   <polyline points="472,82 520,82" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="496.0" y="74" text-anchor="middle" font-size="11.5" fill="#a9a9a9">sign in</text>
+  <text x="496.0" y="74" text-anchor="middle" font-size="11.5" fill="#ffffff">sign in</text>
   <polyline points="140.0,50 140.0,22 660.0,22 660.0,50" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="400.0" y="16" text-anchor="middle" font-size="11.5" fill="#a9a9a9">the browser is redirected to sign in</text>
+  <text x="400.0" y="16" text-anchor="middle" font-size="11.5" fill="#ffffff">the browser is redirected to sign in</text>
   <rect x="40" y="170" width="420" height="64" rx="10" fill="#f28b4b" stroke="#be510e" stroke-width="1.5"/>
   <text x="250.0" y="197.5" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">CloudFront</text>
   <text x="250.0" y="216.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">the site's files, and /api</text>
@@ -36,20 +36,20 @@
   <text x="150.0" y="136" text-anchor="start" font-size="12" fill="#a6d8f5">same origin, a session cookie:</text>
   <text x="150.0" y="152" text-anchor="start" font-size="12" fill="#a6d8f5">the browser never holds a token</text>
   <polyline points="360.0,114 360.0,170" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="372.0" y="136" text-anchor="start" font-size="11" fill="#a9a9a9">their app</text>
-  <text x="372.0" y="151" text-anchor="start" font-size="11" fill="#a9a9a9">session's token</text>
+  <text x="372.0" y="136" text-anchor="start" font-size="11.5" fill="#ffffff">their app</text>
+  <text x="372.0" y="151" text-anchor="start" font-size="11.5" fill="#ffffff">session's token</text>
   <polyline points="460,202 520,202" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
   <rect x="40" y="300" width="420" height="64" rx="10" fill="#f28b4b" stroke="#be510e" stroke-width="1.5"/>
   <text x="250.0" y="327.5" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">API Gateway, HTTP API</text>
   <text x="250.0" y="346.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">with CloudFront's secret header</text>
   <polyline points="250.0,234 250.0,300" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="262.0" y="271.0" text-anchor="start" font-size="11" fill="#a9a9a9">/api</text>
+  <text x="262.0" y="271.0" text-anchor="start" font-size="11.5" fill="#ffffff">/api</text>
   <rect x="40" y="420" width="420" height="80" rx="10" fill="#a6d8f5" stroke="#0067a6" stroke-width="1.5"/>
   <text x="250.0" y="446.0" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">api · Go on Lambda</text>
   <text x="250.0" y="465.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">every route; the OIDC client, which</text>
   <text x="250.0" y="484.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">exchanges the code with the provider itself</text>
   <polyline points="250.0,364 250.0,420" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="262.0" y="396.0" text-anchor="start" font-size="11" fill="#a9a9a9">invokes its alias live</text>
+  <text x="262.0" y="396.0" text-anchor="start" font-size="11.5" fill="#ffffff">invokes its alias live</text>
   <rect x="40" y="560" width="200" height="64" rx="10" fill="#f28b4b" stroke="#be510e" stroke-width="1.5"/>
   <text x="140.0" y="587.5" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">S3</text>
   <text x="140.0" y="606.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">attachments · serverless/</text>
@@ -57,22 +57,22 @@
   <text x="360.0" y="587.5" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">DynamoDB</text>
   <text x="360.0" y="606.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">one table · TTL · stream</text>
   <polyline points="140.0,500 140.0,560" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="152.0" y="534.0" text-anchor="start" font-size="11" fill="#a9a9a9">signs links</text>
+  <text x="152.0" y="534.0" text-anchor="start" font-size="11.5" fill="#ffffff">signs links</text>
   <polyline points="360.0,500 360.0,560" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="372.0" y="534.0" text-anchor="start" font-size="11" fill="#a9a9a9">reads, writes</text>
+  <text x="372.0" y="534.0" text-anchor="start" font-size="11.5" fill="#ffffff">reads, writes</text>
   <rect x="520" y="420" width="280" height="80" rx="10" fill="#a6d8f5" stroke="#0067a6" stroke-width="1.5"/>
   <text x="660.0" y="446.0" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">push · Go on Lambda</text>
   <text x="660.0" y="465.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">a change to a task, to the owner's</text>
   <text x="660.0" y="484.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">other devices</text>
   <polyline points="460,460 520,460" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="490.0" y="452" text-anchor="middle" font-size="11" fill="#a9a9a9">async</text>
+  <text x="490.0" y="452" text-anchor="middle" font-size="11.5" fill="#ffffff">async</text>
   <polyline points="550,500 550,592 460,592" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="468" y="584" text-anchor="start" font-size="11" fill="#a9a9a9">reads</text>
+  <text x="468" y="584" text-anchor="start" font-size="11.5" fill="#ffffff">reads</text>
   <rect x="600" y="560" width="200" height="64" rx="10" fill="#7eae2a" stroke="#58791d" stroke-width="1.5"/>
   <text x="700.0" y="587.5" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">APNs · FCM</text>
   <text x="700.0" y="606.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">to the iPhones and Androids</text>
   <polyline points="700.0,500 700.0,560" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="712.0" y="534.0" text-anchor="start" font-size="11" fill="#a9a9a9">sends</text>
+  <text x="712.0" y="534.0" text-anchor="start" font-size="11.5" fill="#ffffff">sends</text>
   <polyline points="40,98 20,98 20,600 40,600" fill="none" stroke="#a6d8f5" stroke-width="1.6" marker-start="url(#arrow-accent)" marker-end="url(#arrow-accent)"/>
   <text x="40" y="646" text-anchor="start" font-size="12" fill="#a6d8f5">files, both ways: presigned PUT and GET, straight</text>
   <text x="40" y="662" text-anchor="start" font-size="12" fill="#a6d8f5">from the browser and the apps alike</text>
@@ -83,12 +83,12 @@
   <text x="360.0" y="727.5" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">streams</text>
   <text x="360.0" y="746.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">deletes the files of what goes</text>
   <polyline points="360.0,624 360.0,700" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="372.0" y="666.0" text-anchor="start" font-size="11" fill="#a9a9a9">stream</text>
-  <text x="40" y="816" text-anchor="start" font-size="13" fill="#a9a9a9">Watching it</text>
+  <text x="372.0" y="666.0" text-anchor="start" font-size="11.5" fill="#ffffff">stream</text>
+  <text x="40" y="816" text-anchor="start" font-size="13" fill="#ffffff">Watching it</text>
   <line x1="140" y1="811" x2="800" y2="811" stroke="#656565" stroke-width="1.6" stroke-dasharray="6 5"/>
-  <text x="520" y="744" text-anchor="start" font-size="11" fill="#a9a9a9">Every function, api included, and</text>
-  <text x="520" y="760" text-anchor="start" font-size="11" fill="#a9a9a9">the HTTP API report metrics and</text>
-  <text x="520" y="776" text-anchor="start" font-size="11" fill="#a9a9a9">write their log lines below.</text>
+  <text x="520" y="744" text-anchor="start" font-size="11.5" fill="#ffffff">Every function, api included, and</text>
+  <text x="520" y="760" text-anchor="start" font-size="11.5" fill="#ffffff">the HTTP API report metrics and</text>
+  <text x="520" y="776" text-anchor="start" font-size="11.5" fill="#ffffff">write their log lines below.</text>
   <rect x="40" y="860" width="200" height="64" rx="10" fill="#f28b4b" stroke="#be510e" stroke-width="1.5"/>
   <text x="140.0" y="887.5" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">CloudWatch Logs</text>
   <text x="140.0" y="906.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">every function, the access log</text>
@@ -99,11 +99,11 @@
   <text x="660.0" y="887.5" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">CloudWatch dashboard</text>
   <text x="660.0" y="906.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">taskfest-&lt;env&gt;-go-backend</text>
   <polyline points="140.0,764 140.0,860" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="152.0" y="842" text-anchor="start" font-size="11" fill="#a9a9a9">log lines</text>
+  <text x="152.0" y="842" text-anchor="start" font-size="11.5" fill="#ffffff">log lines</text>
   <polyline points="360.0,764 360.0,860" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="372.0" y="842" text-anchor="start" font-size="11" fill="#a9a9a9">metrics</text>
+  <text x="372.0" y="842" text-anchor="start" font-size="11.5" fill="#ffffff">metrics</text>
   <polyline points="460,892 520,892" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="490.0" y="884" text-anchor="middle" font-size="11" fill="#a9a9a9">draws</text>
+  <text x="490.0" y="884" text-anchor="middle" font-size="11.5" fill="#ffffff">draws</text>
   <rect x="40" y="980" width="200" height="64" rx="10" fill="#a6d8f5" stroke="#0067a6" stroke-width="1.5"/>
   <text x="140.0" y="1007.5" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">logship</text>
   <text x="140.0" y="1026.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">Go on Lambda · qa</text>
@@ -111,10 +111,10 @@
   <text x="360.0" y="1007.5" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">11 alarms</text>
   <text x="360.0" y="1026.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">10 on metrics, 1 on a log line</text>
   <polyline points="90.0,924 90.0,980" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="102.0" y="956" text-anchor="start" font-size="11" fill="#a9a9a9">subscription</text>
+  <text x="102.0" y="956" text-anchor="start" font-size="11.5" fill="#ffffff">subscription</text>
   <polyline points="360.0,924 360.0,980" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
   <polyline points="190.0,924 190.0,952 310.0,952 310.0,980" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="200.0" y="946" text-anchor="start" font-size="11" fill="#a9a9a9">metric filter</text>
+  <text x="200.0" y="946" text-anchor="start" font-size="11.5" fill="#ffffff">metric filter</text>
   <rect x="40" y="1100" width="200" height="64" rx="10" fill="#7eae2a" stroke="#58791d" stroke-width="1.5"/>
   <text x="140.0" y="1127.5" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">VictoriaLogs · Perses</text>
   <text x="140.0" y="1146.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">a Hetzner VM, shared</text>
@@ -122,13 +122,13 @@
   <text x="360.0" y="1127.5" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">SNS</text>
   <text x="360.0" y="1146.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">taskfest-&lt;env&gt;-alerts</text>
   <polyline points="140.0,1044 140.0,1100" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="152.0" y="1076.0" text-anchor="start" font-size="11" fill="#a9a9a9">HTTPS, basic auth</text>
+  <text x="152.0" y="1076.0" text-anchor="start" font-size="11.5" fill="#ffffff">HTTPS, basic auth</text>
   <polyline points="360.0,1044 360.0,1100" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
   <rect x="260" y="1220" width="200" height="56" rx="10" fill="#383838" stroke="#656565" stroke-width="1.5"/>
-  <text x="360.0" y="1243.5" text-anchor="middle" font-size="13" font-weight="600" fill="#f2f2f2">Gunnar</text>
-  <text x="360.0" y="1262.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#a9a9a9">by mail</text>
+  <text x="360.0" y="1243.5" text-anchor="middle" font-size="13" font-weight="600" fill="#ffffff">Gunnar</text>
+  <text x="360.0" y="1262.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">by mail</text>
   <polyline points="360.0,1164 360.0,1220" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
   <polyline points="260,1248 140.0,1248 140.0,1164" fill="none" stroke="#a9a9a9" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="152.0" y="1204" text-anchor="start" font-size="11" fill="#a9a9a9">the dashboards,</text>
-  <text x="152.0" y="1220" text-anchor="start" font-size="11" fill="#a9a9a9">through SSH</text>
+  <text x="152.0" y="1204" text-anchor="start" font-size="11.5" fill="#ffffff">the dashboards,</text>
+  <text x="152.0" y="1220" text-anchor="start" font-size="11.5" fill="#ffffff">through SSH</text>
 </svg>
