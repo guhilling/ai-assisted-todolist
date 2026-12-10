@@ -530,3 +530,6 @@ export function useBoard(session: SessionPart, deps: BoardDependencies, given: B
     showSignedOut,
   }
 }
+
+/** The board, as the other parts of the app are handed it (#735). */
+export type BoardPart = ReturnType<typeof useBoard>
