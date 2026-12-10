@@ -4,7 +4,7 @@ import { ActivityIndicator, AppState, Image, Platform, Pressable, Text, useColor
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { VERSION_CHECK_MS, type BoardTask, type Caller } from './api'
 import { FileViewer } from './Attachments'
-import type { SharedDraft, SharedLink } from './incoming'
+import type { SharedLink } from './incoming'
 import type { PickedFile } from './upload'
 import { AccountScreen } from './AccountScreen'
 import { isTooOld } from './appVersion'
@@ -29,6 +29,7 @@ import { useBoard, type SignedOutNotice, type TaskChanges } from './useBoard'
 import type { Form } from './form'
 import { useFiles, type FilesDependencies } from './useFiles'
 import { useSession } from './useSession'
+import { useShares, type SharesDependencies } from './useShares'
 import type { Variant } from './variants'
 import {
   catalogues,
@@ -80,12 +81,8 @@ export type Dependencies = {
   push?: Push
   /** Whether the board's colours were explained on this phone already (#335); none, and they never are. */
   legend?: { seen(): Promise<boolean>; dismiss(): Promise<void> }
-  /**
-   * What another app shared (#355): taken once, as a task to add, and its copies of the files
-   * forgotten once that is done with. None, and the app is offered nothing. Told when a share's
-   * form is closed, so the platform keeps the share until then, for an app ended before (#432).
-   */
-  incoming?: { take(): Promise<SharedDraft | null>; forget(files: PickedFile[]): Promise<void>; settle?(draft: SharedDraft): void }
+  /** What another app shared (#355), to add a task with: as the shares part takes it (#735). */
+  incoming?: SharesDependencies['incoming']
   /**
    * Drops the time zone the JavaScript engine cached, so `Date` and the phone's zone are read anew
    * (#526); none, and a change of zone is seen only after a restart.
@@ -184,8 +181,6 @@ export function TaskFestApp({
   const [attempt, setAttempt] = useState(0)
   const [account, setAccount] = useState<Account | null>(null)
   const [failure, setFailure] = useState<string>()
-  /** What other apps shared, oldest first, each waiting until the board can take it (#355). */
-  const [shares, setShares] = useState<{ draft: SharedDraft; number: number }[]>([])
   /** The form open now, for an answer that arrives after it may have closed. */
   const formNow = useRef<Form | null>(null)
   useEffect(() => {
@@ -428,62 +423,15 @@ export function TaskFestApp({
     [push, variant.apiBaseUrl],
   )
 
-  /** Takes what another app shared, if anything, to show once the board can take it (#355). */
-  const takeShare = useRef<() => void>(() => undefined)
-  const sharesTaken = useRef(0)
   /**
-   * The shares taken and not done with yet, by their files: the platform keeps each until its form
-   * is closed (#432), so an app ended while it waits, or while its form is open, finds it again.
+   * What other apps shared (#735), opened as "Add a task" once the board is current and nothing
+   * else is open over it: not while signed out, nor over the kept board, which takes no change
+   * (#272), nor over a form, the account sheet or a file, whatever they hold.
    */
-  const sharesKept = useRef(new Map<PickedFile[], SharedDraft>())
-  useEffect(() => {
-    takeShare.current = () => {
-      incoming
-        ?.take()
-        .then((draft) => {
-          if (draft) {
-            const number = ++sharesTaken.current
-            sharesKept.current.set(draft.files, draft)
-            setShares((waiting) => [...waiting, { draft, number }])
-          }
-        })
-        .catch((failure: unknown) => console.warn('What was shared could not be read', failure))
-    }
-    // At the start: a share may be what started the app.
-    takeShare.current()
-  }, [incoming])
-
-  /**
-   * The copies of a share's files go once its form is closed -- added, cancelled, or closed by a
-   * sign-out -- and none of them is uploading any more: a form closed while its task is added does
-   * not take the files from under the upload.
-   */
-  const sharesShown = useRef(new Set<PickedFile[]>())
-  const sharesSaving = useRef(new Set<PickedFile[]>())
-  const forgetShare = useCallback(
-    (files: PickedFile[]) => {
-      if (sharesSaving.current.has(files) || !sharesShown.current.delete(files)) {
-        return
-      }
-      incoming?.forget(files).catch((failure: unknown) => console.warn('The shared files could not be forgotten', failure))
-      const draft = sharesKept.current.get(files)
-      if (draft) {
-        sharesKept.current.delete(files)
-        incoming?.settle?.(draft)
-      }
-    },
-    [incoming],
+  const { takeShare, holdShare } = useShares(
+    { incoming, messages },
+    { form, setForm, formNow, canOpen: state.kind === 'board' && !state.kept && !account && !viewing },
   )
-  useEffect(() => {
-    for (const files of sharesShown.current) {
-      if (files !== form?.shared) {
-        forgetShare(files)
-      }
-    }
-    if (form?.shared) {
-      sharesShown.current.add(form.shared)
-    }
-  }, [form, forgetShare])
 
   /** Drops the time zone the engine cached (#526), kept apart so the listener below stays put. */
   const dropTimeZone = useRef(resetTimeZone)
@@ -569,7 +517,7 @@ export function TaskFestApp({
           console.warn('The time zone could not be read anew', failure)
         }
         // A share brings the app to the foreground; it waits for the board below, wherever the app is.
-        takeShare.current()
+        takeShare()
       }
       // Not while a file is open in another app, or being opened: coming back from it is no reason.
       if (next === 'active') {
@@ -577,7 +525,7 @@ export function TaskFestApp({
       }
     })
     return () => subscription.remove()
-  }, [startOverFor])
+  }, [startOverFor, takeShare])
 
   // A push (#277) says a task changed on another device: arrived while the app is in the
   // foreground, where it shows nothing (`foregroundBehaviour`), or tapped, the board loads anew --
@@ -726,32 +674,6 @@ export function TaskFestApp({
       failed: () => showSignIn('signInFailed'),
     })
 
-  // A share opens "Add a task" once the board is current and nothing else is open over it: not
-  // while signed out, nor over the kept board, which takes no change (#272), nor over a form, the
-  // account sheet or a file, whatever they hold. Set while rendering, as React has state adjusted
-  // to other state, rather than in an effect that would render the board once more without it.
-  const [next] = shares
-  if (next && state.kind === 'board' && !state.kept && !form && !account && !viewing) {
-    const { draft: share, number } = next
-    const refused = share.refused
-      .map((each) =>
-        each.refusal === 'UNREADABLE'
-          ? messages.attachments.unreadable(each.name)
-          : messages.attachments.refusals[each.refusal](each.name),
-      )
-      .join('\n')
-    setForm({
-      description: share.description,
-      pending: share.files,
-      shared: share.files,
-      links: share.links,
-      share: number,
-      opened: `share-${number}`,
-      failure: refused || undefined,
-    })
-    setShares((waiting) => waiting.slice(1))
-  }
-
   /**
    * The session to send a request as. Deleting the account goes this way: it does not depend on how
    * current the board is.
@@ -815,10 +737,10 @@ export function TaskFestApp({
     if (task && !markBusy(task, true)) {
       return false
     }
-    if (started?.shared) {
-      sharesSaving.current.add(started.shared)
-    }
-    // Its files stay on the phone until they are attached, whatever closes the form meanwhile.
+    // Whatever closes the form meanwhile: the share it brought stays with the platform, its copies
+    // kept, until its task is added (#432); and the picked files, the share's among them, stay on
+    // the phone until they are attached.
+    const releaseShare = holdShare(started)
     const releasePending = hold(started?.pending ?? [])
     try {
       await sending(async () => {
@@ -872,13 +794,7 @@ export function TaskFestApp({
       if (task) {
         markBusy(task, false)
       }
-      if (started?.shared) {
-        sharesSaving.current.delete(started.shared)
-        // Closed while it was added: its copies are let go now. Still open, they go with the form.
-        if (formNow.current?.shared !== started.shared) {
-          forgetShare(started.shared)
-        }
-      }
+      releaseShare()
     }
   }
 

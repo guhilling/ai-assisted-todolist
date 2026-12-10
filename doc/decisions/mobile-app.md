@@ -695,6 +695,9 @@ first.
 
 *Accepted · 2026-12-09 · #735*
 
+Revised in part on 2026-12-10 (#757): the shares part acts on no answer from the backend, and is
+not handed the session. The other parts are, and the cost below holds for them.
+
 **Decision.** `TaskFestApp`, the app's main component, is split into parts, one pull request each:
 the session, the board, files, shares, and reminders with push. Each is a hook, or a plain module
 where no React is needed, with tests of its own; `TaskFestApp` puts them together and chooses the
