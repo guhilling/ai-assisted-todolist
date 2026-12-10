@@ -31,7 +31,7 @@ export const light: Theme = {
   surface: '#ffffff',
   surfaceRaised: '#f2f2f2',
   border: '#f2f2f2',
-  text: '#111111',
+  text: '#000000',
   textMuted: '#656565',
   accent: '#0067a6',
   accentContrast: '#ffffff',
@@ -45,14 +45,14 @@ export const light: Theme = {
 }
 
 export const dark: Theme = {
-  bg: '#111111',
-  surface: '#111111',
-  surfaceRaised: '#2d2d2d',
-  border: '#2d2d2d',
+  bg: '#000000',
+  surface: '#000000',
+  surfaceRaised: '#383838',
+  border: '#383838',
   text: '#f2f2f2',
   textMuted: '#a9a9a9',
   accent: '#a6d8f5',
-  accentContrast: '#111111',
+  accentContrast: '#000000',
   brand: '#7eae2a',
   brandStrong: '#7eae2a',
   danger: '#f3685e',

@@ -11,7 +11,7 @@
   --surface: #ffffff;
   --surface-raised: #f2f2f2;
   --border: #f2f2f2;
-  --text: #111111;
+  --text: #000000;
   --text-muted: #656565;
   /* The palette shared with hilling.it, in the conventions repository's palette/ (#527): plain
      greys, the logo's blue and the red. The blue is the accent, because hilling.it's logo green
@@ -66,18 +66,20 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111111;
-    --surface: #111111;
-    --surface-raised: #2d2d2d;
-    --border: #2d2d2d;
+    --bg: #000000;
+    --surface: #000000;
+    /* Charcoal, not dark-grey: #2d2d2d was hard to tell from the page (Gunnar, 2026-12-10). */
+    --surface-raised: #383838;
+    --border: #383838;
     --text: #f2f2f2;
     --text-muted: #a9a9a9;
     --accent: #a6d8f5;
-    --accent-contrast: #111111;
+    --accent-contrast: #000000;
     --brand: #7eae2a;
     --brand-strong: #7eae2a;
-    /* The pale red: the light red has only 3.7:1 on --surface-raised, where an upload problem
-       and the row menu's "Delete" show; this has 4.6:1. */
+    /* The pale red: on --surface-raised, where an upload problem and the row menu's "Delete"
+       show, it has 3.9:1, the light red only 3.1:1. Under 4.5:1 there, accepted for the lighter
+       raised grey (Gunnar, 2026-12-10; doc/decisions/frontend.md). */
     --danger: #f3685e;
     --importance-low: #a9a9a9;
     --importance-medium: #a6d8f5;
