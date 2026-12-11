@@ -18,8 +18,8 @@ Gunnar confirmed them on 2026-11-22, and those for push (#277) on 2026-12-02.
 
 ## What has to come first
 
-- **A public backend.** The app signs in against prod, which is open to testers only until the
-  website is open to everyone (#607).
+- **A public backend.** Done: prod has been open to everyone since #607 (2026-11-28), so any
+  Google account can sign in to the app against it.
 - **Play's developer verification** of the organization account, should Play Console ask for it:
   an organization registers with a D-U-N-S number and a website verified in Search Console
   ([Android developer verification](https://support.google.com/android-developer-console/answer/16561738)).
@@ -55,9 +55,8 @@ Play's reviewers sign in with details the developer gives them: for a sign-in wi
 all account information with detailed instructions", details that are "reusable, and valid
 regardless of user location", that bypass a 2-step verification code, and are in English
 ([sign-in details for review](https://support.google.com/googleplay/android-developer/answer/15748846)).
-So the review account has no 2-step verification, and its password does not expire. Until the
-website is open to everyone (#607), the account must also be one of the Google console's test
-users, or its sign-in is refused at the consent screen.
+So the review account has no 2-step verification, and its password does not expire. Since the
+website is open to everyone (#607), it need not be one of the Google console's test users.
 
 Google may still challenge a sign-in from a device or place it does not know, and the help pages
 we read name no way to turn that off. Should a review fail because of it, the sign-in details can
@@ -67,12 +66,11 @@ be changed in Play Console and the app sent for review again
 Gunnar's steps, before the app is submitted for production:
 
 1. Create the account in the company's name, without 2-step verification.
-2. Before #607, add it to the test users in the Google console.
-3. Sign in to TaskFest on prod with it once, and add a few sample tasks for the reviewer to see.
-4. Sign in with it on another device too, to see whether Google challenges it.
-5. Enter its address and password, with instructions in English, in Play Console under *App content
+2. Sign in to TaskFest on prod with it once, and add a few sample tasks for the reviewer to see.
+3. Sign in with it on another device too, to see whether Google challenges it.
+4. Enter its address and password, with instructions in English, in Play Console under *App content
    → App access* (*Sign-in details* in Google's newer help), and nowhere else.
-6. Keep it working after the release: a changed password goes into Play Console too.
+5. Keep it working after the release: a changed password goes into Play Console too.
 
 The account deletion policy asks for both ways because the app lets a person create an account:
 "provide users with an in-app path to delete their app accounts and associated data", and "a web
@@ -133,9 +131,12 @@ Both languages the app speaks get a listing of their own: English is the default
 a translation of it in Play Console. Gunnar approved the texts on 2026-11-22.
 
 The screenshots show the app on an Android emulator, with example tasks and named as in production,
-against the end-to-end stack (#608). On the reminder's lock screen the network provider's name is
-blurred away, since Play asks for none, and the emulator's wallpaper, which is Google's, is dimmed
-to black; the emulator's clock was set so that it reads 8:00, the reminder having come late.
+against the end-to-end stack (#608). They were taken again on 2026-12-11 in the website's look
+(#731), by Maestro flows on a CI emulator with SystemUI's demo mode for a clean status bar at 10:00;
+those flows were thrown away afterwards. The reminder's lock screen, which shows the notification
+rather than the app, is still November's: its network provider's name is blurred away, since Play
+asks for none, and the emulator's wallpaper, which is Google's, is dimmed to black; the emulator's
+clock was set so that it reads 8:00, the reminder having come late.
 
 Both listings link the terms of service ([terms.md](../terms.md)) beside the privacy policy, in the
 full description: Play has no field of its own for them.
