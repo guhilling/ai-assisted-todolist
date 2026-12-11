@@ -750,26 +750,36 @@ WORDMARK = (
 
 # Play's feature graphic, for both listings' languages: the name is its only text.
 FEATURE_WIDTH, FEATURE_HEIGHT = 1024, 500
-# --brand-strong in frontend/src/App.css, the app's title too.
+# The website's look since #731, from frontend/src/App.css: the title in --accent, a ticked box
+# in --brand-strong, an open one edged in --field-edge, a done task's text in the dark scheme's
+# muted grey, the lighter of the two.
+ACCENT = "#0067a6"
 BRAND_STRONG = "#58791d"
+FIELD_EDGE = "#656565"
+TEXT_DONE = "#a9a9a9"
 
 
 def feature_task(y: int, width: int, done: bool) -> str:
-    """One line of the feature graphic's task list: its circle, ticked or not, and its text."""
+    """
+    One line of the feature graphic's task list: the website's checkbox (#731), a box with rounded
+    corners, filled and ticked once done, and its text.
+    """
     if done:
-        circle = (f'<circle cx="640" cy="{y}" r="22" fill="{LEAF}"/>'
-                  f'<path d="M 630 {y} l 7 8 l 14 -16" fill="none" stroke="#ffffff" stroke-width="6" '
-                  'stroke-linecap="round" stroke-linejoin="round"/>')
+        box = (f'<rect x="618" y="{y - 22}" width="44" height="44" rx="14" fill="{BRAND_STRONG}"/>'
+               f'<path d="M 630 {y} l 7 8 l 14 -16" fill="none" stroke="#ffffff" stroke-width="6" '
+               'stroke-linecap="round" stroke-linejoin="round"/>')
     else:
-        circle = f'<circle cx="640" cy="{y}" r="20" fill="#ffffff" stroke="{BRAND_STRONG}" stroke-width="4"/>'
-    fill = "#b9d597" if done else "#464648"
-    return f'{circle}\n  <rect x="684" y="{y - 9}" width="{width}" height="18" rx="9" fill="{fill}"/>'
+        box = (f'<rect x="620" y="{y - 20}" width="40" height="40" rx="12" fill="#ffffff" '
+               f'stroke="{FIELD_EDGE}" stroke-width="4"/>')
+    fill = TEXT_DONE if done else INK
+    return f'{box}\n  <rect x="684" y="{y - 9}" width="{width}" height="18" rx="9" fill="{fill}"/>'
 
 
 def feature_graphic() -> str:
     """
     Play's feature graphic (#608), Gunnar's pick "B" of 2026-11-22: the mark over the name, and a
-    task list beside them, two of four done.
+    task list beside them, two of four done. In the website's look since 2026-12-11: the name in
+    its title's blue, the list with its checkboxes.
     """
     size = 0.088
     tasks = "\n  ".join(feature_task(y, width, done) for y, width, done in
@@ -779,7 +789,7 @@ def feature_graphic() -> str:
   <g transform="translate(160 66) scale(1.75)">
   {panda()}
   </g>
-  <path transform="translate({275 - WORDMARK_WIDTH * size / 2:.1f} 402) scale({size})" fill="{BRAND_STRONG}" d="{WORDMARK}"/>
+  <path transform="translate({275 - WORDMARK_WIDTH * size / 2:.1f} 402) scale({size})" fill="{ACCENT}" d="{WORDMARK}"/>
   <rect x="572" y="80" width="340" height="340" rx="36" fill="#ffffff"/>
   {tasks}
 </svg>
