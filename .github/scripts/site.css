@@ -4,7 +4,7 @@
  * A separate file rather than a string inside the generator, so it can be read and edited as
  * CSS. The palette is the same one doc/images/generate.py draws the diagrams and the logo with,
  * which is why the artwork sits on these pages without looking pasted on: the one Gunnar's sites
- * and apps share (guhilling/conventions, palette/README.md), every colour from it (#701).
+ * and apps share (guhilling/design, palette/README.md), every colour from it (#701).
  */
 
 :root {
