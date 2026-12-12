@@ -49,6 +49,20 @@ quoting can be none of those.
 
 *Accepted · 2026-09-27 · #55*
 
+Revised in part on 2026-12-13 (#765): the same image now comes from quay.io, pinned by version tag
+and digest, `quay.io/hummingbird/httpd:2.4.72@sha256:…` in `frontend/docker/Dockerfile` (Gunnar).
+Red Hat's Hummingbird project, the upstream of Red Hat Hardened Images, publishes it there with the
+same digests. A pull from `registry.access.redhat.com` takes its token from `registry.redhat.io`'s
+login service, which refused one with a 401 on 2026-12-11 and failed the end-to-end job of an
+unrelated update (#755); Quay hands out its own, and limits anonymous pulls only against abuse.
+docker.io is no option because of its pull limits (Gunnar); the images still pulled from there are
+#766's. Red Hat rebuilds the image about once a day under the same tags, so the digest pins one
+build, and Renovate moves it on a rebuild and the tag on a new httpd release, at most once a week on
+its schedule. Red Hat's build-stamped tags, such as `2.4.72-1796945258`, exist only on its own
+registry. The reason below, both images on a Red Hat base, lapsed with #559, when the backend moved
+to Google's distroless; the hardening is reason enough on its own. The image serves only the
+end-to-end and local stacks: in AWS the site comes from S3.
+
 **Decision.** The frontend image is `registry.access.redhat.com/hi/httpd:2` — Apache 2.4,
 non-root on port 8080 — instead of `nginx:1.31-alpine`. The published port changes with it, so
 the Compose files map `3000:8080`.
