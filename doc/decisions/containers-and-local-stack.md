@@ -49,19 +49,9 @@ quoting can be none of those.
 
 *Accepted · 2026-09-27 · #55*
 
-Revised in part on 2026-12-13 (#765): the same image now comes from quay.io, pinned by version tag
-and digest, `quay.io/hummingbird/httpd:2.4.72@sha256:…` in `frontend/docker/Dockerfile` (Gunnar).
-Red Hat's Hummingbird project, the upstream of Red Hat Hardened Images, publishes it there with the
-same digests. A pull from `registry.access.redhat.com` takes its token from `registry.redhat.io`'s
-login service, which refused one with a 401 on 2026-12-11 and failed the end-to-end job of an
-unrelated update (#755); Quay hands out its own, and limits anonymous pulls only against abuse.
-docker.io is no option because of its pull limits (Gunnar); the images still pulled from there are
-#766's. Red Hat rebuilds the image about once a day under the same tags, so the digest pins one
-build, and Renovate moves it on a rebuild and the tag on a new httpd release, at most once a week on
-its schedule. Red Hat's build-stamped tags, such as `2.4.72-1796945258`, exist only on its own
-registry. The reason below, both images on a Red Hat base, lapsed with #559, when the backend moved
-to Google's distroless; the hardening is reason enough on its own. The image serves only the
-end-to-end and local stacks: in AWS the site comes from S3.
+Revised in part on 2026-12-13 (#765): the same image comes from quay.io, pinned by version tag
+and digest, and the reason of a Red Hat base for both images lapsed with #559 ([the hardened httpd
+comes from quay.io](#the-hardened-httpd-comes-from-quayio-pinned-by-version-tag-and-digest)).
 
 **Decision.** The frontend image is `registry.access.redhat.com/hi/httpd:2` — Apache 2.4,
 non-root on port 8080 — instead of `nginx:1.31-alpine`. The published port changes with it, so
@@ -96,7 +86,35 @@ confirms `ProxyPass` is matched before the fallback.
 **Cost.** `hi/httpd:2` is a moving major tag, so Renovate will only raise a pull request when a
 `3` appears. Pinning it by digest would make it as reproducible as the backend's base, at the
 price of a pull request every time the image is rebuilt upstream; that is a separate decision
-and has not been taken.
+and has not been taken. Taken since, by #765: see the next section.
+
+## The hardened httpd comes from quay.io, pinned by version tag and digest
+
+*Accepted · 2026-12-13 · #765*
+
+**Decision** (Gunnar). The frontend image is `quay.io/hummingbird/httpd:2.4.72@sha256:…`
+(`frontend/docker/Dockerfile`): the same hardened httpd as before, from quay.io instead of
+`registry.access.redhat.com/hi/`, and pinned by its version tag and digest instead of the moving
+`:2`.
+
+**Why.** Red Hat's Hummingbird project, the upstream of Red Hat Hardened Images, publishes the
+image on quay.io with the same digests. A pull from `registry.access.redhat.com` takes its token
+from `registry.redhat.io`'s login service, which refused one with a 401 on 2026-12-11 and failed
+the end-to-end job of an unrelated update (#755); Quay hands out its own, and limits anonymous pulls
+only against abuse. docker.io is no option because of its pull limits (Gunnar); the images still
+pulled from there are #766's. Red Hat rebuilds the image about once a day under the same tags, so
+only the digest says which build a commit was tested with; the tag keeps httpd's version readable.
+Red Hat's build-stamped tags, such as `2.4.72-1796945258`, exist only on its own registry.
+
+The reason the decision above gave, both images on a Red Hat base, lapsed with #559, when the
+backend moved to Google's distroless. The hardening is reason enough: non-root, no shell.
+
+**Cost.** A pull request most weeks: Renovate moves the digest on a rebuild and the tag on a new
+httpd release, on its Monday schedule, with no rule of its own (a dry run checked that it offers
+neither the `-fips`, `-builder` nor `-source` tags), and the shared preset automerges both. Each
+runs Frontend CI, the end-to-end job and Mobile CI's emulator, whose stack serves the website from
+this image, so none can be left out; Actions' minutes are free for a public repository. The image
+serves only the end-to-end and local stacks: in AWS the site comes from S3.
 
 ## The backend runs on our own jre-runtime: Temurin's JRE on UBI micro
 
