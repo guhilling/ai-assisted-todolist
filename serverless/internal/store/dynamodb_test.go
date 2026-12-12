@@ -15,7 +15,7 @@ import (
 )
 
 // The DynamoDB Local image the repository tests run against; Renovate moves it.
-const dynamoDBLocal = "amazon/dynamodb-local:3.3.2"
+const dynamoDBLocal = "public.ecr.aws/aws-dynamodb-local/aws-dynamodb-local:3.3.2@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86"
 
 // localTable starts DynamoDB Local in a container, as the Java backend's tests start PostgreSQL,
 // and creates an empty table shaped like the real one (PK and SK, both strings).

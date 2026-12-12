@@ -3,9 +3,10 @@
 # deployed anywhere; a release builds the functions themselves (serverless/build.sh, #555).
 
 # The toolchain go.mod names, so the image builds what CI tests; passed in rather than written
-# twice (e2e-serverless.yml, mobile-ci.yml, end-to-end-stack.md).
+# twice (e2e-serverless.yml, mobile-ci.yml, end-to-end-stack.md). From AWS's mirror of Docker's
+# official images, which has no docker.io pull limit (#766); a version passed in takes no digest.
 ARG GO_VERSION
-FROM docker.io/library/golang:${GO_VERSION} AS build
+FROM public.ecr.aws/docker/library/golang:${GO_VERSION} AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download

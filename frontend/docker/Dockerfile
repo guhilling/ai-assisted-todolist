@@ -1,7 +1,8 @@
 # The build stage runs on the machine that builds (BUILDPLATFORM), once, whatever the image is
 # for: its output is the same static files for amd64 and arm64 (#249), so nothing is emulated.
 # The stage below only copies, and runs no command, so it needs no emulation either.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+# Node from AWS's mirror of Docker's official images, which has no docker.io pull limit (#766).
+FROM --platform=$BUILDPLATFORM public.ecr.aws/docker/library/node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS build
 WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci

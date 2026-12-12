@@ -21,6 +21,8 @@ Two things to know before editing the file:
   orphans.
 
 The Dockerfiles themselves stay with their modules: `frontend/docker/Dockerfile` builds the
-frontend image, `serverless/Dockerfile` the Go backend's for the local stack. The Quarkus
+frontend image, `serverless/Dockerfile` the Go backend's for the local stack, and
+`e2e/seaweedfs/Dockerfile` SeaweedFS's from its release, which Compose builds itself
+(#766). The Quarkus
 backend's stacks, the local container stack and the monitoring overlay, went with it (#559); the
 tag `pre-serverless` keeps them.

@@ -39,7 +39,7 @@ else
         exit 1
     fi
     go_version="$(sed -n 's/^go \([0-9.]*\).*/\1/p' "$HERE/go.mod")"
-    "$engine" run --rm -v "$HERE:/src" -w /src "docker.io/library/golang:${go_version}" sh -c "$build"
+    "$engine" run --rm -v "$HERE:/src" -w /src "public.ecr.aws/docker/library/golang:${go_version}" sh -c "$build"
 fi
 
 for c in "${commands[@]}"; do

@@ -130,6 +130,10 @@ do with those.
 
 *Accepted · 2026-11-13 · #556*
 
+Revised in part on 2026-12-13 (#766): its image is built from SeaweedFS's release, since its own is
+on docker.io only ([no image comes from
+docker.io](#no-image-comes-from-dockerio-each-pinned-by-version-tag-and-digest)).
+
 **Decision.** The Go backend's end-to-end stack (`docker-compose.e2e.serverless.yml`) keeps its
 attachments in SeaweedFS, with an access key set, beside DynamoDB Local for the table. LocalStack
 Community, which the Quarkus stack still uses, was archived in March 2026, and MinIO's open-source
@@ -146,3 +150,37 @@ AWS's by `check-cors-rule.py`. The Go code's own tests still start LocalStack.
 younger than the others. **Rejected: one shared CORS file** for both stacks' scripts, as long as
 the check keeps both copies in step.
 
+## No image comes from docker.io, each pinned by version tag and digest
+
+*Accepted · 2026-12-13 · #766*
+
+**Decision** (Gunnar). Every image the stacks, the builds and the tests pull comes from a registry
+without docker.io's pull limit, pinned by its version tag and its digest:
+
+| Image | From | Where |
+| --- | --- | --- |
+| Node, Alpine, Go | `public.ecr.aws/docker/library/*`, AWS's mirror of Docker's official images | the build stages, `serverless/build.sh` |
+| DynamoDB Local, the AWS CLI, LocalStack | ECR Public, where AWS and LocalStack publish them | the end-to-end stack, the Go tests |
+| curl | `quay.io/curl/curl`, the curl project's own | the end-to-end stack |
+| httpd | `quay.io/hummingbird/httpd` (#765) | the frontend image |
+| SeaweedFS | built from its GitHub release onto Google's distroless (`e2e/seaweedfs/Dockerfile`) | the end-to-end stack |
+
+**Why.** docker.io lets an address pull 100 times in six hours without an account, and CI's runners
+pull without one; a refused pull fails a pull request that changed nothing about the image, as a
+registry's login service did #755's. The mirrors serve the same images: their digests are
+docker.io's. ECR Public lets an address pull 500 GB a month without an account, and quay.io limits
+only abuse. SeaweedFS publishes its image on docker.io only, but its release is a static binary,
+which needs nothing but distroless. The digest pins the image a commit was tested with, since tags
+such as `24.24.0-alpine` are rebuilt under the same name; the tag keeps the version readable.
+
+**Cost.** A pull request most weeks per image, which the shared preset automerges: Renovate's
+dockerfile and docker-compose managers move tag and digest, and its custom managers the Go tests'
+constants and SeaweedFS's version (`.github/renovate.json`), checked with a dry run. Go's version is
+passed in from `go.mod`, so its image takes no digest. SeaweedFS's image is a little more to build:
+a fetch and an unpack before a stack's first start. Google's distroless and Keycloak's image come
+from gcr.io and quay.io already: the backend's and Keycloak's references are left as they were,
+SeaweedFS's new one is pinned.
+
+**Rejected: mirroring SeaweedFS into ghcr.io** by a weekly workflow, which needs write access to
+packages and still pulls docker.io; **keeping docker.io for SeaweedFS alone**, the one pull left to
+fail.
