@@ -457,7 +457,8 @@ create and renew; tagging by hand would retire `cut-release.yml`. Neither is wor
 *Accepted · 2026-11-02 · #477*
 
 Revised in part on 2026-12-13 (#764): the picker names a zone as the website's does, by its city,
-then its region, "Tokyo (Asia)", and the search finds a zone by that name or its IANA name.
+then its region, "Tokyo (Asia)" (`zonePickerName`, from `frontend/src/dueTime.ts` through
+`web.ts`), and the search in `TaskForm.tsx` finds a zone by that name or its IANA name.
 
 **Decision.** The phone's own zone, which a time tied to a zone starts from, comes from
 `expo-localization`'s `getCalendars()`, which asks the platform. The zones the picker offers are

@@ -103,9 +103,7 @@ export function zoneName(zone: string) {
  */
 export function zonePickerName(zone: string) {
   const at = zone.lastIndexOf('/')
-  const city = zone.slice(at + 1)
-  const name = at < 0 ? city : `${city} (${zone.slice(0, at).replaceAll('/', ', ')})`
-  return name.replaceAll('_', ' ')
+  return at < 0 ? zoneName(zone) : `${zoneName(zone)} (${zone.slice(0, at).replaceAll('/', ', ').replaceAll('_', ' ')})`
 }
 
 /**

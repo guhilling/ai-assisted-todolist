@@ -127,6 +127,15 @@ describe("a task's due time in the form (#477)", () => {
     expect(screen.getByRole('button', { name: 'Buenos Aires (America, Argentina)' })).toBeOnTheScreen()
   })
 
+  it('finds a zone by the name shown with underscores, as in its IANA name', async () => {
+    await render(form({ task: zoned }))
+    const user = userEvent.setup()
+
+    await user.press(screen.getByRole('button', { name: 'Tokyo (Asia)' }))
+    await user.type(screen.getByLabelText('Search time zones'), 'new_york (am')
+    expect(screen.getByRole('button', { name: 'New York (America)' })).toBeOnTheScreen()
+  })
+
   it('adds a floating time', async () => {
     const onSave = jest.fn().mockResolvedValue(true)
     await render(form({ onSave }))

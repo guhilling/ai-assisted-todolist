@@ -48,18 +48,21 @@ export type TaskValues = Pick<Task, 'description' | 'dueDate' | 'importance' | '
 const ZONES_SHOWN = 30
 
 /**
- * The zones but `chosen` whose IANA name, spaces and underscores alike, or whose name as the
- * picker shows it (#764), holds `search`.
+ * What the zone search looks in, worked out once: each zone with its IANA name and the name the
+ * picker shows it by (#764), lower case, underscores as spaces, on lines of their own so that a
+ * search cannot match across the two.
  */
+const searchable = timeZones.map((zone) => ({
+  zone,
+  names: `${zone}\n${zonePickerName(zone)}`.replaceAll('_', ' ').toLowerCase(),
+}))
+
+/** The zones but `chosen` whose IANA name or picker name holds `search`, spaces and underscores alike. */
 function zonesMatching(search: string, chosen: string) {
-  const wanted = search.trim().toLowerCase()
-  const wantedId = wanted.replaceAll(' ', '_')
-  return timeZones
-    .filter(
-      (zone) =>
-        zone !== chosen &&
-        (zone.toLowerCase().includes(wantedId) || zonePickerName(zone).toLowerCase().includes(wanted)),
-    )
+  const wanted = search.trim().toLowerCase().replaceAll('_', ' ')
+  return searchable
+    .filter(({ zone, names }) => zone !== chosen && names.includes(wanted))
+    .map(({ zone }) => zone)
     .slice(0, ZONES_SHOWN)
 }
 
