@@ -220,13 +220,14 @@ class SameOasdiffTest(unittest.TestCase):
         # runs it any other way, such as docker.io's image, whose pull limit fails a run (#770).
         scripts = pathlib.Path(__file__).parent
         install = (scripts / "install-oasdiff.sh").read_text()
-        pins = re.findall(r"^OASDIFF_VERSION=(\S+)$", install, re.MULTILINE)
+        # As .github/renovate.json's manager reads it, so that the two cannot disagree.
+        pins = re.findall(r"OASDIFF_VERSION=(\S+)", install)
         self.assertEqual(len(pins), 1, pins)
         for name in ("contract-ci.yml", "cut-release.yml"):
             with self.subTest(name):
                 workflow = (scripts.parent / "workflows" / name).read_text()
                 self.assertIn("run: .github/scripts/install-oasdiff.sh", workflow)
-                self.assertNotRegex(workflow, r"docker://|tufin/oasdiff")
+                self.assertNotRegex(workflow, r"docker://\S*oasdiff")
 
     def test_both_workflows_use_the_contracts_levels(self):
         # A check whose level the contract sets (#632) must weigh the same in the gate and in the

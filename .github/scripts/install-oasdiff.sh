@@ -5,16 +5,21 @@
 # test_release_version.py holds both to it, and Renovate moves it.
 #
 # From oasdiff's GitHub release, a static binary, rather than its image, which is on docker.io
-# only, whose pull limit fails a run (#770). Without a checksum, as SeaweedFS's release (#766): it
-# trusts GitHub's release over HTTPS, so that Renovate's updates of the pin stay automerged.
+# only, whose pull limit fails a run (#770). The archive is checked against the checksums.txt the
+# same release publishes, which needs no hash pinned here for Renovate to move: it catches a
+# damaged or swapped download, though not a release replaced as a whole.
 set -euo pipefail
 
 OASDIFF_VERSION=1.33.0
 
+release="https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}"
+archive="oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz"
 dir="${RUNNER_TEMP:?}/oasdiff"
 mkdir -p "$dir"
+cd "$dir"
 curl --fail --silent --show-error --location --retry 3 \
-  "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz" |
-  tar -xz -C "$dir" oasdiff
+  --remote-name "$release/$archive" --remote-name "$release/checksums.txt"
+grep " ${archive}\$" checksums.txt | sha256sum --check --strict -
+tar -xzf "$archive" oasdiff
 echo "$dir" >> "${GITHUB_PATH:?}"
 "$dir/oasdiff" --version
