@@ -52,7 +52,7 @@ In this repository, stopping to ask applies especially to:
   the same pull request (Gunnar, #701): *How the application fits together*
   (`doc/images/architecture-*.svg`), *How a change reaches main* (`workflow-*.svg`), or both,
   whichever the change touches. Both come from `doc/images/generate.py`, in colours from
-  [the palette](https://github.com/guhilling/conventions/blob/main/palette/README.md) only, and a
+  [the palette](https://github.com/guhilling/design/blob/main/palette/README.md) only, and a
   change to them is shown to Gunnar as rendered screenshots, light and dark, before the merge.
 - **`doc/message-from-gunnar.md` is Gunnar's own page, written by him alone.** Claude never edits
   it: no typo, no rewrapping, no link a rename broke. Claude reads it and points out mistakes,
