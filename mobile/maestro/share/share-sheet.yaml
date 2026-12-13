@@ -29,15 +29,12 @@ name: Share an image through the share sheet
       - takeScreenshot: 32-share-sheet-pulled-up
 - takeScreenshot: 32-share-sheet
 - tapOn: "Create Task \\(Dev\\)"
-# "Add a task" opens with the keyboard up, over the form's lower part, where the image waits below
-# the due date's buttons: once it is down, the image can be seen (#767's first run could not).
-- extendedWaitUntil:
-    visible:
-      id: "task-description"
-    timeout: 30000
-- hideKeyboard
-- extendedWaitUntil:
-    visible: "Remove (attach-me|shared)\\.png"
+# The image waits below the due date's buttons, where the keyboard "Add a task" may raise covers it
+# (#771). Not hideKeyboard: with no keyboard up yet, Maestro hides "it" with Android's Back, which
+# closes the form (text.yaml). Scrolled to instead, whether a keyboard covers it or not.
+- scrollUntilVisible:
+    element:
+      text: "Remove (attach-me|shared)\\.png"
     timeout: 30000
 - tapOn:
     id: "task-description"
