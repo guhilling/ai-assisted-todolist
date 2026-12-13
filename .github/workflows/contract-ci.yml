@@ -13,12 +13,14 @@ on:
       - 'doc/api/requirements.txt'
       - '.github/workflows/contract-ci.yml'
       - '.github/scripts/install-oasdiff.sh'
+      - '.github/scripts/release-version.py'
   pull_request:
     paths:
       - 'doc/api/**'
       - 'doc/api/requirements.txt'
       - '.github/workflows/contract-ci.yml'
       - '.github/scripts/install-oasdiff.sh'
+      - '.github/scripts/release-version.py'
 
 permissions:
   contents: read
@@ -60,3 +62,17 @@ jobs:
         # doc/api/oasdiff-levels lowers the checks that are no break here: a removed security
         # requirement (#632), since the backend authenticates in code and nothing reads it.
         run: oasdiff breaking .oasdiff/baseline.yaml doc/api/openapi.yaml --fail-on ERR --severity-levels doc/api/oasdiff-levels
+
+      - name: Check a release would read oasdiff's changelog
+        # cut-release.yml decides a release's version from oasdiff's changelog, which no pull request
+        # runs otherwise: a newer oasdiff whose output release-version.py cannot read fails here,
+        # not at the next release (#775). The same comparison, against the newest release and with
+        # the same levels. A release it would refuse passes; the summary says what it would be.
+        run: |
+          latest=$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/||' |
+            python3 .github/scripts/release-version.py latest)
+          git fetch --no-tags --depth=1 origin "refs/tags/$latest:refs/tags/$latest"
+          git show "$latest:doc/api/openapi.yaml" > .oasdiff/latest.yaml
+          oasdiff changelog .oasdiff/latest.yaml doc/api/openapi.yaml --format json \
+            --severity-levels doc/api/oasdiff-levels > .oasdiff/changes.json
+          python3 .github/scripts/release-version.py check --latest "$latest" --changes .oasdiff/changes.json

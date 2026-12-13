@@ -101,7 +101,13 @@ a break of the API is refused** until the two changes it needs have been made si
 release: `doc/api/oldest-supported-release` moved forward and `minimumAppVersion` raised
 (their values, not the comments around them). Contract CI cannot insist on them alone: it compares
 with the oldest supported release only, so removing something added after that one passes it. A
-major asked for without a break needs neither. A real run then tags `main` and starts
+major asked for without a break needs neither.
+
+**What a pull request learns of it.** Contract CI runs the same comparison with the newest
+release on every pull request it runs on, through `release-version.py check` (#775). That fails
+only when oasdiff's changelog is not what the script reads, as a newer oasdiff could make it, which
+otherwise only the next release would find. A release it would refuse passes. Its summary says what
+a release cut with the pull request's API would be. A real run then tags `main` and starts
 `release.yml` for the tag. It has to start it explicitly: a tag pushed with a workflow's own token
 starts no workflow, GitHub's guard against runs starting runs. `release.yml` therefore also has a
 `workflow_dispatch` trigger, and refuses to run for anything but a tag `vX.Y.Z`. Its `announce`

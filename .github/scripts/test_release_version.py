@@ -8,10 +8,16 @@ and main's against itself.
 Run with:  python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 """
 
+import contextlib
 import importlib.util
+import io
+import json
+import os
 import pathlib
 import re
+import tempfile
 import unittest
+from unittest import mock
 
 _spec = importlib.util.spec_from_file_location(
     "release_version", pathlib.Path(__file__).with_name("release-version.py"))
@@ -210,6 +216,87 @@ class ReasonTest(unittest.TestCase):
 
     def test_a_refusal_has_none(self):
         self.assertEqual("", release.decide("patch", (1, 4, 2), REMOVED).reason)
+
+
+class UnreadableTest(unittest.TestCase):
+    """What a newer oasdiff could change in its changelog, which only a release would read (#775)."""
+
+    def test_oasdiffs_own_output_is_readable(self):
+        for changes in (ADDED, REMOVED, UNCHANGED, NEW_ENUM_VALUE):
+            with self.subTest(changes):
+                self.assertEqual(release.unreadable(changes), [])
+
+    def test_a_change_without_its_id_level_or_text_is_not(self):
+        for field in ("id", "level", "text"):
+            with self.subTest(field):
+                change = {key: value for key, value in ADDED[0].items() if key != field}
+                problems = release.unreadable([change])
+                self.assertEqual(len(problems), 1, problems)
+                self.assertIn(f"`{field}`", problems[0])
+
+    def test_a_level_but_1_2_or_3_is_not(self):
+        for level in ("error", 4, 0, None, True):
+            with self.subTest(level):
+                self.assertNotEqual(release.unreadable([{**ADDED[0], "level": level}]), [])
+
+    def test_an_operation_or_path_that_is_no_text_is_not(self):
+        for field in ("operation", "path"):
+            with self.subTest(field):
+                self.assertNotEqual(release.unreadable([{**ADDED[0], field: ["GET"]}]), [])
+
+    def test_anything_but_a_list_of_changes_is_not(self):
+        for changes in ({"changes": ADDED}, "GET /api/version", [["id", "level"]]):
+            with self.subTest(changes):
+                self.assertNotEqual(release.unreadable(changes), [])
+
+
+class CheckTest(unittest.TestCase):
+    """`check`, which Contract CI runs on every pull request with oasdiff's changelog (#775)."""
+
+    def run_main(self, *argv, changes):
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "changes.json"
+            path.write_text(json.dumps(changes))
+            summary = pathlib.Path(directory) / "summary.md"
+            # No prerequisite made, so that a break of the API is refused, whatever git holds.
+            with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}), \
+                    mock.patch.object(release, "_git_show", lambda ref, path: ""), \
+                    contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()) as errors:
+                code = release.main([*argv, "--latest", "v1.9.1", "--changes", str(path)])
+            return code, summary.read_text() if summary.exists() else "", errors.getvalue()
+
+    def test_readable_changes_pass_and_say_what_a_release_now_would_be(self):
+        code, summary, _ = self.run_main("check", changes=ADDED)
+        self.assertEqual(code, 0)
+        self.assertIn("1.10.0", summary)
+
+    def test_a_release_that_would_be_refused_passes_too(self):
+        code, summary, _ = self.run_main("check", changes=REMOVED)
+        self.assertEqual(code, 0)
+        self.assertIn("No release", summary)
+
+    def test_unreadable_changes_fail_and_say_what_is_wrong(self):
+        code, _, errors = self.run_main("check", changes=[{"id": "x", "text": "y"}])
+        self.assertEqual(code, 1)
+        self.assertIn("`level`", errors)
+
+    def test_decide_fails_on_them_too_rather_than_deciding(self):
+        code, summary, errors = self.run_main(
+            "decide", "--bump", "auto", changes=[{"id": "x", "text": "y"}])
+        self.assertEqual(code, 1)
+        self.assertIn("`level`", errors)
+        self.assertEqual(summary, "")
+
+
+class ContractCiChecksTheChangelogTest(unittest.TestCase):
+    """Contract CI runs the release's changelog through `check` (#775)."""
+
+    def test_it_runs_check_and_runs_when_the_script_changes(self):
+        workflow = (pathlib.Path(__file__).parents[1] / "workflows" / "contract-ci.yml").read_text()
+        self.assertIn("oasdiff changelog", workflow)
+        self.assertIn("release-version.py check", workflow)
+        self.assertEqual(workflow.count("- '.github/scripts/release-version.py'"), 2)
 
 
 class SameOasdiffTest(unittest.TestCase):
