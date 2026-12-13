@@ -12,11 +12,13 @@ on:
       - 'doc/api/**'
       - 'doc/api/requirements.txt'
       - '.github/workflows/contract-ci.yml'
+      - '.github/scripts/install-oasdiff.sh'
   pull_request:
     paths:
       - 'doc/api/**'
       - 'doc/api/requirements.txt'
       - '.github/workflows/contract-ci.yml'
+      - '.github/scripts/install-oasdiff.sh'
 
 permissions:
   contents: read
@@ -48,11 +50,13 @@ jobs:
           git show "$baseline:doc/api/openapi.yaml" > "$GITHUB_WORKSPACE/.oasdiff/baseline.yaml"
           echo "Comparing with $baseline"
 
+      - name: Install oasdiff
+        # From its GitHub release, at the version cut-release.yml uses too (#770).
+        run: .github/scripts/install-oasdiff.sh
+
       - name: Check the API breaks nothing that release relies on
         # Errors only: a warning is a change oasdiff cannot judge, such as a new enum value in a
         # response, which an app tolerates by reading unknown values as unknown (doc/releasing.md).
         # doc/api/oasdiff-levels lowers the checks that are no break here: a removed security
         # requirement (#632), since the backend authenticates in code and nothing reads it.
-        uses: docker://tufin/oasdiff:v1.33.0
-        with:
-          args: breaking .oasdiff/baseline.yaml doc/api/openapi.yaml --fail-on ERR --severity-levels doc/api/oasdiff-levels
+        run: oasdiff breaking .oasdiff/baseline.yaml doc/api/openapi.yaml --fail-on ERR --severity-levels doc/api/oasdiff-levels
