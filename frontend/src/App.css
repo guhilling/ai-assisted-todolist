@@ -13,8 +13,8 @@
   --border: #f2f2f2;
   --text: #000000;
   --text-muted: #656565;
-  /* The palette shared with hilling.it, in the conventions repository's palette/ (#527): plain
-     greys, the logo's blue and the red. The blue is the accent, because hilling.it's logo green
+  /* The palette shared with hilling.it, in guhilling/design's palette/ (#527; in the conventions
+     repository until 2026-12-11): plain greys, the logo's blue and the red. The blue is the accent, because hilling.it's logo green
      fails contrast on white (2.6:1) and so cannot carry a control or text. That green is a
      decoration (--brand), and wherever it must be read it is the same hue just darker
      (--brand-strong, 5.0:1 on white). */

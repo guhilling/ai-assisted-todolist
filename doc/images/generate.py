@@ -29,7 +29,7 @@ HERE = pathlib.Path(__file__).parent
 @dataclass(frozen=True)
 class Palette:
     """One colour scheme, every colour from the palette Gunnar's sites and apps share
-    (guhilling/conventions, `palette/README.md`; a new one only after asking him, #701). `accent`
+    (guhilling/design, `palette/README.md`; a new one only after asking him, #701). `accent`
     is ours and the claim each diagram makes; `aws` and `external` mark what runs as an AWS
     service and what is someone else's, or in the workflow what runs on AWS and the checks. Those
     three are the colour of lines and words on the page; a box of one of them is filled with its

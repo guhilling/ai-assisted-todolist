@@ -92,8 +92,9 @@ charcoal, so dark errors on that grey have 3.9:1
 ([Black and charcoal for the dark page](#black-and-charcoal-for-the-dark-page)).*
 
 **Decision.** The website and the apps take their colours from hilling.it's new site, from the
-[palette the two share](https://github.com/guhilling/conventions/blob/main/palette/README.md) in
-the conventions repository, where a colour is added only after asking Gunnar:
+[palette the two share](https://github.com/guhilling/design/blob/main/palette/README.md), then in
+the conventions repository and in guhilling/design since 2026-12-11, where a colour is added only
+after asking Gunnar:
 - **Greys:** plain ones, without a tint: `#111111`, `#656565` and `#f2f2f2` on the light page,
   and `#f2f2f2`, `#a9a9a9` and `#2d2d2d` on the dark one.
 - **Blue:** `#0067a6`, or `#a6d8f5` on the dark page.
@@ -812,7 +813,7 @@ keeps the view: the List/Week switch waits until the form closes, since switchin
 **Decision.** Black `#000000` replaces the near-black `#111111`, for text on the light page and
 for the dark page itself, and charcoal `#383838` replaces the dark page's raised grey `#2d2d2d`,
 for raised surfaces and lines alike. Both went into the
-[shared palette](https://github.com/guhilling/conventions/blob/main/palette/README.md) first
+[shared palette](https://github.com/guhilling/design/blob/main/palette/README.md) first
 (Gunnar, 2026-12-10). hilling.it follows in an issue of its own, and the two old greys leave the
 palette once neither uses them. The website, the app and the documentation site all change
 together, and so do the diagrams.
