@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { browserZone, timeZones } from '../dueTime'
+import { browserZone, timeZones, zonePickerName } from '../dueTime'
 import { useI18n } from '../i18n/context'
 import { onDesktop } from '../pointer'
 import { usePopover } from '../popover'
@@ -220,7 +220,7 @@ function ZoneSelect({ id, zone, onChange }: Readonly<{ id: string; zone: string;
     <select id={id} value={zone} onChange={(event) => onChange(event.target.value)}>
       {zones.map((each) => (
         <option key={each} value={each}>
-          {each.replaceAll('_', ' ')}
+          {zonePickerName(each)}
         </option>
       ))}
     </select>

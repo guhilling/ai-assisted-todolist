@@ -32,9 +32,9 @@ name: Add a task due at a time in another zone
     id: "zone-search"
 - inputText: "tokyo"
 - hideKeyboard
-- tapOn: "Asia/Tokyo"
+- tapOn: "Tokyo \\(Asia\\)"
 - extendedWaitUntil:
-    visible: "Asia/Tokyo"
+    visible: "Tokyo \\(Asia\\)"
     timeout: 10000
 - takeScreenshot: 53-zone-chosen
 - tapOn: "Add"

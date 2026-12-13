@@ -9,6 +9,7 @@ import {
   offerable,
   timeZones,
   zoneName,
+  zonePickerName,
 } from './dueTime'
 import { de, en } from './i18n/messages'
 
@@ -90,6 +91,22 @@ describe('zoneName', () => {
     expect(zoneName('UTC')).toBe('UTC')
     expect(zoneName('Etc/UTC')).toBe('UTC')
     expect(zoneName('Etc/GMT')).toBe('GMT')
+  })
+})
+
+describe('zonePickerName (#764)', () => {
+  it('is the city, then the region it is listed under', () => {
+    expect(zonePickerName('Asia/Tokyo')).toBe('Tokyo (Asia)')
+    expect(zonePickerName('America/Argentina/Buenos_Aires')).toBe('Buenos Aires (America, Argentina)')
+  })
+
+  it('has spaces for underscores, in the region too', () => {
+    expect(zonePickerName('America/New_York')).toBe('New York (America)')
+    expect(zonePickerName('America/North_Dakota/New_Salem')).toBe('New Salem (America, North Dakota)')
+  })
+
+  it('is UTC as it is', () => {
+    expect(zonePickerName('UTC')).toBe('UTC')
   })
 })
 

@@ -28,6 +28,7 @@ import {
   importanceLevels,
   localeOf,
   quickDates,
+  zonePickerName,
   type Language,
   type Messages,
   type Task,
@@ -46,17 +47,20 @@ export type TaskValues = Pick<Task, 'description' | 'dueDate' | 'importance' | '
 /** How many zones the picker lists at once: enough to scroll, few enough to draw at once. */
 const ZONES_SHOWN = 30
 
-/** The zones but `chosen` whose name holds `search`, spaces and underscores alike. */
+/**
+ * The zones but `chosen` whose IANA name, spaces and underscores alike, or whose name as the
+ * picker shows it (#764), holds `search`.
+ */
 function zonesMatching(search: string, chosen: string) {
-  const wanted = search.trim().toLowerCase().replaceAll(' ', '_')
+  const wanted = search.trim().toLowerCase()
+  const wantedId = wanted.replaceAll(' ', '_')
   return timeZones
-    .filter((zone) => zone !== chosen && zone.toLowerCase().includes(wanted))
+    .filter(
+      (zone) =>
+        zone !== chosen &&
+        (zone.toLowerCase().includes(wantedId) || zonePickerName(zone).toLowerCase().includes(wanted)),
+    )
     .slice(0, ZONES_SHOWN)
-}
-
-/** A zone as the form shows it: its IANA name, with spaces, as the website's picker shows it. */
-function shownZone(zone: string) {
-  return zone.replaceAll('_', ' ')
 }
 
 /** A task is open or done (#334); `WORKING`, which older apps still send, is not offered. */
@@ -367,7 +371,7 @@ export function TaskForm({
             <>
               <Text style={styles.fieldLabel}>{messages.dueTime.zone}</Text>
               <View style={styles.chips}>
-                {chip(shownZone(timeZone), true, toggleZoneSearch)}
+                {chip(zonePickerName(timeZone), true, toggleZoneSearch)}
               </View>
               {zoneSearch === null ? null : (
                 <>
@@ -383,7 +387,7 @@ export function TaskForm({
                   />
                   <View style={styles.chips}>
                     {zonesMatching(zoneSearch, timeZone).map((zone) =>
-                      chip(shownZone(zone), false, () => {
+                      chip(zonePickerName(zone), false, () => {
                         setTimeZone(zone)
                         setZoneSearch(null)
                       }),

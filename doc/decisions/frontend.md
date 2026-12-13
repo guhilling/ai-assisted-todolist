@@ -676,6 +676,10 @@ Revised in part: the zone switch is shown from the start, and a desktop picks th
 in [One picker for each: TaskFest's on a desktop, the phone's on a phone](#one-picker-for-each-taskfests-on-a-desktop-the-phones-on-a-phone)
 (#588).
 
+Revised in part on 2026-12-13 (#764): the picker names a zone by its city, then its region,
+"Tokyo (Asia)" (`zonePickerName` in `frontend/src/dueTime.ts`), in English in every language
+(Gunnar), still sorted by IANA name.
+
 **Decision.** The add row and the editor take an optional time in an `input type="time"`, after the
 due date. With a time, a switch "Tied to a time zone" appears, off by default, so a time floats
 unless it is tied (Gunnar on #290). Turned on, it starts from the browser's zone, and a `<select>`

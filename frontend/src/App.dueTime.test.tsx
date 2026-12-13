@@ -87,6 +87,13 @@ describe('editing a due time', () => {
     expect(editor.getByLabelText('Time zone')).toHaveValue('Europe/Berlin')
   })
 
+  it('names the zone by its city, then its region (#764)', async () => {
+    await renderSignedIn(stubApi({ me: ALICE, tasks: [zoned] }))
+
+    const editor = startEditing('Meet Berlin')
+    expect(editor.getByRole('option', { name: 'Berlin (Europe)', selected: true })).toHaveValue('Europe/Berlin')
+  })
+
   it('clears the time and the zone with null, which the backend would otherwise keep (#497)', async () => {
     const fetchMock = stubApi({ me: ALICE, tasks: [zoned], put: { status: 200, body: { ...zoned, dueTime: null, timeZone: null } } })
     await renderSignedIn(fetchMock)

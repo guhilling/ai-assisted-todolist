@@ -113,9 +113,18 @@ describe("a task's due time in the form (#477)", () => {
     await render(form({ task: zoned }))
     const user = userEvent.setup()
 
-    await user.press(screen.getByRole('button', { name: 'Asia/Tokyo' }))
+    await user.press(screen.getByRole('button', { name: 'Tokyo (Asia)' }))
     await user.type(screen.getByLabelText('Search time zones'), 'ho chi')
-    expect(screen.getByRole('button', { name: 'Asia/Ho Chi Minh' })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Ho Chi Minh (Asia)' })).toBeOnTheScreen()
+  })
+
+  it('finds a zone by the name the picker shows, region and all (#764)', async () => {
+    await render(form({ task: zoned }))
+    const user = userEvent.setup()
+
+    await user.press(screen.getByRole('button', { name: 'Tokyo (Asia)' }))
+    await user.type(screen.getByLabelText('Search time zones'), 'Buenos Aires (America, Arg')
+    expect(screen.getByRole('button', { name: 'Buenos Aires (America, Argentina)' })).toBeOnTheScreen()
   })
 
   it('adds a floating time', async () => {
@@ -144,9 +153,9 @@ describe("a task's due time in the form (#477)", () => {
     await user.type(screen.getByLabelText('What needs doing'), 'Call the office')
     await pickTime(user)
     await turnSwitch(true)
-    await user.press(screen.getByRole('button', { name: 'Europe/Berlin' }))
+    await user.press(screen.getByRole('button', { name: 'Berlin (Europe)' }))
     await user.type(screen.getByLabelText('Search time zones'), 'tokyo')
-    await user.press(screen.getByRole('button', { name: 'Asia/Tokyo' }))
+    await user.press(screen.getByRole('button', { name: 'Tokyo (Asia)' }))
     await user.press(screen.getByRole('button', { name: 'Add' }))
 
     expect(onSave).toHaveBeenCalledWith(
@@ -176,7 +185,7 @@ describe("a task's due time in the form (#477)", () => {
 
     expect(screen.getByRole('button', { name: '10:00' })).toBeOnTheScreen()
     expect(screen.getByRole('switch', { name: 'Tied to a time zone' })).toBeChecked()
-    expect(screen.getByRole('button', { name: 'Asia/Tokyo' })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Tokyo (Asia)' })).toBeOnTheScreen()
   })
 
   it('clears the time and zone with null, which the backend would keep (#497)', async () => {
@@ -209,7 +218,7 @@ describe("a task's due time in the form (#477)", () => {
     await turnSwitch(false)
     await turnSwitch(true)
 
-    expect(screen.getByRole('button', { name: 'Asia/Tokyo' })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Tokyo (Asia)' })).toBeOnTheScreen()
   })
 
   it('leaves the time out of an edit that did not change it', async () => {
@@ -236,7 +245,7 @@ describe("a task's due time in the form (#477)", () => {
 
     await user.press(words())
     expect(screen.getByRole('switch', { name: 'Tied to a time zone' })).toBeChecked()
-    expect(screen.getByRole('button', { name: 'Asia/Tokyo' })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Tokyo (Asia)' })).toBeOnTheScreen()
   })
 
   it("draws the switch in the website's colours, not the platform's", async () => {
