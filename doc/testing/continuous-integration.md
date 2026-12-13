@@ -2,7 +2,7 @@
 
 | Workflow | Runs |
 | --- | --- |
-| `contract-ci.yml` | when `doc/api/` changes: the contract is valid OpenAPI 3.1, what `generate.py` derives from it is current, and oasdiff finds nothing that breaks the oldest release in use (#559) |
+| `contract-ci.yml` | when `doc/api/`, oasdiff's pin or `release-version.py` changes: the contract is valid OpenAPI 3.1, what `generate.py` derives from it is current, and oasdiff finds nothing that breaks the oldest release in use (#559), and its changelog against the newest release is one `cut-release.yml` can read (#775) |
 | `frontend-ci.yml` | install, lint, build, frontend image build |
 | `e2e-serverless.yml` | builds the Go backend's and the frontend's images, brings [the stack](../local-development/end-to-end-stack.md) up and runs Playwright, on amd64, when the Go backend, the frontend, the suite or Keycloak change; collects the live checks |
 | `mobile-ci.yml` | the app's checks and tests, a release APK and an iOS simulator build, the Maestro flows on an emulator and the share on a simulator ([mobile development](../mobile/development.md)) |

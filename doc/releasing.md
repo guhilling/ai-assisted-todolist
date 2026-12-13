@@ -108,6 +108,12 @@ starts no workflow, GitHub's guard against runs starting runs. `release.yml` the
 job creates the GitHub Release with the generated notes, as for a tag pushed by hand, so no
 Release exists before its artifacts do.
 
+**What a pull request learns of it.** Contract CI runs the same comparison with the newest
+release on every pull request it runs on, through `release-version.py check` (#775). That fails
+only when oasdiff's changelog is not what the script reads, as a newer oasdiff could make it, which
+otherwise only the next release would find. A release it would refuse passes. Its summary says what
+a release cut with the pull request's API would be.
+
 **Under 0.x** `auto` gives a minor, whatever the API did; a patch may be asked for. **1.0.0 is not cut here**: it is released by hand, together, and a `major` asked for
 under 0.x is refused. From then on, the API decides.
 
