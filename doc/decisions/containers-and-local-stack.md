@@ -163,8 +163,8 @@ do with those.
 *Accepted · 2026-11-13 · #556*
 
 Revised in part on 2026-12-13 (#766): its image is built from SeaweedFS's release, since its own is
-on docker.io only ([no image comes from
-docker.io](#no-image-comes-from-dockerio-each-pinned-by-version-tag-and-digest)).
+on docker.io only
+([images come from registries without docker.io's pull limit](#images-come-from-registries-without-dockerios-pull-limit-pinned-by-digest-where-they-can-be)).
 
 **Decision.** The Go backend's end-to-end stack (`docker-compose.e2e.serverless.yml`) keeps its
 attachments in SeaweedFS, with an access key set, beside DynamoDB Local for the table. LocalStack
@@ -182,7 +182,7 @@ AWS's by `check-cors-rule.py`. The Go code's own tests still start LocalStack.
 younger than the others. **Rejected: one shared CORS file** for both stacks' scripts, as long as
 the check keeps both copies in step.
 
-## No image comes from docker.io, each pinned by version tag and digest
+## Images come from registries without docker.io's pull limit, pinned by digest where they can be
 
 *Accepted · 2026-12-13 · #766*
 
@@ -217,9 +217,11 @@ such as `24.24.0-alpine` are rebuilt under the same name; the tag keeps the vers
 dockerfile and docker-compose managers move tag and digest, and its custom managers the Go tests'
 constants and SeaweedFS's version (`.github/renovate.json`), checked with a dry run. Go's version is
 passed in from `go.mod`, so its image takes no digest. SeaweedFS's image is a little more to build:
-Compose builds it on every start, from cache once it has been built. SeaweedFS's release archive is
-fetched by version without a checksum, which Renovate could not move: it trusts GitHub's release
-over HTTPS, as the setup actions do, so that its updates stay automerged (Gunnar).
+Compose builds it on every start, from cache once it has been built, but BuildKit still asks GitHub
+whether the release archive has changed, since it has no checksum: a stack does not start while
+GitHub's releases cannot be reached. SeaweedFS's release archive is fetched by version without a
+checksum, which Renovate could not move: it trusts GitHub's release over HTTPS, as the setup actions
+do, so that its updates stay automerged (Gunnar).
 
 **Rejected: mirroring SeaweedFS into ghcr.io** by a weekly workflow, which needs write access to
 packages and still pulls docker.io; **keeping docker.io for SeaweedFS alone**, the one pull left to
