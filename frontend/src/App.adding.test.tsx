@@ -21,7 +21,7 @@ describe('adding a task', () => {
     startAdding('Buy milk')
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
-    await waitFor(() => expect(screen.getByLabelText('Mark "Buy milk" as done')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByLabelText('Mark “Buy milk” as done')).toBeInTheDocument())
     expect(bodyOf(fetchMock, 'POST')).toEqual({
       description: 'Buy milk',
       dueDate: isoIn(1),
@@ -184,7 +184,7 @@ describe('the keyboard shortcut', () => {
     // takes typing" -- where the shortcut must not swallow the letter.
     await renderSignedIn(stubApi({ me: ALICE, tasks: [task({ id: 47, description: 'A task' })] }))
 
-    fireEvent.keyDown(screen.getByLabelText('Mark "A task" as done'), { key: 'n' })
+    fireEvent.keyDown(screen.getByLabelText('Mark “A task” as done'), { key: 'n' })
 
     expect(screen.queryByLabelText('What needs doing')).not.toBeInTheDocument()
   })

@@ -69,8 +69,8 @@ describe("a task's due time on the board (#475)", () => {
   it('reads the due time aloud with the task', async () => {
     await render(<TaskFestApp variant={variants.dev} language="en" dependencies={dependencies()} />)
 
-    expect(await screen.findByLabelText('Edit "Join the stand-up", due Tokyo: 10:00, 04:00 here')).toBeOnTheScreen()
-    expect(screen.getByLabelText('Edit "Water the plants"')).toBeOnTheScreen()
+    expect(await screen.findByLabelText('Edit “Join the stand-up”, due Tokyo: 10:00, 04:00 here')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Edit “Water the plants”')).toBeOnTheScreen()
   })
 
   it('shows no time on a task without one', async () => {
@@ -109,7 +109,7 @@ describe("a task's due time changed in the app (#477)", () => {
     await render(<TaskFestApp variant={variants.dev} language="en" dependencies={withChanges} />)
     const user = userEvent.setup()
 
-    await user.press(await screen.findByRole('button', { name: /^Edit "Join the stand-up"/ }))
+    await user.press(await screen.findByRole('button', { name: /^Edit “Join the stand-up”/ }))
     await user.press(screen.getByRole('button', { name: 'No time' }))
     await user.press(screen.getByRole('button', { name: 'Save' }))
 

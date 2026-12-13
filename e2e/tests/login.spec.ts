@@ -87,7 +87,7 @@ test('signs an account in and manages its tasks', async ({ page }) => {
   const saved = page.waitForResponse(
     (response) => response.request().method() === 'PUT' && response.url().includes('/api/tasks/'),
   )
-  await page.getByLabel(`Mark "${description}" as done`).check()
+  await page.getByLabel(`Mark “${description}” as done`).check()
 
   const finished = await completedRow(page, description)
   await expect(finished.getByRole('checkbox')).toBeChecked()
@@ -117,7 +117,7 @@ test('deletes a task for good', async ({ page }) => {
   const deleted = page.waitForResponse(
     (response) => response.request().method() === 'DELETE' && response.url().includes('/api/tasks/'),
   )
-  await task.getByLabel(`Actions for "${description}"`).click()
+  await task.getByLabel(`Actions for “${description}”`).click()
   await task.getByRole('button', { name: 'Delete' }).click()
   await expect(task).toHaveCount(0)
 
@@ -137,12 +137,12 @@ test('edits a task in place and keeps the change', async ({ page }) => {
   await addTask(page, description, inDays(57))
 
   const task = page.locator('.task-row', { hasText: description })
-  await task.getByLabel(`Actions for "${description}"`).click()
+  await task.getByLabel(`Actions for “${description}”`).click()
   await task.getByRole('button', { name: 'Edit' }).click()
 
   // The row is a form now, named after the task it edits; the add row has fields of the same
   // names, so everything is addressed inside it.
-  const editor = page.getByRole('form', { name: `Edit "${description}"` })
+  const editor = page.getByRole('form', { name: `Edit “${description}”` })
   await expect(editor.getByRole('textbox', { name: 'Description' })).toBeFocused()
   await editor.getByRole('textbox', { name: 'Description' }).fill(corrected)
   await editor.getByRole('combobox', { name: 'Importance' }).selectOption('HIGH')
@@ -174,7 +174,7 @@ test('puts a deleted task back when undo is used', async ({ page }) => {
   const deleted = page.waitForResponse(
     (response) => response.request().method() === 'DELETE' && response.url().includes('/api/tasks/'),
   )
-  await task.getByLabel(`Actions for "${description}"`).click()
+  await task.getByLabel(`Actions for “${description}”`).click()
   await task.getByRole('button', { name: 'Delete' }).click()
   await expect(task).toHaveCount(0)
   expect((await deleted).ok()).toBe(true)

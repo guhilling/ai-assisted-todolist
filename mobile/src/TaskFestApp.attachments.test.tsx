@@ -199,7 +199,7 @@ describe("a task's files on the board (#274)", () => {
 
     await user.press(await screen.findByRole('button', { name: 'Open scan.pdf' }))
     await screen.findByText('Unable to open the file.')
-    await user.press(screen.getByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Water the plants”' }))
 
     expect(fetchTasks).toHaveBeenCalledTimes(1)
     expect(await screen.findByTestId('task-form')).toBeOnTheScreen()
@@ -279,7 +279,7 @@ describe("removing a task's files, in its editor (#274)", () => {
     await show(deps)
     const user = userEvent.setup()
 
-    await user.press(await screen.findByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(await screen.findByRole('button', { name: 'Edit “Water the plants”' }))
     await user.press(await screen.findByRole('button', { name: 'Remove scan.pdf' }))
 
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Remove scan.pdf' })).toBeNull())
@@ -294,7 +294,7 @@ describe("removing a task's files, in its editor (#274)", () => {
     await show(deps)
     const user = userEvent.setup()
 
-    await user.press(await screen.findByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(await screen.findByRole('button', { name: 'Edit “Water the plants”' }))
     await user.press(await screen.findByRole('button', { name: 'Remove scan.pdf' }))
 
     await waitFor(() =>
@@ -309,7 +309,7 @@ describe("removing a task's files, in its editor (#274)", () => {
     await screen.findByText('Completed (1)')
     await openCompleted()
 
-    await userEvent.setup().press(await screen.findByRole('button', { name: 'Edit "Water the plants"' }))
+    await userEvent.setup().press(await screen.findByRole('button', { name: 'Edit “Water the plants”' }))
 
     const editor = await screen.findByTestId('task-form')
     expect(within(editor).getByText('scan.pdf')).toBeOnTheScreen()
@@ -321,7 +321,7 @@ describe("removing a task's files, in its editor (#274)", () => {
     await show(dependencies({ attachments: { link: jest.fn(linkTo), remove } }))
     const user = userEvent.setup()
 
-    await user.press(await screen.findByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(await screen.findByRole('button', { name: 'Edit “Water the plants”' }))
     await user.press(await screen.findByRole('button', { name: 'Remove scan.pdf' }))
 
     expect(await screen.findByText('Unable to remove the file.')).toBeOnTheScreen()

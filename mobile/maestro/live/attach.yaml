@@ -16,7 +16,7 @@ name: Attach an image on qa
     visible: "Keep the receipt"
     timeout: 15000
 
-- tapOn: 'Edit "Keep the receipt"'
+- tapOn: 'Edit “Keep the receipt”'
 # The form's pills (#731) can push its attachments below the screen's edge.
 - scrollUntilVisible:
     element:

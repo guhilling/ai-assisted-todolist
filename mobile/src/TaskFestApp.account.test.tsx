@@ -413,8 +413,8 @@ describe('a lookup begun while the app signs out (#428)', () => {
     )
     const user = userEvent.setup()
 
-    await user.press(await screen.findByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Book the train" as done' }))
+    await user.press(await screen.findByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Book the train” as done' }))
     await act(async () => sessions.letGo())
 
     expect(await screen.findByRole('button', { name: 'Sign in with Keycloak' })).toBeOnTheScreen()
@@ -517,7 +517,7 @@ describe('an answer for the account signed out of (#428)', () => {
     const deps = twoAccounts({ changes: { create: jest.fn(), update: jest.fn(() => saved.promise), remove: jest.fn(), restore: jest.fn() } })
     const user = await showAdas(deps)
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Water the plants”' }))
     await user.press(screen.getByRole('button', { name: 'Save' }))
     await user.press(screen.getByRole('button', { name: 'Cancel' }))
     const stillBeas = await switchToBea(user, deps)
@@ -531,12 +531,12 @@ describe('an answer for the account signed out of (#428)', () => {
     const deps = twoAccounts({ changes: { create: jest.fn(), update: jest.fn(() => saved.promise), remove: jest.fn(), restore: jest.fn() } })
     const user = await showAdas(deps)
 
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
     const stillBeas = await switchToBea(user, deps)
     await act(async () => saved.answer({ ...water, state: 'DONE' }))
 
     stillBeas()
-    expect(screen.getByRole('checkbox', { name: 'Mark "Call the bank" as done' })).toBeEnabled()
+    expect(screen.getByRole('checkbox', { name: 'Mark “Call the bank” as done' })).toBeEnabled()
   })
 
   it('neither puts the task back on the next account’s board nor signs it out when refused', async () => {
@@ -544,7 +544,7 @@ describe('an answer for the account signed out of (#428)', () => {
     const deps = twoAccounts({ changes: { create: jest.fn(), update: jest.fn(() => saved.promise), remove: jest.fn(), restore: jest.fn() } })
     const user = await showAdas(deps)
 
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
     const stillBeas = await switchToBea(user, deps)
     await act(async () => saved.refuse(new SignedOutError()))
 
@@ -556,7 +556,7 @@ describe('an answer for the account signed out of (#428)', () => {
     const deps = twoAccounts({ changes: { create: jest.fn(), update: jest.fn(), remove: jest.fn(() => removed.promise), restore: jest.fn() } })
     const user = await showAdas(deps)
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Water the plants”' }))
     await user.press(screen.getByRole('button', { name: 'Delete' }))
     const stillBeas = await switchToBea(user, deps)
     await act(async () => removed.answer())
@@ -572,7 +572,7 @@ describe('an answer for the account signed out of (#428)', () => {
     })
     const user = await showAdas(deps)
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Water the plants”' }))
     await user.press(screen.getByRole('button', { name: 'Delete' }))
     await user.press(await screen.findByRole('button', { name: 'Undo' }))
     const stillBeas = await switchToBea(user, deps)
@@ -589,7 +589,7 @@ describe('an answer for the account signed out of (#428)', () => {
     })
     const user = await showAdas(deps)
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Water the plants”' }))
     await user.press(screen.getByRole('button', { name: 'Take a photo' }))
     await user.press(screen.getByRole('button', { name: 'Cancel' }))
     const stillBeas = await switchToBea(user, deps)
@@ -607,7 +607,7 @@ describe('an answer for the account signed out of (#428)', () => {
     })
     const user = await showAdas(deps)
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Water the plants”' }))
     await user.press(screen.getByRole('button', { name: 'Take a photo' }))
     await user.press(screen.getByRole('button', { name: 'Cancel' }))
     const stillBeas = await switchToBea(user, deps)
@@ -649,7 +649,7 @@ describe('an answer for the account signed out of (#428)', () => {
     })
     const user = await showAdas(deps)
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Water the plants”' }))
     await user.press(await screen.findByRole('button', { name: 'Remove scan.pdf' }))
     await user.press(screen.getByRole('button', { name: 'Cancel' }))
     const stillBeas = await switchToBea(user, deps)
@@ -713,7 +713,7 @@ describe('an answer for the account signed out of, found in review (#428)', () =
     })
     const user = await showAdas(deps)
 
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
     await user.press(screen.getByRole('button', { name: 'Account' }))
     await confirmDelete(user)
     await act(async () => saved.refuse(new SignedOutError()))
@@ -740,11 +740,11 @@ describe('an answer for the account signed out of, found in review (#428)', () =
     })
     const user = await showAdas(deps)
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Water the plants”' }))
     await user.press(screen.getByRole('button', { name: 'Take a photo' }))
     await user.press(screen.getByRole('button', { name: 'Cancel' }))
     await switchToBea(user, deps)
-    await user.press(screen.getByRole('button', { name: 'Edit "Call the bank"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Call the bank”' }))
     const editor = await screen.findByTestId('task-form')
     expect(within(editor).queryByText('Uploading photo.jpg')).toBeNull()
     await user.press(within(editor).getByRole('button', { name: 'Choose a file' }))

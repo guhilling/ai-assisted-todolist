@@ -38,9 +38,9 @@ test('attaches a PDF and an image, opens them, and removes them', async ({ page 
   const row = page.locator('.task-row', { hasText: description })
   await expect(row).toBeVisible()
 
-  await row.getByLabel(`Actions for "${description}"`).click()
+  await row.getByLabel(`Actions for “${description}”`).click()
   await row.getByRole('button', { name: 'Edit', exact: true }).click()
-  const editor = page.getByRole('form', { name: `Edit "${description}"` })
+  const editor = page.getByRole('form', { name: `Edit “${description}”` })
   await expect(editor.getByText(/PDF or image, up to 10 MB/)).toBeVisible()
 
   // The upload: announce, a PUT straight to storage, confirm. A refused PUT -- CORS, or a signature
@@ -75,7 +75,7 @@ test('attaches a PDF and an image, opens them, and removes them', async ({ page 
   // Tidy: the task itself goes as well, so neither the Compose database nor qa's accounts fill up.
   // The row disappears before the request is sent, so the test waits for the server's answer;
   // ending first would close the page and cancel the DELETE.
-  await reloaded.getByLabel(`Actions for "${description}"`).click()
+  await reloaded.getByLabel(`Actions for “${description}”`).click()
   const deleted = page.waitForResponse(
     (response) => response.request().method() === 'DELETE' && response.url().includes('/api/tasks/'),
   )

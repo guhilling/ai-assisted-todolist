@@ -58,10 +58,10 @@ export async function renderSignedIn(fetchMock: ApiStub) {
 
 /** The `<li>` for one task, so per-row controls can be addressed unambiguously. */
 export function rowFor(description: string) {
-  const checkbox = screen.getByLabelText(`Mark "${description}" as done`)
+  const checkbox = screen.getByLabelText(`Mark “${description}” as done`)
   const row = checkbox.closest('li')
   if (!row) {
-    throw new Error(`No row found for "${description}"`)
+    throw new Error(`No row found for “${description}”`)
   }
   return row
 }
@@ -69,7 +69,7 @@ export function rowFor(description: string) {
 /** Opens a row's overflow menu, as a user must before its actions are reachable. */
 export function openMenu(description: string) {
   // jsdom implements summary-toggles-details, so the click alone opens it.
-  fireEvent.click(within(rowFor(description)).getByLabelText(`Actions for "${description}"`))
+  fireEvent.click(within(rowFor(description)).getByLabelText(`Actions for “${description}”`))
   return within(rowFor(description))
 }
 

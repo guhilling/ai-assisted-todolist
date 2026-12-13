@@ -21,7 +21,7 @@ describe('completing a task', () => {
     })
     await renderSignedIn(fetchMock)
 
-    fireEvent.click(screen.getByLabelText('Mark "Pay the invoice" as done'))
+    fireEvent.click(screen.getByLabelText('Mark “Pay the invoice” as done'))
 
     await waitFor(() => expect(screen.getByText('Completed (1)')).toBeInTheDocument())
     expect(bodyOf(fetchMock, 'PUT')).toEqual({
@@ -30,7 +30,7 @@ describe('completing a task', () => {
       importance: 'MEDIUM',
       state: 'DONE',
     })
-    expect(screen.getByLabelText('Mark "Pay the invoice" as done')).toBeChecked()
+    expect(screen.getByLabelText('Mark “Pay the invoice” as done')).toBeChecked()
   })
 
   it('completes a task whose due date has already passed', async () => {
@@ -42,7 +42,7 @@ describe('completing a task', () => {
     })
     await renderSignedIn(fetchMock)
 
-    fireEvent.click(screen.getByLabelText('Mark "Late thing" as done'))
+    fireEvent.click(screen.getByLabelText('Mark “Late thing” as done'))
 
     await waitFor(() => expect(screen.getByText('Completed (1)')).toBeInTheDocument())
     expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ dueDate: overdue, state: 'DONE' })
@@ -56,7 +56,7 @@ describe('completing a task', () => {
     })
     await renderSignedIn(fetchMock)
 
-    fireEvent.click(screen.getByLabelText('Mark "Done thing" as done'))
+    fireEvent.click(screen.getByLabelText('Mark “Done thing” as done'))
 
     await waitFor(() => expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ state: 'TODO' }))
     await waitFor(() => expect(screen.queryByText(/^Completed/)).not.toBeInTheDocument())
@@ -79,10 +79,10 @@ describe('completing a task', () => {
     })
     await renderSignedIn(fetchMock)
 
-    fireEvent.click(screen.getByLabelText('Mark "Stubborn thing" as done'))
+    fireEvent.click(screen.getByLabelText('Mark “Stubborn thing” as done'))
 
     await waitFor(() => expect(screen.getByText('Unable to update task.')).toBeInTheDocument())
-    expect(screen.getByLabelText('Mark "Stubborn thing" as done')).not.toBeChecked()
+    expect(screen.getByLabelText('Mark “Stubborn thing” as done')).not.toBeChecked()
   })
 
   it('leaves the other tasks alone when one changes state', async () => {
@@ -96,9 +96,9 @@ describe('completing a task', () => {
     })
     await renderSignedIn(fetchMock)
 
-    fireEvent.click(screen.getByLabelText('Mark "First" as done'))
+    fireEvent.click(screen.getByLabelText('Mark “First” as done'))
 
-    await waitFor(() => expect(screen.getByLabelText('Mark "First" as done')).toBeChecked())
-    expect(screen.getByLabelText('Mark "Second" as done')).not.toBeChecked()
+    await waitFor(() => expect(screen.getByLabelText('Mark “First” as done')).toBeChecked())
+    expect(screen.getByLabelText('Mark “Second” as done')).not.toBeChecked()
   })
 })

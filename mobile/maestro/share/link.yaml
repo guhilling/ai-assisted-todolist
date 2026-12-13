@@ -19,5 +19,5 @@ name: Share a link into the app
 - scrollUntilVisible:
     element: "Open An article worth reading"
     timeout: 15000
-- assertVisible: 'Edit "An article worth reading"'
+- assertVisible: 'Edit “An article worth reading”'
 - takeScreenshot: 36-shared-link-added

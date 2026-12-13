@@ -52,7 +52,7 @@ describe('attaching while adding a task', () => {
     fireEvent.click(row.getByRole('button', { name: /^Add$/ }))
 
     await waitFor(() => expect(StorageXhr.urls).toHaveLength(2))
-    const taskRow = (await screen.findByLabelText('Mark "Pay the bill" as done')).closest('li') as HTMLElement
+    const taskRow = (await screen.findByLabelText('Mark “Pay the bill” as done')).closest('li') as HTMLElement
     await waitFor(() => expect(within(taskRow).getByRole('button', { name: 'Open scan.pdf' })).toBeInTheDocument())
     // Everything went, so the add row closes, as the app's form does (#383).
     expect(screen.queryByLabelText('What needs doing')).not.toBeInTheDocument()
@@ -155,7 +155,7 @@ describe('attaching while adding a task', () => {
     expect(
       await row.findByText('photo.png was not attached: you already have as many attachments as you can. Remove one first.'),
     ).toBeInTheDocument()
-    const taskRow = screen.getByLabelText('Mark "Pay the bill" as done').closest('li') as HTMLElement
+    const taskRow = screen.getByLabelText('Mark “Pay the bill” as done').closest('li') as HTMLElement
     await waitFor(() => expect(within(taskRow).getByRole('button', { name: 'Open scan.pdf' })).toBeInTheDocument())
   })
 })
@@ -221,11 +221,11 @@ describe('choosing several files in the editor', () => {
     })
     globalThis.fetch = fetchMock as unknown as typeof fetch
     render(<App />)
-    const label = await screen.findByLabelText('Mark "One left" as done')
+    const label = await screen.findByLabelText('Mark “One left” as done')
     const taskRow = within(label.closest('li') as HTMLElement)
-    fireEvent.click(taskRow.getByLabelText('Actions for "One left"'))
+    fireEvent.click(taskRow.getByLabelText('Actions for “One left”'))
     fireEvent.click(taskRow.getByRole('button', { name: 'Edit' }))
-    const editor = within(screen.getByRole('form', { name: 'Edit "One left"' }))
+    const editor = within(screen.getByRole('form', { name: 'Edit “One left”' }))
 
     fireEvent.change(editor.getByLabelText('choose a file'), { target: { files: [pdf(), png()] } })
 

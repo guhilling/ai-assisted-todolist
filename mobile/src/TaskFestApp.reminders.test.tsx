@@ -30,7 +30,7 @@ describe('the due-day reminders, from the app (#273)', () => {
     const reminders = scheduler('granted')
     const { user } = await start({ reminders })
 
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
     await screen.findByText('Completed (1)')
 
     expect(reminders.replace).toHaveBeenLastCalledWith([{ at: at8(11), title: '1 task due today', wallClock: '2026-10-11T08:00' }])

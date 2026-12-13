@@ -33,13 +33,13 @@ function task(overrides: Record<string, unknown> = {}) {
 
 /** The row's queries, so a file's controls can be addressed unambiguously. */
 function rowFor(description: string) {
-  return within(screen.getByLabelText(`Mark "${description}" as done`).closest('li') as HTMLElement)
+  return within(screen.getByLabelText(`Mark “${description}” as done`).closest('li') as HTMLElement)
 }
 
 function openEditor(description: string) {
-  fireEvent.click(rowFor(description).getByLabelText(`Actions for "${description}"`))
+  fireEvent.click(rowFor(description).getByLabelText(`Actions for “${description}”`))
   fireEvent.click(rowFor(description).getByRole('button', { name: 'Edit' }))
-  return within(screen.getByRole('form', { name: `Edit "${description}"` }))
+  return within(screen.getByRole('form', { name: `Edit “${description}”` }))
 }
 
 function pdfFile(name = 'Scan.pdf') {

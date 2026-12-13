@@ -139,9 +139,9 @@ export const en = {
     adding: 'Adding…',
   },
   editor: {
-    label: (description: string) => `Edit "${description}"`,
+    label: (description: string) => `Edit “${description}”`,
     /** A row with a due time, read aloud (#475): the app's, whose row button hides its text. */
-    labelWithTime: (description: string, time: string) => `Edit "${description}", due ${time}`,
+    labelWithTime: (description: string, time: string) => `Edit “${description}”, due ${time}`,
     description: 'Description',
     cancel: 'Cancel',
     save: 'Save',
@@ -176,8 +176,8 @@ export const en = {
     levels: { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High' } as Record<TaskImportance, string>,
   },
   row: {
-    markDone: (description: string) => `Mark "${description}" as done`,
-    actions: (description: string) => `Actions for "${description}"`,
+    markDone: (description: string) => `Mark “${description}” as done`,
+    actions: (description: string) => `Actions for “${description}”`,
     edit: 'Edit',
     /** The week view's way to a task's popup from its menu (#728). */
     details: 'Details',

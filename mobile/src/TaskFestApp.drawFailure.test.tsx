@@ -70,7 +70,7 @@ describe('an error while the board is drawn (#687)', () => {
     await render(<TaskFestApp variant={variants.dev} language="en" dependencies={dependencies()} />)
     mockBroken.form = true
 
-    await user.press(await screen.findByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(await screen.findByRole('button', { name: 'Edit “Water the plants”' }))
     expect(await screen.findByText(FAILED)).toBeOnTheScreen()
     await user.press(screen.getByRole('button', { name: 'Try again' }))
 

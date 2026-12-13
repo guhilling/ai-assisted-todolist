@@ -20,7 +20,7 @@ describe('a session that ran out while the app was away', () => {
     })
     await render(<TaskFestApp variant={variants.dev} language="en" dependencies={deps} />)
     const user = userEvent.setup()
-    await user.press(await screen.findByRole('button', { name: 'Edit "Book the train"' }))
+    await user.press(await screen.findByRole('button', { name: 'Edit “Book the train”' }))
     await user.press(screen.getByRole('button', { name: 'Delete' }))
     expect(screen.getByText('Task deleted')).toBeOnTheScreen()
 
@@ -45,7 +45,7 @@ describe('a session that ran out while the app was away', () => {
     })
     await render(<TaskFestApp variant={variants.dev} language="en" dependencies={deps} />)
     const user = userEvent.setup()
-    await user.press(await screen.findByRole('button', { name: 'Edit "Book the train"' }))
+    await user.press(await screen.findByRole('button', { name: 'Edit “Book the train”' }))
     await user.press(screen.getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText(catalogues.en.errors.deleteTask)).toBeOnTheScreen()
 

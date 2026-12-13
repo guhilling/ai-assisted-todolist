@@ -100,6 +100,13 @@ describe('the texts that depend on a value', () => {
     expect(de.row.actions('Pass erneuern')).toBe('Aktionen für „Pass erneuern“')
   })
 
+  it('quote a task description in English with typographic quotes, as German does (#763)', () => {
+    expect(en.editor.label('Renew the passport')).toBe('Edit “Renew the passport”')
+    expect(en.editor.labelWithTime('Renew the passport', '09:00')).toBe('Edit “Renew the passport”, due 09:00')
+    expect(en.row.markDone('Renew the passport')).toBe('Mark “Renew the passport” as done')
+    expect(en.row.actions('Renew the passport')).toBe('Actions for “Renew the passport”')
+  })
+
   it('name a paused environment, or say this one', () => {
     expect(de.paused.message('QA')).toBe('Die Umgebung QA ist gerade pausiert.')
     expect(de.paused.message(null)).toBe('Diese Umgebung ist gerade pausiert.')

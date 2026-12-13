@@ -15,6 +15,6 @@ name: Share text into the app
 - takeScreenshot: 30-shared-text
 - tapOn: "Add"
 - extendedWaitUntil:
-    visible: 'Edit "Read the article https://example.com/a"'
+    visible: 'Edit “Read the article https://example.com/a”'
     timeout: 15000
 - takeScreenshot: 31-shared-text-added

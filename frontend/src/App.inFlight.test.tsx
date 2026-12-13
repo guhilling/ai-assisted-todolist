@@ -35,7 +35,7 @@ function holdingPuts(options: StubApiOptions) {
 /** Lets an answer reach the board before the next is given; a failure takes fewer steps than a success. */
 const settle = () => act(() => new Promise((done) => setTimeout(done, 0)))
 
-const checkbox = (description: string) => screen.getByLabelText(`Mark "${description}" as done`)
+const checkbox = (description: string) => screen.getByLabelText(`Mark “${description}” as done`)
 
 beforeEach(() => {
   vi.restoreAllMocks()
@@ -161,7 +161,7 @@ describe('a task deleted while its saves are on their way', () => {
     fireEvent.click(checkbox('Gone meanwhile'))
     await waitFor(() => expect(held).toHaveLength(1))
     fireEvent.click(openMenu('Gone meanwhile').getByRole('button', { name: 'Delete' }))
-    await waitFor(() => expect(screen.queryByLabelText('Mark "Gone meanwhile" as done')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByLabelText('Mark “Gone meanwhile” as done')).not.toBeInTheDocument())
 
     held[0].answer(200, task({ id: 58, description: 'Gone meanwhile', state: 'DONE' }))
     await settle()
@@ -178,7 +178,7 @@ describe('a task deleted while its saves are on their way', () => {
     fireEvent.click(checkbox('Deleted first'))
     await waitFor(() => expect(held).toHaveLength(1))
     fireEvent.click(openMenu('Deleted first').getByRole('button', { name: 'Delete' }))
-    await waitFor(() => expect(screen.queryByLabelText('Mark "Deleted first" as done')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByLabelText('Mark “Deleted first” as done')).not.toBeInTheDocument())
 
     // The server applied the delete first.
     held[0].answer(404)
@@ -193,17 +193,17 @@ describe('an editor that is saving', () => {
     const { fetchMock, held } = holdingPuts({ me: ALICE, tasks: [task({ id: 53, description: 'Slow save' })] })
     await renderSignedIn(fetchMock)
     fireEvent.click(openMenu('Slow save').getByRole('button', { name: 'Edit' }))
-    const editor = within(screen.getByRole('form', { name: 'Edit "Slow save"' }))
+    const editor = within(screen.getByRole('form', { name: 'Edit “Slow save”' }))
 
     fireEvent.click(editor.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(held).toHaveLength(1))
 
     expect(editor.getByRole('button', { name: 'Cancel' })).toBeDisabled()
     fireEvent.keyDown(editor.getByLabelText('Description'), { key: 'Escape' })
-    expect(screen.getByRole('form', { name: 'Edit "Slow save"' })).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Edit “Slow save”' })).toBeInTheDocument()
 
     held[0].answer(200, task({ id: 53, description: 'Slow save' }))
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit "Slow save"' })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit “Slow save”' })).not.toBeInTheDocument())
   })
 
   it('keeps a file confirmed while the save was on its way', async () => {
@@ -214,7 +214,7 @@ describe('an editor that is saving', () => {
     })
     await renderSignedIn(fetchMock)
     fireEvent.click(openMenu('Filed meanwhile').getByRole('button', { name: 'Edit' }))
-    const editor = within(screen.getByRole('form', { name: 'Edit "Filed meanwhile"' }))
+    const editor = within(screen.getByRole('form', { name: 'Edit “Filed meanwhile”' }))
 
     fireEvent.click(editor.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(held).toHaveLength(1))
@@ -226,7 +226,7 @@ describe('an editor that is saving', () => {
     // Processed before the file was confirmed, so it lists none.
     held[0].answer(200, { ...task({ id: 54, description: 'Filed meanwhile' }), attachments: [] })
 
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit "Filed meanwhile"' })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit “Filed meanwhile”' })).not.toBeInTheDocument())
     expect(within(rowFor('Filed meanwhile')).getByText('Scan.pdf')).toBeInTheDocument()
   })
 })

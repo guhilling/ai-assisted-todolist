@@ -48,7 +48,7 @@ function dependencies(overrides: Partial<Dependencies> = {}): Dependencies {
 async function editTask(deps: Dependencies) {
   await render(<TaskFestApp variant={variantOf('dev', {})} language="en" dependencies={deps} />)
   const user = userEvent.setup()
-  await user.press(await screen.findByRole('button', { name: 'Edit "Water the plants"' }))
+  await user.press(await screen.findByRole('button', { name: 'Edit “Water the plants”' }))
   return { user, editor: await screen.findByTestId('task-form') }
 }
 
@@ -149,7 +149,7 @@ describe('attaching a file in the editor (#274)', () => {
     )
     await screen.findByText('Completed (1)')
     await openCompleted()
-    await userEvent.setup().press(screen.getByRole('button', { name: 'Edit "Water the plants"' }))
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Edit “Water the plants”' }))
     const editor = await screen.findByTestId('task-form')
 
     expect(within(editor).queryByRole('button', { name: 'Choose a file' })).toBeNull()
@@ -267,7 +267,7 @@ describe('attaching, while other things happen (#274)', () => {
     await within(editor).findByText('Uploading photo.jpg')
     await user.press(within(editor).getByRole('button', { name: 'Cancel' }))
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Pay the bill"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Pay the bill”' }))
 
     const second = await screen.findByTestId('task-form')
     expect(within(second).queryByText('Uploading photo.jpg')).toBeNull()

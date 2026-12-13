@@ -37,7 +37,7 @@ describe('the week view’s task popup (#728)', () => {
   it('opens from a row’s menu too, the keyboard’s way', async () => {
     await showWeek([task({ id: 1, description: 'Dentist', dueDate: TODAY })])
 
-    fireEvent.click(screen.getByLabelText('Actions for "Dentist"'))
+    fireEvent.click(screen.getByLabelText('Actions for “Dentist”'))
     fireEvent.click(screen.getByRole('button', { name: 'Details' }))
 
     expect(popup().getByRole('heading', { name: 'Dentist' })).toBeInTheDocument()
@@ -115,7 +115,7 @@ describe('the week view’s task popup (#728)', () => {
     fireEvent.click(screen.getByText('Dentist'))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByRole('form', { name: 'Edit "Dentist"' })).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Edit “Dentist”' })).toBeInTheDocument()
   })
 })
 
@@ -161,7 +161,7 @@ describe('the popup while a task is edited in it (#728)', () => {
 describe('where focus goes when the popup closes (#728)', () => {
   it('back to the row’s menu when it was opened by Details, which closes with the menu', async () => {
     await showWeek([task({ id: 1, description: 'Dentist', dueDate: TODAY })])
-    const menu = screen.getByLabelText('Actions for "Dentist"')
+    const menu = screen.getByLabelText('Actions for “Dentist”')
     fireEvent.click(menu)
     const details = screen.getByRole('button', { name: 'Details' })
     details.focus()

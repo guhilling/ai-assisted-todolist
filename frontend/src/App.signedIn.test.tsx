@@ -217,7 +217,7 @@ describe('an expired session', () => {
     })
     await renderSignedIn(fetchMock)
 
-    fireEvent.click(screen.getByLabelText('Mark "Late night" as done'))
+    fireEvent.click(screen.getByLabelText('Mark “Late night” as done'))
 
     await waitFor(() => expect(screen.getByText(/your session has expired/i)).toBeInTheDocument())
     expect(screen.getByRole('link', { name: /sign in with google/i })).toBeInTheDocument()
