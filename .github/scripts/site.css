@@ -4,8 +4,8 @@
  * A separate file rather than a string inside the generator, so it can be read and edited as
  * CSS. The palette is the same one doc/images/generate.py draws the diagrams and the logo with,
  * which is why the artwork sits on these pages without looking pasted on: the one Gunnar's sites
- * and apps share, every colour from it (#701). The colours below come from guhilling/design's
- * theme taskfest, as the app's do (frontend/scripts/colours.mjs).
+ * and apps share (#701). The colour tokens below come from guhilling/design's theme taskfest,
+ * as the app's do (frontend/scripts/colours.mjs).
  */
 
 :root {

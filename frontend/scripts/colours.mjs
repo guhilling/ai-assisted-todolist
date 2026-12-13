@@ -11,7 +11,7 @@
  * `--color-<role>` properties: the design-sync build reads App.css's values for its tokens, and
  * uses `data-theme` for the scheme, where design uses it for the theme (Gunnar, 2026-12-13).
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
@@ -60,23 +60,35 @@ export const SITE = {
 }
 
 const SCHEMES = ['light', 'dark']
+const COLOUR = /^#[0-9a-f]{6}$/i
+
+/** The theme TaskFest wears, out of design's themes.json; throws when the package has none. */
+export function themeOf(themes) {
+  if (!Object.hasOwn(themes, THEME)) throw new Error(`@guhilling/design has no theme ${THEME}`)
+  return themes[THEME]
+}
 
 /**
  * Each token's value in one scheme, and where it came from (a role, or `palette <name>`).
- * Throws on a role the theme lacks or a colour the palette lacks, naming the token.
+ * Throws, naming the token, on a role the theme lacks, a colour the palette lacks, a source
+ * without this scheme, or a value that is no colour.
  */
 export function tokens(sources, scheme, theme, palette) {
+  const colour = (token, from, table, name) => {
+    const value = table && Object.hasOwn(table, name) ? table[name] : undefined
+    if (value === undefined) throw new Error(`${token}: no ${from} ${name}`)
+    if (!COLOUR.test(value)) throw new Error(`${token}: ${from} ${name} is ${value}, no colour`)
+    return value
+  }
   const resolve = (token, source) => {
     if (typeof source === 'string') {
-      const value = theme[scheme][source]
-      if (value === undefined) throw new Error(`${token}: no role ${source} in the theme`)
-      return { value, from: source }
+      return { value: colour(token, `role in the ${scheme} theme:`, theme[scheme], source), from: source }
     }
-    if ('palette' in source) {
-      const value = palette[source.palette]
-      if (value === undefined) throw new Error(`${token}: no palette colour ${source.palette}`)
-      return { value, from: `palette ${source.palette}` }
+    if (source && Object.hasOwn(source, 'palette')) {
+      return { value: colour(token, 'palette colour', palette, source.palette),
+               from: `palette ${source.palette}` }
     }
+    if (!source || !Object.hasOwn(source, scheme)) throw new Error(`${token}: no source for ${scheme}`)
     return resolve(token, source[scheme])
   }
   return Object.fromEntries(Object.entries(sources).map(([token, source]) =>
@@ -85,22 +97,26 @@ export function tokens(sources, scheme, theme, palette) {
 
 /**
  * The stylesheet with the tokens written between its markers, in both schemes; at the start
- * marker's indentation, one declaration a line, its source in a comment. Throws unless each
- * marker is there exactly once.
+ * marker's indentation and with its line ending, one declaration a line, its source in a
+ * comment. Throws unless each marker is there exactly once.
  */
 export function rewrite(css, sources, theme, palette) {
   return SCHEMES.reduce((text, scheme) => {
     const start = `/* colours:${scheme}:start`
-    const end = `/* colours:${scheme}:end */`
-    const pattern = new RegExp(`^([ \\t]*)(${escape(start)}[^\\n]*\\*/\\n)[\\s\\S]*?^[ \\t]*${escape(end)}`, 'gm')
+    const end = `/* colours:${scheme}:end`
+    const pattern = new RegExp(
+      `^([ \\t]*)${escape(start)}[^\\r\\n]*\\*/(\\r?\\n)[\\s\\S]*?^[ \\t]*${escape(end)}[^\\r\\n]*\\*/`, 'gm')
     const found = [...text.matchAll(pattern)]
     if (found.length !== 1) {
       throw new Error(`the stylesheet needs ${start} ... ${end} once, not ${found.length} times`)
     }
-    const [, indent, opening] = found[0]
+    const [block, indent, newline] = found[0]
+    const opening = block.slice(0, block.indexOf(newline) + newline.length)
+    const closing = block.slice(block.lastIndexOf(newline) + newline.length)
     const lines = Object.entries(tokens(sources, scheme, theme, palette))
-      .map(([token, { value, from }]) => `${indent}--${token}: ${value}; /* ${from} */\n`)
-    return text.replace(pattern, () => `${indent}${opening}${lines.join('')}${indent}${end}`)
+      .map(([token, { value, from }]) => `${indent}--${token}: ${value}; /* ${from} */${newline}`)
+    const at = found[0].index
+    return text.slice(0, at) + opening + lines.join('') + closing + text.slice(at + block.length)
   }, css)
 }
 
@@ -111,7 +127,7 @@ function escape(text) {
 /** Rewrites App.css and site.css from the installed package. */
 function main() {
   const require = createRequire(import.meta.url)
-  const theme = require('@guhilling/design/themes.json')[THEME]
+  const theme = themeOf(require('@guhilling/design/themes.json'))
   const palette = require('@guhilling/design/palette.json')
   for (const [file, sources] of [['../src/App.css', APP], ['../../.github/scripts/site.css', SITE]]) {
     const path = new URL(file, import.meta.url)
@@ -119,4 +135,8 @@ function main() {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main()
+// Run as a script, not imported by the test; compared as real paths, since node resolves a
+// symlink in import.meta.url but not in argv.
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+  main()
+}
