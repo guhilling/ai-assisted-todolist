@@ -65,6 +65,15 @@
       "depNameTemplate": "seaweedfs/seaweedfs",
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "oasdiff, which Contract CI and cut-release.yml both install from this one pin, from its GitHub release because its image is on docker.io only (#770). A variable of a shell script, which no built-in manager reads.",
+      "managerFilePatterns": ["/^\\.github/scripts/install-oasdiff\\.sh$/"],
+      "matchStrings": ["OASDIFF_VERSION=(?<currentValue>\\S+)"],
+      "depNameTemplate": "oasdiff/oasdiff",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.*)$"
     }
   ],
   "packageRules": [

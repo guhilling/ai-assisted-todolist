@@ -215,14 +215,19 @@ class ReasonTest(unittest.TestCase):
 class SameOasdiffTest(unittest.TestCase):
     """The release decides with the oasdiff Contract CI gates with (#297, #559)."""
 
-    def test_both_workflows_use_one_oasdiff_version(self):
-        workflows = pathlib.Path(__file__).parents[1] / "workflows"
-        versions = {
-            name: set(re.findall(r"tufin/oasdiff:(\S+)", (workflows / name).read_text()))
-            for name in ("contract-ci.yml", "cut-release.yml")
-        }
-        self.assertEqual(len(versions["contract-ci.yml"]), 1, versions)
-        self.assertEqual(versions["cut-release.yml"], versions["contract-ci.yml"])
+    def test_both_workflows_install_the_one_pinned_oasdiff(self):
+        # One pin, in the script both run, which installs oasdiff from its GitHub release; neither
+        # runs it any other way, such as docker.io's image, whose pull limit fails a run (#770).
+        scripts = pathlib.Path(__file__).parent
+        install = (scripts / "install-oasdiff.sh").read_text()
+        # As .github/renovate.json's manager reads it, so that the two cannot disagree.
+        pins = re.findall(r"OASDIFF_VERSION=(\S+)", install)
+        self.assertEqual(len(pins), 1, pins)
+        for name in ("contract-ci.yml", "cut-release.yml"):
+            with self.subTest(name):
+                workflow = (scripts.parent / "workflows" / name).read_text()
+                self.assertIn("run: .github/scripts/install-oasdiff.sh", workflow)
+                self.assertNotRegex(workflow, r"docker://\S*oasdiff")
 
     def test_both_workflows_use_the_contracts_levels(self):
         # A check whose level the contract sets (#632) must weigh the same in the gate and in the

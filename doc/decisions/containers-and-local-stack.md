@@ -186,6 +186,10 @@ the check keeps both copies in step.
 
 *Accepted · 2026-12-13 · #766*
 
+Revised in part on 2026-12-13 (#770): oasdiff, the exception below, runs from its GitHub release
+now (`.github/scripts/install-oasdiff.sh`), so CI pulls nothing from docker.io. Renovate moves its
+version, and its archive is checked against the checksums.txt the same release publishes.
+
 **Decision** (Gunnar). Every image the stacks, the builds, the tests and CI's actions pull comes
 from a registry without docker.io's pull limit, pinned by its version tag and its digest:
 
