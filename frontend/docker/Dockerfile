@@ -14,8 +14,11 @@ ENV VITE_TASKFEST_VERSION=$VITE_TASKFEST_VERSION
 RUN npm run build
 
 # Red Hat's hardened Apache image: non-root on 8080, and no shell in it at all, so anything
-# the runtime needs has to be COPYed in rather than assembled with RUN.
-FROM registry.access.redhat.com/hi/httpd:2
+# the runtime needs has to be COPYed in rather than assembled with RUN. From quay.io, where Red Hat's
+# Hummingbird project publishes the same image as registry.access.redhat.com/hi/, but without the
+# login service a pull there depends on (#765). The digest pins one build, since Red Hat rebuilds
+# about once a day under the same tag; Renovate moves both.
+FROM quay.io/hummingbird/httpd:2.4.72@sha256:174f65de4ee43361a5558f6b0b20458090dc276b09d1917f140da3f1092acb9f
 COPY docker/httpd.conf /etc/httpd/conf.d/taskfest.conf
 # Where httpd.conf proxies /api/ to: the Go backend's plain HTTP server, as the end-to-end stack
 # runs it, unless a stack names another.
