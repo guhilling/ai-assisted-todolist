@@ -186,16 +186,24 @@ the check keeps both copies in step.
 
 *Accepted · 2026-12-13 · #766*
 
-**Decision** (Gunnar). Every image the stacks, the builds and the tests pull comes from a registry
-without docker.io's pull limit, pinned by its version tag and its digest:
+**Decision** (Gunnar). Every image the stacks, the builds, the tests and CI's actions pull comes
+from a registry without docker.io's pull limit, pinned by its version tag and its digest:
 
 | Image | From | Where |
 | --- | --- | --- |
-| Node, Alpine, Go | `public.ecr.aws/docker/library/*`, AWS's mirror of Docker's official images | the build stages, `serverless/build.sh` |
+| Node, Go | `public.ecr.aws/docker/library/*`, AWS's mirror of Docker's official images | the build stages, `serverless/build.sh` |
+| Alpine | the same mirror | SeaweedFS's fetch stage |
 | DynamoDB Local, the AWS CLI, LocalStack | ECR Public, where AWS and LocalStack publish them | the end-to-end stack, the Go tests |
 | curl | `quay.io/curl/curl`, the curl project's own | the end-to-end stack |
 | httpd | `quay.io/hummingbird/httpd` (#765) | the frontend image |
 | SeaweedFS | built from its GitHub release onto Google's distroless (`e2e/seaweedfs/Dockerfile`) | the end-to-end stack |
+| Trivy | `public.ecr.aws/aquasecurity/trivy`, where Aqua publishes it | Tofu CI |
+| Google's distroless, Keycloak | gcr.io and quay.io, as before | the backend's and SeaweedFS's images, the end-to-end stack |
+
+Testcontainers' Ryuk, which cleans up after a Go test run that died, is on docker.io only, so CI
+runs the Go tests without it (`TESTCONTAINERS_RYUK_DISABLED`): each test ends its own container, and
+the runner goes with the job. oasdiff, whose image is on docker.io only too, is the one exception
+left, until #770 runs it from its release.
 
 **Why.** docker.io lets an address pull 100 times in six hours without an account, and CI's runners
 pull without one; a refused pull fails a pull request that changed nothing about the image, as a
@@ -209,9 +217,9 @@ such as `24.24.0-alpine` are rebuilt under the same name; the tag keeps the vers
 dockerfile and docker-compose managers move tag and digest, and its custom managers the Go tests'
 constants and SeaweedFS's version (`.github/renovate.json`), checked with a dry run. Go's version is
 passed in from `go.mod`, so its image takes no digest. SeaweedFS's image is a little more to build:
-a fetch and an unpack before a stack's first start. Google's distroless and Keycloak's image come
-from gcr.io and quay.io already: the backend's and Keycloak's references are left as they were,
-SeaweedFS's new one is pinned.
+Compose builds it on every start, from cache once it has been built. SeaweedFS's release archive is
+fetched by version without a checksum, which Renovate could not move: it trusts GitHub's release
+over HTTPS, as the setup actions do, so that its updates stay automerged (Gunnar).
 
 **Rejected: mirroring SeaweedFS into ghcr.io** by a weekly workflow, which needs write access to
 packages and still pulls docker.io; **keeping docker.io for SeaweedFS alone**, the one pull left to

@@ -28,7 +28,7 @@ name: taskfest-e2e-serverless
 
 services:
   keycloak:
-    image: quay.io/keycloak/keycloak:26.7
+    image: quay.io/keycloak/keycloak:26.7@sha256:37dbaf6f0722c9ec246335f36e1ef8b2e6cb960f7c27e0d8c615121a3d475a85
     command: ["start-dev", "--import-realm", "--http-port=8082"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -65,7 +65,13 @@ services:
     # Built from SeaweedFS's own release: its image is on docker.io only (e2e/seaweedfs/Dockerfile).
     build: ../../e2e/seaweedfs
     image: taskfest-seaweedfs:e2e
-    command: ["server", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
+    # Built on every start, from cache once built, so a new version in the Dockerfile is not
+    # passed over for an image built before it.
+    pull_policy: build
+    # The flags SeaweedFS's own image added to `server`: its log on stderr, for `compose logs`, and
+    # as many volumes as it needs, which the server's own default caps at eight.
+    command: ["-logtostderr=true", "server", "-volume.max=0", "-master.volumeSizeLimitMB=1024",
+      "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
     volumes:
       - ../../e2e/seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
     ports:

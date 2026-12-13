@@ -21,7 +21,7 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 )
 
-// The LocalStack image the end-to-end stack runs; Renovate moves both.
+// The LocalStack image these tests start; Renovate moves it.
 const localStack = "public.ecr.aws/localstack/localstack:4.13@sha256:46302bcb91a7e8008e6394be8afafdbfa40fb77a54d4046a38be35992042d5de"
 
 const bucket = "taskfest-test-attachments"

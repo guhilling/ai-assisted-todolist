@@ -59,6 +59,10 @@ jobs:
 
       - name: Run the Go tests with coverage
         working-directory: serverless
+        env:
+          # Testcontainers' Ryuk, which would clean up after a test run that died, is on docker.io
+          # only (#766); each test ends its own container, and the runner goes with the job.
+          TESTCONTAINERS_RYUK_DISABLED: "true"
         run: go test -coverprofile=coverage.out ./...
 
       - name: SonarCloud Scan
