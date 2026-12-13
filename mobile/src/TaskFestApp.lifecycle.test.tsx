@@ -72,7 +72,7 @@ describe('the picked files go from the phone once nothing needs them (#432)', ()
     const deps = dependencies()
     jest.mocked(deps.attachments!.upload!).mockReturnValue(upload.promise)
     const user = await start(deps)
-    await user.press(await screen.findByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(await screen.findByRole('button', { name: 'Edit “Water the plants”' }))
 
     await user.press(within(screen.getByTestId('task-form')).getByRole('button', { name: 'Take a photo' }))
     await waitFor(() => expect(deps.attachments!.upload).toHaveBeenCalled())
@@ -87,7 +87,7 @@ describe('the picked files go from the phone once nothing needs them (#432)', ()
     const deps = dependencies()
     jest.mocked(deps.attachments!.upload!).mockRejectedValue(new Error('storage down'))
     const user = await start(deps)
-    await user.press(await screen.findByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(await screen.findByRole('button', { name: 'Edit “Water the plants”' }))
 
     await user.press(within(screen.getByTestId('task-form')).getByRole('button', { name: 'Take a photo' }))
 

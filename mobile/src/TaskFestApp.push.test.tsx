@@ -216,7 +216,7 @@ describe('a push held back, and a push tapped from the background (#277)', () =>
       changes: { create: jest.fn(), update: update as never, remove: jest.fn(), restore: jest.fn() },
     })
 
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
     await arrive()
     expect(deps.fetchTasks).toHaveBeenCalledTimes(1)
     await act(async () => answer({ ...water, state: 'DONE' }))

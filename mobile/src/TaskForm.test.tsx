@@ -104,7 +104,7 @@ describe('the task form (#271)', () => {
     await render(form({ task, onSave, onDelete: jest.fn() }))
     const user = userEvent.setup()
 
-    expect(screen.getByText('Edit "Book the train"')).toBeOnTheScreen()
+    expect(screen.getByText('Edit “Book the train”')).toBeOnTheScreen()
     expect(screen.getByLabelText('Description')).toHaveDisplayValue('Book the train')
     await user.clear(screen.getByLabelText('Description'))
     await user.type(screen.getByLabelText('Description'), 'Book the night train')

@@ -5,7 +5,7 @@ name: Attach an image
 ---
 - runFlow: sign-in.yaml
 
-- tapOn: 'Edit "Seeded by CI for the app"'
+- tapOn: 'Edit “Seeded by CI for the app”'
 # The form's pills (#731) can push its attachments below the screen's edge.
 - scrollUntilVisible:
     element:

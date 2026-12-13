@@ -250,8 +250,8 @@ describe('a share waits until the board can take it (#355)', () => {
     let shared: (draft: SharedDraft) => void = () => undefined
     const incoming = { take: jest.fn(() => new Promise<SharedDraft | null>((resolve) => (shared = resolve))), forget: jest.fn() }
     const user = await start(dependencies({ incoming }))
-    await user.press(await screen.findByRole('button', { name: 'Edit "Water the plants"' }))
-    expect(within(await screen.findByTestId('task-form')).getByText('Edit "Water the plants"')).toBeOnTheScreen()
+    await user.press(await screen.findByRole('button', { name: 'Edit “Water the plants”' }))
+    expect(within(await screen.findByTestId('task-form')).getByText('Edit “Water the plants”')).toBeOnTheScreen()
 
     await act(async () => shared(share))
     expect(within(screen.getByTestId('task-form')).queryByRole('button', { name: 'Remove scan.pdf' })).toBeNull()

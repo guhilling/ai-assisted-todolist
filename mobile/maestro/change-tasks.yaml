@@ -39,7 +39,7 @@ name: Change the board
     visible: "Water the orchids"
     timeout: 10000
 
-- tapOn: 'Mark "Water the orchids" as done'
+- tapOn: 'Mark “Water the orchids” as done'
 - extendedWaitUntil:
     visible: "Completed \\(1\\)"
     timeout: 10000

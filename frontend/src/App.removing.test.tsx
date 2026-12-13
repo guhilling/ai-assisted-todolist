@@ -19,7 +19,7 @@ describe('removing tasks', () => {
 
     fireEvent.click(openMenu('Unwanted').getByRole('button', { name: 'Delete' }))
 
-    await waitFor(() => expect(screen.queryByLabelText('Mark "Unwanted" as done')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByLabelText('Mark “Unwanted” as done')).not.toBeInTheDocument())
     expect(fetchMock.mock.calls.some(([url, init]) => init?.method === 'DELETE' && String(url).endsWith('/11'))).toBe(
       true,
     )
@@ -36,7 +36,7 @@ describe('removing tasks', () => {
     fireEvent.click(openMenu('Sticky').getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(screen.getByText('Unable to delete task.')).toBeInTheDocument())
-    expect(screen.getByLabelText('Mark "Sticky" as done')).toBeInTheDocument()
+    expect(screen.getByLabelText('Mark “Sticky” as done')).toBeInTheDocument()
   })
 
   it('takes a task the backend has already deleted as deleted (#727)', async () => {
@@ -77,7 +77,7 @@ describe('removing tasks', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
 
-    await waitFor(() => expect(screen.getByLabelText('Mark "Deleted by mistake" as done')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByLabelText('Mark “Deleted by mistake” as done')).toBeInTheDocument())
     expect(bodyOf(fetchMock, 'POST')).toEqual({
       description: 'Deleted by mistake',
       dueDate: isoIn(4),
@@ -104,7 +104,7 @@ describe('removing tasks', () => {
     await waitFor(() => expect(screen.getByText('Task deleted')).toBeInTheDocument())
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
 
-    await waitFor(() => expect(screen.getByLabelText('Mark "Long overdue" as done')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByLabelText('Mark “Long overdue” as done')).toBeInTheDocument())
     expect(bodyOf(fetchMock, 'POST')).toMatchObject({ dueDate: TODAY })
     expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ dueDate: overdue })
   })
@@ -186,7 +186,7 @@ describe('removing tasks', () => {
     await waitFor(() => expect(screen.queryByText(/^Completed/)).not.toBeInTheDocument())
     const deleted = fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE').map(([url]) => String(url))
     expect(deleted).toHaveLength(2)
-    expect(screen.getByLabelText('Mark "Still open" as done')).toBeInTheDocument()
+    expect(screen.getByLabelText('Mark “Still open” as done')).toBeInTheDocument()
     // One offer covering the batch, not one per task.
     expect(screen.getByText('2 tasks deleted')).toBeInTheDocument()
   })
@@ -261,7 +261,7 @@ describe('removing tasks', () => {
     await waitFor(() =>
       expect(screen.getByText('Task restored, but due today: its own date could not be set back.')).toBeInTheDocument(),
     )
-    expect(screen.getByLabelText('Mark "Long overdue" as done')).toBeInTheDocument()
+    expect(screen.getByLabelText('Mark “Long overdue” as done')).toBeInTheDocument()
   })
 
   it('reports a task not restored at all before one restored with the wrong date (#426)', async () => {
@@ -340,8 +340,8 @@ describe('removing tasks', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
 
-    await waitFor(() => expect(screen.getByLabelText('Mark "First" as done')).toBeInTheDocument())
-    expect(screen.getByLabelText('Mark "Second" as done')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText('Mark “First” as done')).toBeInTheDocument())
+    expect(screen.getByLabelText('Mark “Second” as done')).toBeInTheDocument()
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(2)
   })
 })

@@ -31,7 +31,7 @@ name: Change the board on qa
     visible: "Water the orchids"
     timeout: 15000
 
-- tapOn: 'Mark "Water the orchids" as done'
+- tapOn: 'Mark “Water the orchids” as done'
 - extendedWaitUntil:
     visible: "Completed \\(1\\)"
     timeout: 15000

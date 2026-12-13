@@ -116,11 +116,11 @@ describe('the board kept on the phone (#272)', () => {
     await screen.findByText(OFFLINE)
     const refused = 'Nothing can be changed without a connection. Try again once you are online.'
 
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
     expect(screen.getByText(refused)).toBeOnTheScreen()
-    expect(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done', checked: false })).toBeOnTheScreen()
+    expect(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done', checked: false })).toBeOnTheScreen()
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Water the plants”' }))
     await user.press(screen.getByRole('button', { name: 'Add a task' }))
 
     expect(screen.queryByLabelText('What needs doing')).toBeNull()
@@ -132,7 +132,7 @@ describe('the board kept on the phone (#272)', () => {
     const { deps, user } = await start({ keptBoard: memoryBoard(kept), fetchTasks: jest.fn(pending) })
     await screen.findByText('Water the plants')
 
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
 
     expect(screen.getByText('Just a moment: your tasks are being loaded.')).toBeOnTheScreen()
     expect(deps.changes.update).not.toHaveBeenCalled()
@@ -143,7 +143,7 @@ describe('the board kept on the phone (#272)', () => {
     const { user } = await start({ keptBoard })
     await screen.findByText('Book the train')
 
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
 
     await screen.findByText('Completed (1)')
     expect(keptBoard.current()?.tasks).toEqual([{ ...water, state: 'DONE' }, train])
@@ -200,7 +200,7 @@ describe('the board kept on the phone (#272)', () => {
     const { user } = await start({ keptBoard, changes: { ...dependencies().changes, update } })
     await screen.findByText('Book the train')
 
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
     expect(keptBoard.current()?.tasks).toEqual([water, train])
 
     await act(async () => agree())
@@ -214,7 +214,7 @@ describe('the board kept on the phone (#272)', () => {
     const { user } = await start({ keptBoard, changes: { ...dependencies().changes, update } })
     await screen.findByText('Book the train')
 
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
 
     await screen.findByText('Unable to update task.')
     expect(keptBoard.current()?.tasks).toEqual([water, train])
@@ -228,7 +228,7 @@ describe('the board kept on the phone (#272)', () => {
     await screen.findByText('Book the train')
 
     clock = NOW + 8 * HOUR
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
     await screen.findByText('Completed (1)')
 
     expect(keptBoard.current()?.savedAt).toBe(NOW)
@@ -241,7 +241,7 @@ describe('the board kept on the phone (#272)', () => {
     const { user } = await start({ keptBoard, changes: { ...dependencies().changes, update } })
     await screen.findByText('Book the train')
 
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
     await user.press(screen.getByRole('button', { name: 'Account' }))
     await user.press(screen.getByRole('button', { name: 'Sign out' }))
     await act(async () => agree())
@@ -256,7 +256,7 @@ describe('the board kept on the phone (#272)', () => {
     const { deps, user } = await start({ fetchTasks, changes: { ...dependencies().changes, remove: jest.fn().mockResolvedValue(undefined) } })
     await screen.findByText('Book the train')
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Water the plants”' }))
     await user.press(screen.getByRole('button', { name: 'Delete' }))
     await comeBack()
     await screen.findByText(OFFLINE)

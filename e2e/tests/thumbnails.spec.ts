@@ -44,9 +44,9 @@ test('shows a photo on its row by a thumbnail the browser made', async ({ page }
   const description = `Holiday photo ${Date.now()}`
   await addTask(page, description, inDays(1))
   const row = page.locator('.task-row', { hasText: description })
-  await row.getByLabel(`Actions for "${description}"`).click()
+  await row.getByLabel(`Actions for “${description}”`).click()
   await row.getByRole('button', { name: 'Edit', exact: true }).click()
-  const editor = page.getByRole('form', { name: `Edit "${description}"` })
+  const editor = page.getByRole('form', { name: `Edit “${description}”` })
   const original = await photo(page)
   await editor.getByLabel('choose a file').setInputFiles({ name: 'beach.png', mimeType: 'image/png', buffer: original })
   await expect(editor.getByRole('button', { name: 'Remove beach.png' })).toBeVisible()
@@ -67,7 +67,7 @@ test('shows a photo on its row by a thumbnail the browser made', async ({ page }
   // Tidy, as attachments.spec.ts does: the file, then the task, waiting for the server's answer.
   await row.getByRole('button', { name: 'Remove beach.png' }).click()
   await expect(row.getByRole('button', { name: /^Open / })).toHaveCount(0)
-  await row.getByLabel(`Actions for "${description}"`).click()
+  await row.getByLabel(`Actions for “${description}”`).click()
   const deleted = page.waitForResponse(
     (response) => response.request().method() === 'DELETE' && response.url().includes('/api/tasks/'),
   )

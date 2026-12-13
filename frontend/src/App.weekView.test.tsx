@@ -79,10 +79,10 @@ describe('the week view (#728)', () => {
       .getAllByRole('listitem')
       .map((row) => within(row).getByRole('checkbox').getAttribute('aria-label'))
     expect(order).toEqual([
-      'Mark "At nine" as done',
-      'Mark "High, all day" as done',
-      'Mark "Low, all day" as done',
-      'Mark "Done already" as done',
+      'Mark “At nine” as done',
+      'Mark “High, all day” as done',
+      'Mark “Low, all day” as done',
+      'Mark “Done already” as done',
     ])
     expect(column(TODAY).getByText('3 open')).toBeInTheDocument()
   })
@@ -267,7 +267,7 @@ describe('the week view’s details (#728)', () => {
   it('keeps the menus of a task shown twice apart', async () => {
     // A completed task due this week is in its day column and in the Completed panel.
     await showWeek([task({ id: 1, description: 'Done', dueDate: TODAY, state: 'DONE' })])
-    const [, inColumn] = screen.getAllByLabelText('Actions for "Done"')
+    const [, inColumn] = screen.getAllByLabelText('Actions for “Done”')
 
     fireEvent.click(inColumn)
     fireEvent.keyDown(document, { key: 'Escape' })

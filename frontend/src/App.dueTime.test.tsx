@@ -13,7 +13,7 @@ const HERE = browserZone()
 
 function startEditing(description: string) {
   fireEvent.click(openMenu(description).getByRole('button', { name: /^edit$/i }))
-  return within(screen.getByRole('form', { name: `Edit "${description}"` }))
+  return within(screen.getByRole('form', { name: `Edit “${description}”` }))
 }
 
 describe('adding a task with a due time', () => {

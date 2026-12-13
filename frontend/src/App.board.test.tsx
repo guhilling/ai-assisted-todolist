@@ -254,7 +254,7 @@ describe('a task is open or done (#334)', () => {
       stubApi({ me: ALICE, tasks: [task({ id: 52, description: 'Started elsewhere', state: 'WORKING' })] }),
     )
 
-    expect(screen.getByLabelText('Mark "Started elsewhere" as done')).not.toBeChecked()
+    expect(screen.getByLabelText('Mark “Started elsewhere” as done')).not.toBeChecked()
     expect(within(rowFor('Started elsewhere')).queryByText('doing')).toBeNull()
     expect(openMenu('Started elsewhere').getAllByRole('button').map((button) => button.textContent)).toEqual([
       'Edit',

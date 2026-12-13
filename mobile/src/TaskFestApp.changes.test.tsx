@@ -91,7 +91,7 @@ describe('changing the board from the app (#271)', () => {
     const user = await showBoard(changes, { sessions })
     await sessions.clear()
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Book the train"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Book the train”' }))
     await user.press(screen.getByRole('button', { name: 'Delete' }))
 
     expect(await screen.findByText('Your session has expired. Sign in again to carry on.')).toBeOnTheScreen()
@@ -102,7 +102,7 @@ describe('changing the board from the app (#271)', () => {
     const changes = backend()
     const user = await showBoard(changes)
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Book the train"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Book the train”' }))
     await user.clear(screen.getByLabelText('Description'))
     await user.type(screen.getByLabelText('Description'), 'Book the night train')
     await user.press(screen.getByRole('button', { name: 'Save' }))
@@ -119,7 +119,7 @@ describe('changing the board from the app (#271)', () => {
     const changes = backend({ update: jest.fn().mockRejectedValue(new RequestFailedError(500)) })
     const user = await showBoard(changes)
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Book the train"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Book the train”' }))
     await user.press(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('Unable to update task.')).toBeOnTheScreen()
@@ -129,7 +129,7 @@ describe('changing the board from the app (#271)', () => {
     const changes = backend()
     const user = await showBoard(changes)
 
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
 
     expect(changes.update).toHaveBeenCalledWith(expect.anything(), { ...water, state: 'DONE' })
     expect(await screen.findByText('Completed (2)')).toBeOnTheScreen()
@@ -139,8 +139,8 @@ describe('changing the board from the app (#271)', () => {
     await showBoard(backend())
     await openCompleted()
 
-    expect(within(screen.getByRole('checkbox', { name: 'Mark "Pay the rent" as done' })).getByTestId('tick')).toBeOnTheScreen()
-    expect(within(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' })).queryByTestId('tick')).toBeNull()
+    expect(within(screen.getByRole('checkbox', { name: 'Mark “Pay the rent” as done' })).getByTestId('tick')).toBeOnTheScreen()
+    expect(within(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' })).queryByTestId('tick')).toBeNull()
   })
 
   it('opens a completed task again', async () => {
@@ -148,7 +148,7 @@ describe('changing the board from the app (#271)', () => {
     const user = await showBoard(changes)
     await openCompleted()
 
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Pay the rent" as done', checked: true }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Pay the rent” as done', checked: true }))
 
     expect(changes.update).toHaveBeenCalledWith(expect.anything(), { ...rent, state: 'TODO' })
     expect(await screen.findByText('Overdue')).toBeOnTheScreen()
@@ -158,18 +158,18 @@ describe('changing the board from the app (#271)', () => {
     const changes = backend({ update: jest.fn().mockRejectedValue(new RequestFailedError(500)) })
     const user = await showBoard(changes)
 
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
 
     expect(await screen.findByText('Unable to update task.')).toBeOnTheScreen()
     expect(screen.getByText('Completed (1)')).toBeOnTheScreen()
-    expect(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done', checked: false })).toBeOnTheScreen()
+    expect(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done', checked: false })).toBeOnTheScreen()
   })
 
   it('deletes a task and offers to put it back', async () => {
     const changes = backend()
     const user = await showBoard(changes)
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Book the train"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Book the train”' }))
     await user.press(screen.getByRole('button', { name: 'Delete' }))
 
     expect(changes.remove).toHaveBeenCalledWith({ baseUrl: BASE, token: 'stored' }, train)
@@ -191,7 +191,7 @@ describe('changing the board from the app (#271)', () => {
     }
     const without = end()
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Book the train"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Book the train”' }))
     await user.press(screen.getByRole('button', { name: 'Delete' }))
     // Called itself: fireEvent passes nothing to a view that lets taps through (`box-none`).
     await act(() => screen.getByTestId('undo-place').props.onLayout({ nativeEvent: { layout: { height: 76 } } }))
@@ -207,7 +207,7 @@ describe('changing the board from the app (#271)', () => {
     const changes = backend({ remove: jest.fn().mockRejectedValue(new RequestFailedError(500)) })
     const user = await showBoard(changes)
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Book the train"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Book the train”' }))
     await user.press(screen.getByRole('button', { name: 'Delete' }))
 
     expect(await screen.findByText('Unable to delete task.')).toBeOnTheScreen()
@@ -219,7 +219,7 @@ describe('changing the board from the app (#271)', () => {
     const changes = backend({ restore: jest.fn().mockRejectedValue(new RequestFailedError(500)) })
     const user = await showBoard(changes)
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Book the train"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Book the train”' }))
     await user.press(screen.getByRole('button', { name: 'Delete' }))
     await user.press(screen.getByRole('button', { name: 'Undo' }))
 
@@ -232,7 +232,7 @@ describe('changing the board from the app (#271)', () => {
       const changes = backend()
       const user = await showBoard(changes)
 
-      await user.press(screen.getByRole('button', { name: 'Edit "Book the train"' }))
+      await user.press(screen.getByRole('button', { name: 'Edit “Book the train”' }))
       await user.press(screen.getByRole('button', { name: 'Delete' }))
       expect(screen.getByText('Task deleted')).toBeOnTheScreen()
 
@@ -240,7 +240,7 @@ describe('changing the board from the app (#271)', () => {
 
       expect(screen.queryByText('Task deleted')).toBeNull()
 
-      await user.press(screen.getByRole('button', { name: 'Edit "Water the plants"' }))
+      await user.press(screen.getByRole('button', { name: 'Edit “Water the plants”' }))
       await user.press(screen.getByRole('button', { name: 'Delete' }))
       await user.press(screen.getByRole('button', { name: 'Dismiss' }))
 
@@ -302,7 +302,7 @@ describe('changing the board from the app (#271)', () => {
     const row = screen.getByTestId(`task-${newer.id}`)
     expect(within(row).getByText('Update the app to change this task.')).toBeOnTheScreen()
     expect(within(row).queryByRole('checkbox')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Edit "Pay the rent"' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Edit “Pay the rent”' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Clear completed' })).toBeNull()
     await user.press(screen.getByText('Pay the rent'))
     expect(screen.queryByLabelText('Description')).toBeNull()
@@ -313,10 +313,10 @@ describe('changing the board from the app (#271)', () => {
     try {
       const user = await showBoard(backend())
 
-      await user.press(screen.getByRole('button', { name: 'Edit "Book the train"' }))
+      await user.press(screen.getByRole('button', { name: 'Edit “Book the train”' }))
       await user.press(screen.getByRole('button', { name: 'Delete' }))
       await act(async () => jest.advanceTimersByTime(7000))
-      await user.press(screen.getByRole('button', { name: 'Edit "Water the plants"' }))
+      await user.press(screen.getByRole('button', { name: 'Edit “Water the plants”' }))
       await user.press(screen.getByRole('button', { name: 'Delete' }))
       await act(async () => jest.advanceTimersByTime(2000))
 
@@ -350,7 +350,7 @@ describe('changing the board from the app (#271)', () => {
     const changes = backend({ restore: jest.fn().mockRejectedValue(new NotDatedBackError(today, new RequestFailedError(500))) })
     const user = await showBoard(changes)
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Book the train"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Book the train”' }))
     await user.press(screen.getByRole('button', { name: 'Delete' }))
     await user.press(screen.getByRole('button', { name: 'Undo' }))
 
@@ -394,7 +394,7 @@ describe('changing the board from the app (#271)', () => {
     const changes = backend({ restore: jest.fn().mockRejectedValue(new NotDatedBackError({ ...train, id: 102, dueDate: TODAY }, new SignedOutError())) })
     const user = await showBoard(changes)
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Book the train"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Book the train”' }))
     await user.press(screen.getByRole('button', { name: 'Delete' }))
     await user.press(screen.getByRole('button', { name: 'Undo' }))
 
@@ -406,7 +406,7 @@ describe('changing the board from the app (#271)', () => {
     const changes = backend({ restore: jest.fn().mockRejectedValue(new NotDatedBackError({ ...train, id: 102, dueDate: TODAY }, new TimedOutError(10_000))) })
     const user = await showBoard(changes, { fetchTasks })
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Book the train"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Book the train”' }))
     await user.press(screen.getByRole('button', { name: 'Delete' }))
     await user.press(screen.getByRole('button', { name: 'Undo' }))
 
@@ -418,9 +418,9 @@ describe('changing the board from the app (#271)', () => {
     const changes = backend()
     const user = await showBoard(changes)
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Book the train"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Book the train”' }))
     await user.press(screen.getByRole('button', { name: 'Delete' }))
-    await user.press(screen.getByRole('button', { name: 'Edit "Water the plants"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Water the plants”' }))
     await user.press(screen.getByRole('button', { name: 'Delete' }))
 
     expect(screen.getByText('2 tasks deleted')).toBeOnTheScreen()
@@ -436,7 +436,7 @@ describe('changing the board from the app (#271)', () => {
     const changes = backend()
     const user = await showBoard(changes)
 
-    await user.press(screen.getByRole('button', { name: 'Edit "Book the train"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Book the train”' }))
     await user.press(screen.getByRole('button', { name: 'Delete' }))
     const undo = screen.getByRole('button', { name: 'Undo' })
     await act(async () => {
@@ -453,12 +453,12 @@ describe('changing the board from the app (#271)', () => {
     const user = await showBoard(backend({ update }))
     await openCompleted()
 
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
     expect(update).toHaveBeenCalledTimes(1)
 
     await act(async () => finish(water))
-    await user.press(screen.getByRole('checkbox', { name: 'Mark "Water the plants" as done' }))
+    await user.press(screen.getByRole('checkbox', { name: 'Mark “Water the plants” as done' }))
     expect(update).toHaveBeenCalledTimes(2)
   })
 
@@ -509,7 +509,7 @@ describe('changing the board from the app (#271)', () => {
     await user.type(screen.getByLabelText('What needs doing'), 'Renew the passport')
     await user.press(screen.getByRole('button', { name: 'Add' }))
     await user.press(screen.getByRole('button', { name: 'Cancel' }))
-    await user.press(screen.getByRole('button', { name: 'Edit "Book the train"' }))
+    await user.press(screen.getByRole('button', { name: 'Edit “Book the train”' }))
     await act(async () => finish())
 
     expect(screen.getByLabelText('Description')).toHaveDisplayValue('Book the train')

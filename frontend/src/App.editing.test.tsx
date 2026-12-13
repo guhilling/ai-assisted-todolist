@@ -35,7 +35,7 @@ describe('the row menu', () => {
     // the menu the instant it opened. Only the browser showed it; jsdom did not.
     await renderSignedIn(stubApi({ me: ALICE, tasks: [task({ id: 44, description: 'Menu task' })] }))
 
-    const summary = within(rowFor('Menu task')).getByLabelText('Actions for "Menu task"')
+    const summary = within(rowFor('Menu task')).getByLabelText('Actions for “Menu task”')
     fireEvent.click(summary)
     fireEvent.click(summary.closest('details') as HTMLElement)
 
@@ -51,7 +51,7 @@ describe('the row menu', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
 
     expect(menuOf('Menu task').open).toBe(false)
-    expect(within(rowFor('Menu task')).getByLabelText('Actions for "Menu task"')).toHaveFocus()
+    expect(within(rowFor('Menu task')).getByLabelText('Actions for “Menu task”')).toHaveFocus()
   })
 
   it('ignores other keys while it is open', async () => {
@@ -87,7 +87,7 @@ describe('editing a task', () => {
   /** Opens a row's editor from its menu, as a user must. */
   function startEditing(description: string) {
     fireEvent.click(openMenu(description).getByRole('button', { name: /^edit$/i }))
-    return within(screen.getByRole('form', { name: `Edit "${description}"` }))
+    return within(screen.getByRole('form', { name: `Edit “${description}”` }))
   }
 
   it('saves a new description, due date and importance from the row menu', async () => {
@@ -107,7 +107,7 @@ describe('editing a task', () => {
     fireEvent.change(editor.getByLabelText('Importance'), { target: { value: 'HIGH' } })
     fireEvent.click(editor.getByRole('button', { name: /save/i }))
 
-    await waitFor(() => expect(screen.getByLabelText('Mark "Renew the passport" as done')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByLabelText('Mark “Renew the passport” as done')).toBeInTheDocument())
     const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
     expect(String(put?.[0])).toMatch(/\/api\/tasks\/4$/)
     expect(bodyOf(fetchMock, 'PUT')).toEqual({
@@ -137,12 +137,12 @@ describe('editing a task', () => {
     let editor = startEditing('Call the bank')
     fireEvent.change(editor.getByLabelText('Description'), { target: { value: 'Something else' } })
     fireEvent.click(editor.getByRole('button', { name: /cancel/i }))
-    expect(screen.getByLabelText('Mark "Call the bank" as done')).toBeInTheDocument()
+    expect(screen.getByLabelText('Mark “Call the bank” as done')).toBeInTheDocument()
 
     editor = startEditing('Call the bank')
     fireEvent.change(editor.getByLabelText('Description'), { target: { value: 'Something else' } })
     fireEvent.keyDown(editor.getByLabelText('Description'), { key: 'Escape' })
-    expect(screen.getByLabelText('Mark "Call the bank" as done')).toBeInTheDocument()
+    expect(screen.getByLabelText('Mark “Call the bank” as done')).toBeInTheDocument()
 
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
   })
@@ -162,9 +162,9 @@ describe('editing a task', () => {
 
     startEditing('Book the hotel')
     fireEvent.change(screen.getByLabelText('Description'), { target: { value: '' } })
-    fireEvent.submit(screen.getByRole('form', { name: 'Edit "Book the hotel"' }))
+    fireEvent.submit(screen.getByRole('form', { name: 'Edit “Book the hotel”' }))
 
-    expect(screen.getByRole('form', { name: 'Edit "Book the hotel"' })).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Edit “Book the hotel”' })).toBeInTheDocument()
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
   })
 
@@ -181,7 +181,7 @@ describe('editing a task', () => {
     fireEvent.change(editor.getByLabelText('Description'), { target: { value: 'File the 2025 taxes' } })
     fireEvent.click(editor.getByRole('button', { name: /save/i }))
 
-    await waitFor(() => expect(screen.getByLabelText('Mark "File the 2025 taxes" as done')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByLabelText('Mark “File the 2025 taxes” as done')).toBeInTheDocument())
     expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ dueDate: isoIn(-3) })
   })
 
@@ -195,7 +195,7 @@ describe('editing a task', () => {
     fireEvent.click(editor.getByRole('button', { name: /save/i }))
 
     await waitFor(() => expect(screen.getByText('Unable to update task.')).toBeInTheDocument())
-    expect(screen.getByRole('form', { name: 'Edit "Fix the bike"' })).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Edit “Fix the bike”' })).toBeInTheDocument()
     expect(screen.getByLabelText('Description')).toHaveValue('Fix the bike brakes')
   })
 
@@ -220,7 +220,7 @@ describe('picking a due date from the calendar', () => {
   it('opens from the date field and sets the day picked', async () => {
     await renderSignedIn(stubApi({ me: ALICE, tasks: [task({ id: 12, description: 'Plan the trip', dueDate: isoIn(1) })] }))
     fireEvent.click(openMenu('Plan the trip').getByRole('button', { name: /^edit$/i }))
-    const editor = within(screen.getByRole('form', { name: 'Edit "Plan the trip"' }))
+    const editor = within(screen.getByRole('form', { name: 'Edit “Plan the trip”' }))
 
     expect(screen.queryByRole('grid')).not.toBeInTheDocument()
     fireEvent.click(editor.getByRole('button', { name: /choose the due date from a calendar/i }))
@@ -235,14 +235,14 @@ describe('picking a due date from the calendar', () => {
   it('closes on Escape without leaving the form or changing the date', async () => {
     await renderSignedIn(stubApi({ me: ALICE, tasks: [task({ id: 13, description: 'Book a table', dueDate: isoIn(2) })] }))
     fireEvent.click(openMenu('Book a table').getByRole('button', { name: /^edit$/i }))
-    const editor = within(screen.getByRole('form', { name: 'Edit "Book a table"' }))
+    const editor = within(screen.getByRole('form', { name: 'Edit “Book a table”' }))
 
     fireEvent.click(editor.getByRole('button', { name: /choose the due date from a calendar/i }))
     const calendar = await screen.findByRole('grid')
     fireEvent.keyDown(calendar, { key: 'Escape' })
 
     await waitFor(() => expect(screen.queryByRole('grid')).not.toBeInTheDocument())
-    expect(screen.getByRole('form', { name: 'Edit "Book a table"' })).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Edit “Book a table”' })).toBeInTheDocument()
     expect(editor.getByLabelText('Due date')).toHaveValue(isoIn(2))
   })
 
@@ -288,7 +288,7 @@ describe('a click on a task (#593)', () => {
 
     fireEvent.click(within(rowFor('Renew the passport')).getByText('Renew the passport'))
 
-    expect(screen.getByRole('form', { name: 'Edit "Renew the passport"' })).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Edit “Renew the passport”' })).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining('/api/tasks/4'), expect.anything())
   })
 
@@ -298,7 +298,7 @@ describe('a click on a task (#593)', () => {
     const row = rowFor('Renew the passport')
 
     fireEvent.click(row.querySelector('.task-meta') as HTMLElement)
-    expect(screen.getByRole('form', { name: 'Edit "Renew the passport"' })).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Edit “Renew the passport”' })).toBeInTheDocument()
   })
 
   it('leaves a click on an attachment to the attachment, which opens its preview', async () => {
@@ -308,7 +308,7 @@ describe('a click on a task (#593)', () => {
     fireEvent.click(within(rowFor('Renew the passport')).getByRole('button', { name: 'Open Quittung.jpg' }))
 
     expect(await screen.findByRole('dialog', { name: 'Quittung.jpg' })).toBeInTheDocument()
-    expect(screen.queryByRole('form', { name: 'Edit "Renew the passport"' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Edit “Renew the passport”' })).not.toBeInTheDocument()
   })
 
   it("leaves a click on an attachment's remove or a link to them, never the editor", async () => {
@@ -322,13 +322,13 @@ describe('a click on a task (#593)', () => {
     fireEvent.click(row.getByRole('link', { name: 'Open Docs' }))
     fireEvent.click(row.getByRole('button', { name: 'Remove Quittung.jpg' }))
 
-    expect(screen.queryByRole('form', { name: 'Edit "Renew the passport"' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Edit “Renew the passport”' })).not.toBeInTheDocument()
   })
 
   it('ticks a task off with the checkbox alone', async () => {
     const fetchMock = stubApi({ me: ALICE, tasks: [task({ id: 4, description: 'Renew the passport' })] })
     await renderSignedIn(fetchMock)
-    const checkbox = screen.getByRole('checkbox', { name: 'Mark "Renew the passport" as done' })
+    const checkbox = screen.getByRole('checkbox', { name: 'Mark “Renew the passport” as done' })
 
     // The description is no longer the checkbox's label, and its click is the editor's.
     expect(screen.getByText('Renew the passport').closest('label')).toBeNull()
@@ -344,7 +344,7 @@ describe('a click on a task (#593)', () => {
 
     fireEvent.click(screen.getByText('Call 0151 2345678'))
 
-    expect(screen.queryByRole('form', { name: 'Edit "Call 0151 2345678"' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Edit “Call 0151 2345678”' })).not.toBeInTheDocument()
     selection.mockRestore()
   })
 
@@ -354,7 +354,7 @@ describe('a click on a task (#593)', () => {
 
     fireEvent.click(screen.getByText('Paid the bill'))
 
-    expect(screen.queryByRole('form', { name: 'Edit "Paid the bill"' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Edit “Paid the bill”' })).not.toBeInTheDocument()
     expect(screen.getByText('Paid the bill').closest('label')).toBeNull()
   })
 })
