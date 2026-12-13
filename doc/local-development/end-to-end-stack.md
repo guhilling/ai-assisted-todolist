@@ -15,7 +15,9 @@ cd e2e && npm ci && npx playwright install chromium && npx playwright test
 ```
 
 Both builds are for the machine they run on, so on an Apple-silicon Mac the images are arm64 and
-need no Rosetta.
+need no Rosetta. SeaweedFS's image Compose builds itself on every start, from cache once built, from
+SeaweedFS's release (`e2e/seaweedfs/Dockerfile`): its own image is on docker.io only, and no image
+here comes from there (#766).
 
 Here the app is on `http://localhost:3000` with sign-in enabled against Keycloak on
 `http://localhost:8082` (admin console `admin` / `admin`), so you can also drive it by hand:

@@ -28,7 +28,7 @@ name: taskfest-e2e-serverless
 
 services:
   keycloak:
-    image: quay.io/keycloak/keycloak:26.7
+    image: quay.io/keycloak/keycloak:26.7@sha256:37dbaf6f0722c9ec246335f36e1ef8b2e6cb960f7c27e0d8c615121a3d475a85
     command: ["start-dev", "--import-realm", "--http-port=8082"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -55,15 +55,23 @@ services:
 
   dynamodb:
     # The tag the Go backend's store tests run, so both test against one DynamoDB Local.
-    image: amazon/dynamodb-local:3.3.2
+    image: public.ecr.aws/aws-dynamodb-local/aws-dynamodb-local:3.3.2@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86
     command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
     ports:
       # For `go run ./cmd/api` against this stack's stores (serverless.md).
       - "8000:8000"
 
   s3:
-    image: docker.io/chrislusf/seaweedfs:4.51
-    command: ["server", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
+    # Built from SeaweedFS's own release: its image is on docker.io only (e2e/seaweedfs/Dockerfile).
+    build: ../../e2e/seaweedfs
+    image: taskfest-seaweedfs:e2e
+    # Built on every start, from cache once built, so a new version in the Dockerfile is not
+    # passed over for an image built before it.
+    pull_policy: build
+    # The flags SeaweedFS's own image added to `server`: its log on stderr, for `compose logs`, and
+    # as many volumes as it needs, which the server's own default caps at eight.
+    command: ["-logtostderr=true", "server", "-volume.max=0", "-master.volumeSizeLimitMB=1024",
+      "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
     volumes:
       - ../../e2e/seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
     ports:
@@ -77,7 +85,7 @@ services:
 
   # The table and the bucket, as OpenTofu makes them in AWS; once, before the backend starts.
   serverless-init:
-    image: docker.io/amazon/aws-cli:2.39.2
+    image: public.ecr.aws/aws-cli/aws-cli:2.39.2@sha256:ed0f6b551cd77b6f34e240488739e4cb90b7534409d404a0c9a2be05c4690ca1
     entrypoint: ["bash", "/init/serverless-init.sh"]
     environment: &aws
       AWS_REGION: eu-central-1
@@ -121,7 +129,7 @@ services:
   # Whether the backend is serving. Its image has nothing but the binary, so this asks for it, and
   # the frontend waits for that rather than for the open port.
   backend-ready:
-    image: docker.io/curlimages/curl:8.22.0
+    image: quay.io/curl/curl:8.22.0@sha256:58adaa4e8dca9c988bae2aba4ab3434a0bb2da16bbe3f92dec39ec7785166777
     command: ["sleep", "infinity"]
     depends_on:
       - backend

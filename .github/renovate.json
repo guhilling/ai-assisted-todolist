@@ -52,10 +52,19 @@
     },
     {
       "customType": "regex",
-      "description": "The DynamoDB Local and LocalStack images the Go backend's tests start through Testcontainers (#548, #552). Each is a constant in a Go test file, which the gomod manager does not read.",
+      "description": "The DynamoDB Local and LocalStack images the Go backend's tests start through Testcontainers (#548, #552), from ECR Public rather than docker.io (#766), by tag and digest. Each is a constant in a Go test file, which the gomod manager does not read.",
       "managerFilePatterns": ["/^serverless/.+_test\\.go$/"],
-      "matchStrings": ["\"(?<depName>amazon/dynamodb-local|localstack/localstack):(?<currentValue>[0-9.]+)\""],
+      "matchStrings": ["\"(?<depName>public\\.ecr\\.aws/(?:aws-dynamodb-local/aws-dynamodb-local|localstack/localstack)):(?<currentValue>[0-9.]+)@(?<currentDigest>sha256:[0-9a-f]{64})\""],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "SeaweedFS, the end-to-end stack's S3, built from its GitHub release because its image is on docker.io only (#766). The version is an ARG of its Dockerfile, which the dockerfile manager does not read. Its releases also carry Seaweed Block's tags, such as seaweed-block/v1.1.2, which the versioning leaves out.",
+      "managerFilePatterns": ["/^e2e/seaweedfs/Dockerfile$/"],
+      "matchStrings": ["ARG SEAWEEDFS_VERSION=(?<currentValue>\\S+)"],
+      "depNameTemplate": "seaweedfs/seaweedfs",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)$"
     }
   ],
   "packageRules": [

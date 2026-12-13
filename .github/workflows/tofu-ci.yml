@@ -59,7 +59,8 @@ jobs:
         #
         # trivy.tfvars turns on what is off by default, qa's test accounts and push (#277), so
         # that they are scanned too rather than evaluating to zero instances.
-        uses: docker://aquasec/trivy:0.76.2
+        # From ECR Public, where Aqua publishes the same image, rather than docker.io (#766).
+        uses: docker://public.ecr.aws/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
         with:
           args: config --skip-check-update --exit-code 1 --tf-vars deployment/aws-tofu/trivy.tfvars deployment/aws-tofu
 

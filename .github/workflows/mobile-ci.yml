@@ -9,6 +9,7 @@ on:
       - 'frontend/docker/**'
       - 'deployment/docker/docker-compose.e2e.serverless.yml'
       - 'e2e/seaweedfs-s3.json'
+      - 'e2e/seaweedfs/**'
       - 'e2e/serverless-init.sh'
       # The app imports the website's generated types, validators, texts and date rules (#267).
       - 'frontend/src/**'
@@ -24,6 +25,7 @@ on:
       - 'frontend/docker/**'
       - 'deployment/docker/docker-compose.e2e.serverless.yml'
       - 'e2e/seaweedfs-s3.json'
+      - 'e2e/seaweedfs/**'
       - 'e2e/serverless-init.sh'
       - 'frontend/src/**'
       - 'frontend/scripts/check-no-prerelease-deps.mjs'

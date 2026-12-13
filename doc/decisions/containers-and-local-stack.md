@@ -162,6 +162,10 @@ do with those.
 
 *Accepted · 2026-11-13 · #556*
 
+Revised in part on 2026-12-13 (#766): its image is built from SeaweedFS's release, since its own is
+on docker.io only
+([images come from registries without docker.io's pull limit](#images-come-from-registries-without-dockerios-pull-limit-pinned-by-digest-where-they-can-be)).
+
 **Decision.** The Go backend's end-to-end stack (`docker-compose.e2e.serverless.yml`) keeps its
 attachments in SeaweedFS, with an access key set, beside DynamoDB Local for the table. LocalStack
 Community, which the Quarkus stack still uses, was archived in March 2026, and MinIO's open-source
@@ -178,3 +182,47 @@ AWS's by `check-cors-rule.py`. The Go code's own tests still start LocalStack.
 younger than the others. **Rejected: one shared CORS file** for both stacks' scripts, as long as
 the check keeps both copies in step.
 
+## Images come from registries without docker.io's pull limit, pinned by digest where they can be
+
+*Accepted · 2026-12-13 · #766*
+
+**Decision** (Gunnar). Every image the stacks, the builds, the tests and CI's actions pull comes
+from a registry without docker.io's pull limit, pinned by its version tag and its digest:
+
+| Image | From | Where |
+| --- | --- | --- |
+| Node, Go | `public.ecr.aws/docker/library/*`, AWS's mirror of Docker's official images | the build stages, `serverless/build.sh` |
+| Alpine | the same mirror | SeaweedFS's fetch stage |
+| DynamoDB Local, the AWS CLI, LocalStack | ECR Public, where AWS and LocalStack publish them | the end-to-end stack, the Go tests |
+| curl | `quay.io/curl/curl`, the curl project's own | the end-to-end stack |
+| httpd | `quay.io/hummingbird/httpd` (#765) | the frontend image |
+| SeaweedFS | built from its GitHub release onto Google's distroless (`e2e/seaweedfs/Dockerfile`) | the end-to-end stack |
+| Trivy | `public.ecr.aws/aquasecurity/trivy`, where Aqua publishes it | Tofu CI |
+| Google's distroless, Keycloak | gcr.io and quay.io, as before | the backend's and SeaweedFS's images, the end-to-end stack |
+
+Testcontainers' Ryuk, which cleans up after a Go test run that died, is on docker.io only, so CI
+runs the Go tests without it (`TESTCONTAINERS_RYUK_DISABLED`): each test ends its own container, and
+the runner goes with the job. oasdiff, whose image is on docker.io only too, is the one exception
+left, until #770 runs it from its release.
+
+**Why.** docker.io lets an address pull 100 times in six hours without an account, and CI's runners
+pull without one; a refused pull fails a pull request that changed nothing about the image, as a
+registry's login service did #755's. The mirrors serve the same images: their digests are
+docker.io's. ECR Public lets an address pull 500 GB a month without an account, and quay.io limits
+only abuse. SeaweedFS publishes its image on docker.io only, but its release is a static binary,
+which needs nothing but distroless. The digest pins the image a commit was tested with, since tags
+such as `24.24.0-alpine` are rebuilt under the same name; the tag keeps the version readable.
+
+**Cost.** A pull request most weeks per image, which the shared preset automerges: Renovate's
+dockerfile and docker-compose managers move tag and digest, and its custom managers the Go tests'
+constants and SeaweedFS's version (`.github/renovate.json`), checked with a dry run. Go's version is
+passed in from `go.mod`, so its image takes no digest. SeaweedFS's image is a little more to build:
+Compose builds it on every start, from cache once it has been built, but BuildKit still asks GitHub
+whether the release archive has changed, since it has no checksum: a stack does not start while
+GitHub's releases cannot be reached. SeaweedFS's release archive is fetched by version without a
+checksum, which Renovate could not move: it trusts GitHub's release over HTTPS, as the setup actions
+do, so that its updates stay automerged (Gunnar).
+
+**Rejected: mirroring SeaweedFS into ghcr.io** by a weekly workflow, which needs write access to
+packages and still pulls docker.io; **keeping docker.io for SeaweedFS alone**, the one pull left to
+fail.
