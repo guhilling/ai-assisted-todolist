@@ -61,7 +61,7 @@ export function rowFor(description: string) {
   const checkbox = screen.getByLabelText(`Mark “${description}” as done`)
   const row = checkbox.closest('li')
   if (!row) {
-    throw new Error(`No row found for "${description}"`)
+    throw new Error(`No row found for “${description}”`)
   }
   return row
 }
