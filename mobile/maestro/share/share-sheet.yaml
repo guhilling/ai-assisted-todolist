@@ -36,6 +36,11 @@ name: Share an image through the share sheet
     element:
       text: "Remove (attach-me|shared)\\.png"
     timeout: 30000
+# Back up to the description, which that scroll may have taken off the top.
+- scrollUntilVisible:
+    element:
+      id: "task-description"
+    direction: UP
 - tapOn:
     id: "task-description"
 - inputText: "Shared image"
