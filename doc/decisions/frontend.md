@@ -832,7 +832,7 @@ and at 4.5:1 in the light one as before.
 
 ## The colours are written from guhilling/design's theme taskfest
 
-*Accepted · 2026-12-13*
+*Accepted · 2026-12-13 · #777*
 
 **Decision.** The colours of the website and the documentation site come from the theme `taskfest`
 in [guhilling/design](https://github.com/guhilling/design/blob/main/themes/README.md), which the
