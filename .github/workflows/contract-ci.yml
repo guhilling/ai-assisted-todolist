@@ -68,7 +68,10 @@ jobs:
         # runs otherwise: a newer oasdiff whose output release-version.py cannot read fails here,
         # not at the next release (#775). The same comparison, against the newest release and with
         # the same levels. A release it would refuse passes; the summary says what it would be.
+        # pipefail, which a run step without a shell of its own lacks: a failed ls-remote would
+        # otherwise read as no release tags.
         run: |
+          set -o pipefail
           latest=$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/||' |
             python3 .github/scripts/release-version.py latest)
           git fetch --no-tags --depth=1 origin "refs/tags/$latest:refs/tags/$latest"

@@ -244,6 +244,11 @@ class UnreadableTest(unittest.TestCase):
             with self.subTest(field):
                 self.assertNotEqual(release.unreadable([{**ADDED[0], field: ["GET"]}]), [])
 
+    def test_an_operation_or_path_set_to_null_is(self):
+        for field in ("operation", "path"):
+            with self.subTest(field):
+                self.assertEqual(release.unreadable([{**ADDED[0], field: None}]), [])
+
     def test_anything_but_a_list_of_changes_is_not(self):
         for changes in ({"changes": ADDED}, "GET /api/version", [["id", "level"]]):
             with self.subTest(changes):
@@ -256,7 +261,7 @@ class CheckTest(unittest.TestCase):
     def run_main(self, *argv, changes):
         with tempfile.TemporaryDirectory() as directory:
             path = pathlib.Path(directory) / "changes.json"
-            path.write_text(json.dumps(changes))
+            path.write_text(changes if isinstance(changes, str) else json.dumps(changes))
             summary = pathlib.Path(directory) / "summary.md"
             # No prerequisite made, so that a break of the API is refused, whatever git holds.
             with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}), \
@@ -281,6 +286,17 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("`level`", errors)
 
+    def test_null_is_no_change(self):
+        code, summary, _ = self.run_main("check", changes=None)
+        self.assertEqual(code, 0)
+        self.assertIn("1.9.2", summary)
+
+    def test_output_that_is_no_json_fails_with_an_error_not_a_traceback(self):
+        code, _, errors = self.run_main("check", changes="Deprecated flag\n[]")
+        self.assertEqual(code, 1)
+        self.assertIn("::error::", errors)
+        self.assertIn("no JSON", errors)
+
     def test_decide_fails_on_them_too_rather_than_deciding(self):
         code, summary, errors = self.run_main(
             "decide", "--bump", "auto", changes=[{"id": "x", "text": "y"}])
@@ -292,11 +308,27 @@ class CheckTest(unittest.TestCase):
 class ContractCiChecksTheChangelogTest(unittest.TestCase):
     """Contract CI runs the release's changelog through `check` (#775)."""
 
+    workflows = pathlib.Path(__file__).parents[1] / "workflows"
+
+    @staticmethod
+    def changelog_commands(workflow):
+        # The command up to its output file, its line breaks and continuations aside.
+        commands = re.findall(r"oasdiff changelog .+?changes\.json", workflow, re.DOTALL)
+        return [" ".join(command.replace("\\\n", " ").split()) for command in commands]
+
     def test_it_runs_check_and_runs_when_the_script_changes(self):
-        workflow = (pathlib.Path(__file__).parents[1] / "workflows" / "contract-ci.yml").read_text()
-        self.assertIn("oasdiff changelog", workflow)
+        workflow = (self.workflows / "contract-ci.yml").read_text()
         self.assertIn("release-version.py check", workflow)
-        self.assertEqual(workflow.count("- '.github/scripts/release-version.py'"), 2)
+        # Under both push and pull_request.
+        listed = re.findall(r"^\s*-\s*['\"]?\.github/scripts/release-version\.py['\"]?\s*$",
+                            workflow, re.MULTILINE)
+        self.assertEqual(len(listed), 2, listed)
+
+    def test_its_changelog_is_the_one_the_release_reads(self):
+        contract = self.changelog_commands((self.workflows / "contract-ci.yml").read_text())
+        release_cut = self.changelog_commands((self.workflows / "cut-release.yml").read_text())
+        self.assertEqual(len(release_cut), 1, release_cut)
+        self.assertEqual(contract, release_cut)
 
 
 class SameOasdiffTest(unittest.TestCase):

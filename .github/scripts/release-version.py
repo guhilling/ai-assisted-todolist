@@ -24,7 +24,7 @@ Under 0.x `auto` gives a minor, and 1.0.0 is not this script's to give: it is re
 `decide` writes its reasons to GITHUB_STEP_SUMMARY and the version to GITHUB_OUTPUT, both set by
 Actions, and to stdout when they are not set; it exits 1 when it refuses.
 
-Contract CI runs `check` on every pull request, with the same arguments but `--bump` (#775):
+Contract CI runs `check`, with the same arguments but `--bump`, on every run of its own (#775):
 
     python3 .github/scripts/release-version.py check --latest v1.4.2 --changes changes.json
 
@@ -72,7 +72,7 @@ def unreadable(changes):
     """What in oasdiff's changelog `decide` cannot read, described; empty when it reads it all.
 
     A list of changes, each with an `id`, a `text` and a `level` of 1, 2 or 3, and an `operation`
-    and a `path` that are text if there at all: what about_the_api, required_step and _reasons use.
+    and a `path` that are text if set at all: what about_the_api, required_step and _reasons use.
     """
     if not isinstance(changes, list):
         return [f"the changelog is a {type(changes).__name__}, not a list of changes"]
@@ -90,7 +90,7 @@ def unreadable(changes):
         if type(level) is not int or level not in (1, 2, ERROR):
             problems.append(f"{named} has no `level` of 1, 2 or 3: {level!r}")
         for field in ("operation", "path"):
-            if field in change and not isinstance(change[field], str):
+            if change.get(field) is not None and not isinstance(change[field], str):
                 problems.append(f"{named} has an `{field}` that is no text: {change[field]!r}")
     return problems
 
@@ -246,6 +246,7 @@ def main(argv=None):
     decide_command.add_argument("--bump", choices=("auto",) + STEPS, required=True)
     check_command = commands.add_parser(
         "check", help="check decide reads oasdiff's changelog, and say what it would decide")
+    check_command.set_defaults(bump="auto")
     for command in (decide_command, check_command):
         command.add_argument("--latest", required=True, help="the newest release's tag")
         command.add_argument("--changes", required=True, help="oasdiff's changelog as JSON")
@@ -264,20 +265,24 @@ def main(argv=None):
         print(f"::error::{args.latest} is not a release tag vX.Y.Z.", file=sys.stderr)
         return 1
     with open(args.changes, encoding="utf-8") as file:
-        changes = json.load(file)
-    changes = [] if changes is None else changes
-    problems = unreadable(changes)
+        try:
+            changes = json.load(file)
+            # null counts as no change, as it always has here.
+            problems = unreadable([] if changes is None else changes)
+        except json.JSONDecodeError as error:
+            problems = [f"it is no JSON: {error}"]
     if problems:
         print("::error::oasdiff's changelog is not what release-version.py reads: "
               + "; ".join(problems), file=sys.stderr)
         return 1
-    bump = "auto" if args.command == "check" else args.bump
-    decision = decide(bump, latest, changes, missing_prerequisites(_git_show, args.latest))
-    if args.command == "check":
-        _write("GITHUB_STEP_SUMMARY", "A release cut with this API, by `auto`, would give:\n\n"
-               + decision.summary)
+    decision = decide(args.bump, latest, changes or [],
+                      missing_prerequisites(_git_show, args.latest))
+    checking = args.command == "check"
+    _write("GITHUB_STEP_SUMMARY",
+           ("A release cut with this API, by `auto`, would give:\n\n" if checking else "")
+           + decision.summary)
+    if checking:
         return 0
-    _write("GITHUB_STEP_SUMMARY", decision.summary)
     if decision.version is None:
         print("::error::No release: see the run's summary.", file=sys.stderr)
         return 1
