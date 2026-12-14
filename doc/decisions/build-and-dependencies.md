@@ -185,6 +185,12 @@ is the preset `default.json` in [conventions](https://github.com/guhilling/conve
 pinned by tag. `.github/renovate.json` extends it and keeps only this repository's managers and
 rules, one of which makes a new version of the preset wait for a human (#456).
 
+Revised in part on 2026-12-14 (#783): Renovate refreshes the website's lock file every week, on
+its own lock file maintenance schedule, and merges it like a patch once every check is green. An
+indirect dependency moves only that way, so Dependabot's 20 alerts on them had waited for a person.
+The app's lock file stays out, since a refresh would move Expo's packages past the Expo SDK group,
+which waits for a human; so do OpenTofu's.
+
 **What.** The preset, extended by `.github/renovate.json`. Patch, minor, digest and pin updates carry
 `automerge: true`; major updates open a pull request and wait. Quarkus artifacts, React and
 its type definitions, and the frontend test tooling are each grouped into one pull request.

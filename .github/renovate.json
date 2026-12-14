@@ -76,6 +76,13 @@
       "extractVersionTemplate": "^v(?<version>.*)$"
     }
   ],
+  "lockFileMaintenance": {
+    "description": "A weekly refresh of the website's lock file (#783), on Renovate's own lock file maintenance schedule, before 4am on Monday. An indirect dependency moves only this way: without it, Dependabot's alerts on jsdom's undici or ajv's fast-uri waited for a person. Merged by itself once every check is green, like a patch, through the API (platformAutomerge off, as in the preset). Which lock files it covers is the packageRules' job, below.",
+    "enabled": true,
+    "automerge": true,
+    "automergeType": "pr",
+    "platformAutomerge": false
+  },
   "packageRules": [
     {
       "description": "Renovate, which Docs CI validates this file with (#504), only once a release is three days old. It publishes several times a day, and a version just published can be named before npm serves it, which failed the check with a 404; the age also keeps its pull request from moving to every newer release in between.",
@@ -120,6 +127,17 @@
       "description": "go mod tidy after every Go update. Without it an update of a tool, such as oapi-codegen, left go.sum without the new version's own dependencies, and Serverless CI failed (#624). The header of api.gen.go names oapi-codegen's version, so its updates still need go generate ./... pushed to their branch by hand.",
       "matchManagers": ["gomod"],
       "postUpdateOptions": ["gomodTidy"]
+    },
+    {
+      "description": "Lock file maintenance for no lock file but the website's (#783). The app's stays out: a refresh would move Expo's packages past the Expo SDK group, which waits for a human. go.sum and OpenTofu's lock files have their own updates.",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "enabled": false
+    },
+    {
+      "description": "...and on again for the website's lock file (#783), overriding the rule above, which comes first.",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "matchFileNames": ["frontend/package.json"],
+      "enabled": true
     }
   ]
 }
