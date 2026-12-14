@@ -14,7 +14,8 @@ which the change that makes it public marks superseded, and `distribution.md` wi
 Going public in each store is Gunnar's decision, and so are the listing's texts and screenshots
 and the answers about data, which are statements of Hilling IT GmbH. This page lists what each
 store asks for. The answers below were proposed by Claude, from the privacy policy and the code.
-Gunnar confirmed them on 2026-11-22, and those for push (#277) on 2026-12-02.
+Gunnar confirmed them on 2026-11-22, those for push (#277) on 2026-12-02, and changed the target
+audience on 2026-12-14.
 
 ## What has to come first
 
@@ -44,7 +45,7 @@ production release
 | Ads | Whether the app shows ads | No |
 | Advertising ID | Whether the app uses it; asked of every app targeting API 33 or later | No |
 | App access | How a reviewer gets past the sign-in | A Google account of the company's own, for review only, its address and password entered in Play Console only, never in the repository (see below) |
-| Target audience | The age groups the app is for | 18 and over: a task list for adults, which keeps it out of the Families policy |
+| Target audience | The age groups the app is for | 13 and over, Gunnar's choice on 2026-12-14 in place of 18 and over: any group under 13 would bring Play's Families policy, a task list is not made for children, and the target audience is no age gate. Whether the app could appeal to children by accident: no |
 | Content rating | The rating questionnaire | No violence, no gambling, nothing shared between users, no location shared: the lowest rating in every region |
 | Data safety | See below | See below |
 | Account deletion | An in-app way, and a web link | The app's *Delete account* ([account.md](account.md)); the web link is the privacy policy's *Your rights*, which says how, and the website's own *Delete account* |
