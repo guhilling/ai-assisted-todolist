@@ -127,18 +127,22 @@ Play Console → *Grow users → Store presence → Main store listing*
 | Phone screenshots | 2 to 8, JPEG or 24-bit PNG without alpha, 9:16 or 16:9, each side 320 to 3,840 px | `mobile/assets/store/<en, de>/1-board.png` to `6-dark.png`, in this order |
 | Contact email | Required, and shown on the listing | The privacy policy's contact address, which is public already |
 
-Both languages the app speaks get a listing of their own: English is the default language, German
-a translation of it in Play Console. Gunnar approved the texts on 2026-11-22.
+Both languages the app speaks get a listing of their own: English is the default language, German a
+translation of it in Play Console. Gunnar approved the texts on 2026-11-22, and on 2026-12-14 the
+privacy line's "no analytics tools in the app" ("keine Analysewerkzeuge in der App"): the words "in
+the app" are needed, since the backend's log counts sign-ins (#781).
 
 The screenshots show the app on an Android emulator, with example tasks and named as in production,
 against the end-to-end stack (#608). They were taken again on 2026-12-11 in the website's look
 (#731), by Maestro flows on a CI emulator with SystemUI's demo mode for a clean status bar at 10:00;
-those flows were thrown away afterwards. `4-time-zone` was taken once more on 2026-12-14, the same
-way, when the picker began to name a zone by its city, "Tokyo (Asia)" (#764). The reminder's lock
-screen, which shows the notification rather than the app, is still November's: its network
-provider's name is blurred away, since Play asks for none, and the emulator's wallpaper, which is
-Google's, is dimmed to black; the emulator's clock was set so that it reads 8:00, the reminder
-having come late.
+those flows were thrown away afterwards. `4-time-zone` was taken once more on 2026-12-14 with the
+same flows, recovered from git's history and thrown away again, their last commit e1298ef (#782),
+when the picker began to name a zone by its city, "Tokyo (Asia)" (#764). The German shot spells the
+city two ways, "Anruf mit Tokio" and "Tokyo (Asia)", as intended: the zone names are English in
+every language. The reminder's lock screen, which shows the notification rather than the app, is
+still November's: its network provider's name is blurred away, since Play asks for none, and the
+emulator's wallpaper, which is Google's, is dimmed to black; the emulator's clock was set so that it
+reads 8:00, the reminder having come late.
 
 Both listings link the terms of service ([terms.md](../terms.md)) beside the privacy policy, in the
 full description: Play has no field of its own for them.
