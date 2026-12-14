@@ -182,8 +182,13 @@ aufbewahrt. Es wird zusätzlich an einen Monitoring-Server bei Hetzner gesendet 
 aufbewahrt;
 es enthält Ihre Anmeldekennung, aber weder Ihre IP-Adresse noch die Inhalte Ihrer Aufgaben.
 
+Aus diesem Protokoll ermitteln wir außerdem Nutzungsstatistiken, etwa wie viele Personen sich pro
+Tag oder Woche anmelden. Ausgewertet werden nur diese Summen; die Aktivität einzelner Nutzerinnen
+und Nutzer wird nicht betrachtet.
+
 Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO – das berechtigte Interesse, die Anwendung sicher zu
-betreiben und Fehlerursachen zu finden.
+betreiben und Fehlerursachen zu finden, sowie daran, zu wissen, wie stark sie genutzt wird, um sie
+weiterzuentwickeln.
 
 ### Datensicherungen
 
@@ -287,4 +292,4 @@ Prinzenstraße 5<br>
 Diese Erklärung ist Teil der Projektdokumentation und wird öffentlich im Repository geändert. Das
 Datum unten ist das der letzten inhaltlichen Änderung.
 
-Stand: 7. Dezember 2026
+Stand: 14. Dezember 2026

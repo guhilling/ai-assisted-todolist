@@ -15,6 +15,7 @@ package main
 
 import (
 	"context"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -52,7 +53,16 @@ var _ api.DraftAdds = (*store.Writes)(nil)
 // the Quarkus backend's 1.0.0-SNAPSHOT is.
 var version = "1.0.0-SNAPSHOT"
 
+// jsonLogger writes every log line to w as a JSON object, as the other functions' loggers do, so
+// that logship hands its fields to the monitoring server: the sign-in's event, user and provider,
+// which its usage statistics count by, and the level, which its warnings and errors are found by
+// (#781). Go's default logger writes plain text, whose fields are only words in the message.
+func jsonLogger(w io.Writer) *slog.Logger {
+	return slog.New(slog.NewJSONHandler(w, nil))
+}
+
 func main() {
+	slog.SetDefault(jsonLogger(os.Stdout))
 	// Once per cold start, outside any request, so that warm requests reuse the client.
 	cfg, err := config.LoadDefaultConfig(context.Background())
 	if err != nil {

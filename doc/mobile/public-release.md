@@ -100,7 +100,7 @@ their data to be deleted (*Delete account*, in the app and on the website).
 | --- | --- | --- | --- | --- |
 | Personal info → Email address | Collected | Required | App functionality, account management | Every account is keyed by it |
 | Personal info → Name | Collected | Required | Account management | Google sends it at sign-in, and it is kept with the session; the app does not show it |
-| Personal info → User IDs | Collected | Required | Account management | The account's identifier at Google or Apple, kept with the session |
+| Personal info → User IDs | Collected | Required | Account management, analytics | The account's identifier at Google or Apple, kept with the session; the usage statistics count distinct users by it, from the sign-in's log line (#781) |
 | Personal info → Other info | Collected | Required | Account management | The address of the profile picture Google sends, kept with the session; the app does not show it |
 | Photos and videos → Photos | Collected | Optional | App functionality | Images attached to tasks |
 | Files and docs | Collected | Optional | App functionality | PDFs attached to tasks, and every file's name |

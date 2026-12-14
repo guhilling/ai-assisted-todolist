@@ -168,8 +168,11 @@ also sent to a monitoring server at Hetzner and kept there for 30 days; it holds
 identifier, but neither
 your IP address nor the content of your tasks.
 
-Legal basis: Art. 6(1)(f) GDPR — the legitimate interest in running the application securely and
-finding the cause of errors.
+From this log we also compute usage statistics, such as how many people sign in each day or
+week. Only these totals are evaluated; no individual user's activity is looked at.
+
+Legal basis: Art. 6(1)(f) GDPR — the legitimate interest in running the application securely,
+finding the cause of errors, and knowing how much it is used in order to develop it further.
 
 ### Backups
 
@@ -267,4 +270,4 @@ Prinzenstraße 5<br>
 This policy is part of the project's documentation and is changed in the open, in the
 repository. The date below is the date of the last change to its content.
 
-Last changed: 7 December 2026
+Last changed: 14 December 2026
