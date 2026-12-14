@@ -56,7 +56,8 @@ production release
 Google's minimum age for managing one's own account is 16 in Germany
 ([age requirements](https://support.google.com/accounts/answer/1350409)), so the younger part of
 the audience signs in with an account a parent supervises in Family Link; whether such an account
-can sign in to TaskFest has not been tried.
+can sign in to TaskFest has not been tried. The privacy policy and the terms say nothing about
+minors, and stay so (Gunnar, 2026-12-14): the app is free and holds only a person's own tasks.
 
 Play's reviewers sign in with details the developer gives them: for a sign-in with Google, "provide
 all account information with detailed instructions", details that are "reusable, and valid
