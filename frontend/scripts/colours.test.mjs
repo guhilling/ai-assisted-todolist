@@ -65,12 +65,18 @@ describe('the colours from @guhilling/design', () => {
       .toThrow('bg: role in the light theme: background is white, no colour')
   })
 
+  it('refuse a block with a second end marker inside it', () => {
+    const css = readFileSync(appCss, 'utf8')
+      .replace('--surface:', '/* colours:light:end */\n  --surface:')
+    expect(() => rewrite(css, APP, theme, palette)).toThrow('not 1 and 2 times')
+  })
+
   it('refuse a package without the theme', () => {
     expect(() => themeOf({ hilling: theme })).toThrow('@guhilling/design has no theme taskfest')
   })
 
   it('keep a stylesheet with Windows line endings as it is', () => {
-    const css = readFileSync(appCss, 'utf8').replaceAll('\n', '\r\n')
+    const css = readFileSync(appCss, 'utf8').replace(/\r?\n/g, '\r\n')
     expect(rewrite(css, APP, theme, palette)).toBe(css)
   })
 })

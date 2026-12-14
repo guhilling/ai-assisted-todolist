@@ -106,9 +106,12 @@ export function rewrite(css, sources, theme, palette) {
     const end = `/* colours:${scheme}:end`
     const pattern = new RegExp(
       `^([ \\t]*)${escape(start)}[^\\r\\n]*\\*/(\\r?\\n)[\\s\\S]*?^[ \\t]*${escape(end)}[^\\r\\n]*\\*/`, 'gm')
+    // Each marker on its own, not only the blocks they make: a stray end marker inside the block
+    // would otherwise end it early and leave the old values after it.
+    const counts = [start, end].map((marker) => text.split(marker).length - 1)
     const found = [...text.matchAll(pattern)]
-    if (found.length !== 1) {
-      throw new Error(`the stylesheet needs ${start} ... ${end} once, not ${found.length} times`)
+    if (counts.some((count) => count !== 1) || found.length !== 1) {
+      throw new Error(`the stylesheet needs ${start} ... ${end} once, not ${counts.join(' and ')} times`)
     }
     const [block, indent, newline] = found[0]
     const opening = block.slice(0, block.indexOf(newline) + newline.length)
