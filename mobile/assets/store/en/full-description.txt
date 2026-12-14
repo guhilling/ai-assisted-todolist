@@ -23,7 +23,7 @@ Collect
 
 Private
 • Nobody but you can see your tasks in the app
-• No ads, no analytics tools, no tracking
+• No ads, no tracking, no analytics tools in the app
 • Delete your account, with its tasks and files, in the app at any time
 
 TaskFest speaks English and German, and follows your phone's light or dark theme. You sign in with your Google account.

@@ -23,7 +23,7 @@ Sammeln
 
 Privat
 • Niemand außer dir kann deine Aufgaben in der App sehen
-• Keine Werbung, keine Analysewerkzeuge, kein Tracking
+• Keine Werbung, kein Tracking, keine Analysewerkzeuge in der App
 • Dein Konto löschst du jederzeit in der App, mit seinen Aufgaben und Dateien
 
 TaskFest spricht Deutsch und Englisch und folgt dem hellen oder dunklen Design deines Telefons. Du meldest dich mit deinem Google-Konto an.
