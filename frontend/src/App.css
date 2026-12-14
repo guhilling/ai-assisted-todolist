@@ -7,28 +7,29 @@
  * light mode to speak of.
  */
 :root {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-raised: #f2f2f2;
-  --border: #f2f2f2;
-  --text: #000000;
-  --text-muted: #656565;
-  /* The palette shared with hilling.it, in guhilling/design's palette/ (#527; in the conventions
-     repository until 2026-12-11): plain greys, the logo's blue and the red. The blue is the accent, because hilling.it's logo green
-     fails contrast on white (2.6:1) and so cannot carry a control or text. That green is a
-     decoration (--brand), and wherever it must be read it is the same hue just darker
-     (--brand-strong, 5.0:1 on white). */
-  --accent: #0067a6;
-  --accent-contrast: #ffffff;
-  --brand: #7eae2a;
-  --brand-strong: #58791d;
-  --danger: #b42318;
-  --importance-low: #656565;
-  --importance-medium: #0067a6;
-  --importance-high: #b42318;
-  /* A form field's edge: as on hilling.it, the muted text colour, since the border grey is too
-     faint to show where a field is (5.8:1 on white, 8.0:1 on the dark page). */
-  --field-edge: #656565;
+  /* The colours: hilling.it's greys, its logo's blue and its red, and the logo's green as
+     TaskFest's own (#527, design#14). The blue is the accent, because the logo's green fails
+     contrast on white (2.6:1) and so cannot carry a control or text: that green is a decoration
+     (--brand), and wherever it must be read it is the same hue just darker (--brand-strong,
+     5.0:1 on white). A form field's edge is the muted text, as on hilling.it, since the border
+     grey is too faint to show where a field is. */
+  /* colours:light:start: from @guhilling/design, by npm run generate:colours */
+  --bg: #ffffff; /* background */
+  --surface: #ffffff; /* background */
+  --surface-raised: #f2f2f2; /* surface */
+  --border: #f2f2f2; /* border */
+  --text: #000000; /* text */
+  --text-muted: #656565; /* text-muted */
+  --accent: #0067a6; /* accent */
+  --accent-contrast: #ffffff; /* on-accent */
+  --brand: #7eae2a; /* palette logo-green */
+  --brand-strong: #58791d; /* brand */
+  --danger: #b42318; /* error */
+  --importance-low: #656565; /* text-muted */
+  --importance-medium: #0067a6; /* accent */
+  --importance-high: #b42318; /* error */
+  --field-edge: #656565; /* text-muted */
+  /* colours:light:end */
   --radius: 6px;
 
   /* Spacing: a strict 4px grid, named by how many steps it is. Every padding, margin
@@ -66,25 +67,27 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #000000;
-    --surface: #000000;
-    /* Charcoal, not dark-grey: #2d2d2d was hard to tell from the page (Gunnar, 2026-12-10). */
-    --surface-raised: #383838;
-    --border: #383838;
-    --text: #f2f2f2;
-    --text-muted: #a9a9a9;
-    --accent: #a6d8f5;
-    --accent-contrast: #000000;
-    --brand: #7eae2a;
-    --brand-strong: #7eae2a;
-    /* The pale red: on --surface-raised, where an upload problem and the row menu's "Delete"
-       show, it has 3.9:1, the light red only 3.1:1. Under 4.5:1 there, accepted for the lighter
-       raised grey (Gunnar, 2026-12-10; doc/decisions/frontend.md). */
-    --danger: #f3685e;
-    --importance-low: #a9a9a9;
-    --importance-medium: #a6d8f5;
-    --importance-high: #f04438;
-    --field-edge: #a9a9a9;
+    /* Charcoal for the raised surface, not dark-grey: #2d2d2d was hard to tell from the page
+       (Gunnar, 2026-12-10). The pale red for errors: on charcoal, where an upload problem and
+       the row menu's "Delete" show, it has 3.9:1, the light red only 3.1:1. Under 4.5:1 there,
+       accepted for the lighter raised grey (Gunnar, 2026-12-10; doc/decisions/frontend.md). */
+    /* colours:dark:start: from @guhilling/design, by npm run generate:colours */
+    --bg: #000000; /* background */
+    --surface: #000000; /* background */
+    --surface-raised: #383838; /* surface */
+    --border: #383838; /* border */
+    --text: #f2f2f2; /* text */
+    --text-muted: #a9a9a9; /* text-muted */
+    --accent: #a6d8f5; /* accent */
+    --accent-contrast: #000000; /* on-accent */
+    --brand: #7eae2a; /* palette logo-green */
+    --brand-strong: #7eae2a; /* brand */
+    --danger: #f3685e; /* error */
+    --importance-low: #a9a9a9; /* text-muted */
+    --importance-medium: #a6d8f5; /* accent */
+    --importance-high: #f04438; /* palette light-red */
+    --field-edge: #a9a9a9; /* text-muted */
+    /* colours:dark:end */
   }
 }
 

@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "build:ds": "vite build --config vite.ds.config.ts && tsc -p tsconfig.ds.json",
     "generate:api": "node scripts/generate-api.mjs",
+    "generate:colours": "node scripts/colours.mjs",
     "lint": "oxlint",
     "check:deps": "node scripts/check-no-prerelease-deps.mjs",
     "check:conventions": "node scripts/check-conventions.mjs",
@@ -24,6 +25,7 @@
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
+    "@guhilling/design": "github:guhilling/design#v0.5.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^24.13.3",

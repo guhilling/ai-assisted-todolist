@@ -61,6 +61,11 @@ points to (ask-don't-guess, TDD, DDD, and project context all still apply here).
 - `components/` holds the pieces. They take callbacks and data; none of them fetches.
 - `testing/` holds what the component tests share -- the stubbed backend and the board's fixtures
   -- and nothing the app imports. `vite.config.ts` keeps it out of the coverage report.
+- **The colours are generated.** `App.css`'s colour tokens, between `colours:light:start` and
+  `colours:light:end` and their dark pair, are written by `npm run generate:colours` from
+  guhilling/design's theme `taskfest`; never hand-edit them. A colour changes there, and
+  `scripts/colours.test.mjs` fails while `App.css` or the documentation site's `site.css` holds
+  anything else (`doc/decisions/frontend.md`).
 - This split replaced a single 413-line `App.tsx`. Its own header comment had named the API
   functions as the seam to cut first, which is where the cut was made.
 

@@ -7,6 +7,7 @@ on:
       - 'mobile/src/**'
       - 'doc/api/**'
       - '.design-sync/conventions.md'
+      - '.github/scripts/site.css'
       - '.github/workflows/frontend-ci.yml'
   push:
     branches:
@@ -16,6 +17,7 @@ on:
       - 'mobile/src/**'
       - 'doc/api/**'
       - '.design-sync/conventions.md'
+      - '.github/scripts/site.css'
       - '.github/workflows/frontend-ci.yml'
 
 permissions:

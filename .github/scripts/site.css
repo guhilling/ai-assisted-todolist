@@ -4,17 +4,20 @@
  * A separate file rather than a string inside the generator, so it can be read and edited as
  * CSS. The palette is the same one doc/images/generate.py draws the diagrams and the logo with,
  * which is why the artwork sits on these pages without looking pasted on: the one Gunnar's sites
- * and apps share (guhilling/design, palette/README.md), every colour from it (#701).
+ * and apps share (#701). The colour tokens below come from guhilling/design's theme taskfest,
+ * as the app's do (frontend/scripts/colours.mjs).
  */
 
 :root {
-  --bg: #ffffff;
-  --surface: #f2f2f2;
-  --border: #a9a9a9;
-  --text: #000000;
-  --muted: #656565;
-  --accent: #0067a6;
-  --accent-soft: #f2f2f2;
+  /* colours:light:start: from @guhilling/design, by npm run generate:colours */
+  --bg: #ffffff; /* background */
+  --surface: #f2f2f2; /* surface */
+  --border: #a9a9a9; /* palette mid-grey */
+  --text: #000000; /* text */
+  --muted: #656565; /* text-muted */
+  --accent: #0067a6; /* accent */
+  --accent-soft: #f2f2f2; /* surface */
+  /* colours:light:end */
   --shadow: 0 1px 2px rgb(16 24 32 / 6%), 0 8px 24px rgb(16 24 32 / 5%);
   --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
     sans-serif;
@@ -23,13 +26,15 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #000000;
-    --surface: #383838;
-    --border: #656565;
-    --text: #f2f2f2;
-    --muted: #a9a9a9;
-    --accent: #a6d8f5;
-    --accent-soft: #383838;
+    /* colours:dark:start: from @guhilling/design, by npm run generate:colours */
+    --bg: #000000; /* background */
+    --surface: #383838; /* surface */
+    --border: #656565; /* palette grey */
+    --text: #f2f2f2; /* text */
+    --muted: #a9a9a9; /* text-muted */
+    --accent: #a6d8f5; /* accent */
+    --accent-soft: #383838; /* surface */
+    /* colours:dark:end */
     --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 30%);
   }
 }

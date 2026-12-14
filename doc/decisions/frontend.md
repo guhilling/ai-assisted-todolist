@@ -90,6 +90,9 @@ nothing. The native date field stays alongside, so typing a date keeps working.
 *Revised in part · 2026-12-10 · #759: the near-black is now black and the dark page's raised grey
 charcoal, so dark errors on that grey have 3.9:1
 ([Black and charcoal for the dark page](#black-and-charcoal-for-the-dark-page)).*
+*Revised in part · 2026-12-13 · #777: the colours are written from guhilling/design's theme
+taskfest
+([The colours are written from guhilling/design's theme taskfest](#the-colours-are-written-from-guhillingdesigns-theme-taskfest)).*
 
 **Decision.** The website and the apps take their colours from hilling.it's new site, from the
 [palette the two share](https://github.com/guhilling/design/blob/main/palette/README.md), then in
@@ -828,3 +831,37 @@ text needs; so does the green of a due time's zone in the open add form, from 5.
 Gunnar accepted both for the clearer surfaces. The design system's contrast check
 (`.design-sync/build/generate.py`) holds the red on the raised grey at 3.7:1 in the dark theme,
 and at 4.5:1 in the light one as before.
+
+
+## The colours are written from guhilling/design's theme taskfest
+
+*Accepted · 2026-12-13 · #777*
+
+**Decision.** The colour tokens of the website and the documentation site come from the theme `taskfest`
+in [guhilling/design](https://github.com/guhilling/design/blob/main/themes/README.md), which the
+frontend installs as `@guhilling/design` on a tag
+([design#14](https://github.com/guhilling/design/issues/14)). The theme is hilling.it's, with the
+logo's green as TaskFest's brand and the pale red for errors on the dark page, as above.
+`npm run generate:colours` (`frontend/scripts/colours.mjs`) writes each colour token's value into
+`App.css` and `.github/scripts/site.css`, between the markers `colours:light:start` and
+`colours:light:end` and their dark pair. It says in a comment beside each value which role it is
+(`--danger: #b42318; /* error */`). `colours.test.mjs` fails while either file holds anything
+else. A colour is changed in guhilling/design, and reaches TaskFest when Renovate moves the tag and
+the generator runs. Three tokens are no role and come from the palette by name: the decorative
+band's logo green, the light red of a high importance's dot on the dark page, and the
+documentation site's lines (`--border`), darker than the theme's border so they show on its
+surface. Not tokens, and so not written: Google's and Apple's sign-in buttons, which keep their
+own colours; the API reference's bar and Redoc's theme, styled inline by `build-site.py`; and the
+image viewer's dark backdrop in `site.css`.
+
+**Why plain values, not the theme's custom properties.** guhilling/design also ships the roles as
+`--color-<role>` properties, which hilling.it uses, picked by `data-theme` on `<html>`. Here the
+design-sync build (`.design-sync/build/generate.py`) reads `App.css`'s values for its tokens and
+its own contrast check. It also uses `data-theme` for the light or dark scheme, where design uses it
+for the theme. Plain values leave it as it was, and the built stylesheets did not change by a byte
+(Gunnar, 2026-12-13). What it costs: TaskFest cannot switch themes while it runs, which nothing
+plans.
+
+**Not yet:** the mobile app keeps its own copies in `mobile/src/theme.ts` until it needs the
+theme. Its tests hold them to `App.css`'s, so a colour that changes in design fails Mobile CI until
+`theme.ts` is edited to match by hand.
