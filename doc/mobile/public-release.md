@@ -45,7 +45,7 @@ production release
 | Ads | Whether the app shows ads | No |
 | Advertising ID | Whether the app uses it; asked of every app targeting API 33 or later | No |
 | App access | How a reviewer gets past the sign-in | A Google account of the company's own, for review only, its address and password entered in Play Console only, never in the repository (see below) |
-| Target audience | The age groups the app is for | 13 and over: any group under 13 would bring Play's Families policy, and a task list is not made for children. It is no age gate: anyone can still install the app |
+| Target audience | The age groups the app is for | 13 and over: a group under 13 would bring Play's Families policy, and a task list is not made for children. Play warns that some countries count 13 to 15 as children too, and leaves their law to the developer: see below. It is no age gate: anyone can still install the app |
 | Appeal to children | Whether the app could appeal to children by accident | No: a task list in plain colours, with no games or characters. The mark's panda is the one thing a reviewer could read otherwise |
 | Content rating | The rating questionnaire | No violence, no gambling, nothing shared between users, no location shared: the lowest rating in every region |
 | Data safety | See below | See below |
