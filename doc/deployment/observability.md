@@ -120,15 +120,22 @@ the privacy texts name Hetzner for the environments that send; the ids of the ta
 some lines name go too, though not their content. The access log holds no IP address.
 VictoriaLogs keeps everything for 30 days, as qa's CloudWatch does; prod's CloudWatch keeps 90.
 
-**Usage statistics** (#781), for prod only: *At a glance* counts sign-ins and distinct users per
-day and per week, split by provider and by website or app, from the sign-in line's `event`,
-`user`, `provider` and, in the app, `session`. Only the counts are shown, never a subject, as the
-privacy texts say. Two limits. A sign-in is not a visit: a website session lasts up to seven days
-and an app session up to 30, so the users are a lower bound of those active, and someone who uses
-TaskFest daily signs in only now and then. And the figures go back 30 days, as
-long as VictoriaLogs keeps lines; a longer history would need the counts kept, as a metric in
-VictoriaMetrics, say. Until #781 the API function logged plain text, unlike the other five, so
-those fields were only words in the message: the figures start with the release that changed it.
+**Usage statistics** (#781), for prod only: *At a glance* counts sign-ins and distinct users over
+the chosen range, per day and per week, by provider and by website or app, from the sign-in line's
+`event`, `user`, `provider` and, in the app, `session`. Only the counts are shown, never a subject,
+as the privacy texts say. Read them with their limits:
+- **A sign-in is not a visit.** A website session ends after eight hours without a request, or
+  seven days after it began, so the website's sign-ins come close to the days someone used it; an
+  app session lasts 30 days however little it is used, so the app's sign-ins fall far below.
+- **A user is a provider's subject, not an account.** Someone who signs in with both Google and
+  Apple counts twice, though both reach the same account by its email address.
+- **An app from before app sessions (v1.8.0, #630)** sends the provider's ID token with every
+  request, which logs no sign-in, so its users are not counted at all.
+- **30 days back at most**, as long as VictoriaLogs keeps lines; a longer history would need the
+  counts kept, as a metric in VictoriaMetrics, say.
+
+Until #781 the API function logged plain text, unlike the other five, so those fields were only
+words in the message: the figures start with the release that changed it.
 
 **Switching an environment on**, in this order, the first two by Gunnar:
 1. The server answers at its name with a certificate, and its Caddy knows the sender

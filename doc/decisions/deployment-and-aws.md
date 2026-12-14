@@ -751,6 +751,12 @@ filters read, so sending is best effort and nothing about the backend depends on
 **Cost.** One more function to build, deploy and keep, and the sign-in's `user` leaves AWS, which
 the privacy texts say for every environment that sends.
 
+Revised in part on 2026-12-14 (#781): the lines also give prod's usage statistics, sign-ins and
+distinct users per day and week, counted on *At a glance* from the sign-in's line, so that `user`
+now also serves them; the privacy texts say so, and only the totals are shown. Counted from the
+lines VictoriaLogs keeps, 30 days, rather than kept as metrics: a longer history waits until it is
+wanted. An analytics tool in the app or the website was not considered: the sign-ins say enough.
+
 ## prod starts the Go backend with an empty table
 
 *Accepted · 2026-11-10 · #557*
