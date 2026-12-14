@@ -45,6 +45,8 @@ func TestAWebsiteSignInIsLoggedWithTheFieldsTheStatisticsCountBy(t *testing.T) {
 	}
 }
 
+// The app's sign-in carries session app beside them, which is how the statistics tell the app's
+// sign-ins from the website's (#781).
 func TestAnAppSignInIsLoggedWithTheFieldsTheStatisticsCountBy(t *testing.T) {
 	f := newFakeProvider(t)
 	s, _ := serviceFor(f)
