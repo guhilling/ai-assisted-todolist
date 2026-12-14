@@ -185,6 +185,17 @@ is the preset `default.json` in [conventions](https://github.com/guhilling/conve
 pinned by tag. `.github/renovate.json` extends it and keeps only this repository's managers and
 rules, one of which makes a new version of the preset wait for a human (#456).
 
+Revised in part on 2026-12-14 (#783): an alert on an indirect dependency gets its pull request from
+Dependabot's security updates, turned on in the repository's settings, for every lock file, the
+app's included. Renovate moves indirect dependencies only by refreshing a whole lock file, which
+`config:recommended` leaves off, so Dependabot's 20 alerts on them had waited for a person. Such a
+refresh stays off: it would move every indirect dependency each week, merged unseen and with no
+minimum age for a new release. A Dependabot pull request moves the flagged package, and a parent of
+it only where the fix needs one, and Claude merges it once every check is green (Gunnar,
+2026-12-14). Where no fixed version fits the dependency graph, Dependabot reports an error instead
+of a pull request, and the alert is a person's to decide: #783 dismissed four on glob and minimatch
+that way, whose fixes exist only in majors that jest and Expo do not take yet.
+
 **What.** The preset, extended by `.github/renovate.json`. Patch, minor, digest and pin updates carry
 `automerge: true`; major updates open a pull request and wait. Quarkus artifacts, React and
 its type definitions, and the frontend test tooling are each grouped into one pull request.
