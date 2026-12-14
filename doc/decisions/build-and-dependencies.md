@@ -190,8 +190,8 @@ Dependabot's security updates, turned on in the repository's settings, for every
 app's included. Renovate moves indirect dependencies only by refreshing a whole lock file, which
 `config:recommended` leaves off, so Dependabot's 20 alerts on them had waited for a person. Such a
 refresh stays off: it would move every indirect dependency each week, merged unseen and with no
-minimum age for a new release. A Dependabot pull request moves only the flagged package and waits
-for a merge.
+minimum age for a new release. A Dependabot pull request moves only the flagged package and Claude
+merges it once every check is green (Gunnar, 2026-12-14).
 
 **What.** The preset, extended by `.github/renovate.json`. Patch, minor, digest and pin updates carry
 `automerge: true`; major updates open a pull request and wait. Quarkus artifacts, React and
