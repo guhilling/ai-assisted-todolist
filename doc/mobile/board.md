@@ -49,11 +49,12 @@ at its top as well (#384).
   **No time** clears it, and a switch **Tied to a time zone** appears, off by default, as on the
   website: a time that follows the phone. Turned on, it starts from the phone's zone, as
   `expo-localization` reads it from the platform; a fixed offset such as `GMT+1`, which the backend
-  refuses, starts it at UTC. The zone shows as a chip, which opens a search over the zones in
-  `mobile/src/zones.ts`. Turning the switch off and on again gives a task back its own zone, and
-  clearing the time clears the zone. A new task sends a time and zone only when set; an edit sends them only
-  when either changed, then both, `null` for none, since an update that leaves both out keeps them
-  (#497).
+  refuses, starts it at UTC. The zone shows as a chip, by its city and region, "Tokyo (Asia)",
+  as on the website (#764). The chip opens a search over the zones in `mobile/src/zones.ts`, which
+  finds a zone by that name or by its IANA name. Turning the switch off and on again gives a task
+  back its own zone, and clearing the time clears the zone. A new task sends a time and zone only
+  when set; an edit sends them only when either changed, then both, `null` for none, since an
+  update that leaves both out keeps them (#497).
 
 - **Add a task** — the website's quiet "+ Add a task" row below the board, in reach of the thumb
   (#731), opens a form: the description, the due date, an optional time, and the importance. The

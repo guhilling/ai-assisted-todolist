@@ -95,6 +95,18 @@ export function zoneName(zone: string) {
 }
 
 /**
+ * A time zone as the zone pickers on the website and in the app name it (#764): its city, then the
+ * region it is listed under, "Tokyo (Asia)" for `Asia/Tokyo` and "Buenos Aires (America,
+ * Argentina)" for `America/Argentina/Buenos_Aires`, and UTC as it is. The region tells apart
+ * cities that share a name, and the list stays sorted by it. In English in every language, as
+ * {@link zoneName} is.
+ */
+export function zonePickerName(zone: string) {
+  const at = zone.lastIndexOf('/')
+  return at < 0 ? zoneName(zone) : `${zoneName(zone)} (${zone.slice(0, at).replaceAll('/', ', ').replaceAll('_', ' ')})`
+}
+
+/**
  * The zone this browser is in, which a time tied to a zone starts from (#476): UTC when the browser
  * names a fixed offset, such as `Etc/GMT-2` or `GMT+1`, which the backend refuses.
  */

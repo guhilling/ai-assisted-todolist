@@ -28,6 +28,7 @@ import {
   importanceLevels,
   localeOf,
   quickDates,
+  zonePickerName,
   type Language,
   type Messages,
   type Task,
@@ -46,17 +47,23 @@ export type TaskValues = Pick<Task, 'description' | 'dueDate' | 'importance' | '
 /** How many zones the picker lists at once: enough to scroll, few enough to draw at once. */
 const ZONES_SHOWN = 30
 
-/** The zones but `chosen` whose name holds `search`, spaces and underscores alike. */
-function zonesMatching(search: string, chosen: string) {
-  const wanted = search.trim().toLowerCase().replaceAll(' ', '_')
-  return timeZones
-    .filter((zone) => zone !== chosen && zone.toLowerCase().includes(wanted))
-    .slice(0, ZONES_SHOWN)
-}
+/**
+ * What the zone search looks in, worked out once: each zone with its IANA name and the name the
+ * picker shows it by (#764), lower case, underscores as spaces, on lines of their own so that a
+ * search cannot match across the two.
+ */
+const searchable = timeZones.map((zone) => ({
+  zone,
+  names: `${zone}\n${zonePickerName(zone)}`.replaceAll('_', ' ').toLowerCase(),
+}))
 
-/** A zone as the form shows it: its IANA name, with spaces, as the website's picker shows it. */
-function shownZone(zone: string) {
-  return zone.replaceAll('_', ' ')
+/** The zones but `chosen` whose IANA name or picker name holds `search`, spaces and underscores alike. */
+function zonesMatching(search: string, chosen: string) {
+  const wanted = search.trim().toLowerCase().replaceAll('_', ' ')
+  return searchable
+    .filter(({ zone, names }) => zone !== chosen && names.includes(wanted))
+    .map(({ zone }) => zone)
+    .slice(0, ZONES_SHOWN)
 }
 
 /** A task is open or done (#334); `WORKING`, which older apps still send, is not offered. */
@@ -367,7 +374,7 @@ export function TaskForm({
             <>
               <Text style={styles.fieldLabel}>{messages.dueTime.zone}</Text>
               <View style={styles.chips}>
-                {chip(shownZone(timeZone), true, toggleZoneSearch)}
+                {chip(zonePickerName(timeZone), true, toggleZoneSearch)}
               </View>
               {zoneSearch === null ? null : (
                 <>
@@ -383,7 +390,7 @@ export function TaskForm({
                   />
                   <View style={styles.chips}>
                     {zonesMatching(zoneSearch, timeZone).map((zone) =>
-                      chip(shownZone(zone), false, () => {
+                      chip(zonePickerName(zone), false, () => {
                         setTimeZone(zone)
                         setZoneSearch(null)
                       }),
