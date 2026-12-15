@@ -78,6 +78,26 @@ func TestTheAccessLogBecomesARouteAStatusAndALatency(t *testing.T) {
 	}
 }
 
+// The access log names the Lambda invocation behind a request, whose REPORT line says whether it
+// started cold: the dashboards join the two by it (#788).
+func TestTheAccessLogKeepsTheLambdaRequestIdOfItsInvocation(t *testing.T) {
+	r := one(t, "/aws/apigateway/taskfest-qa-api",
+		`{"requestId":"r1","lambdaRequestId":"l1","method":"GET","path":"/api/tasks","status":"200","latency":"42"}`)
+	if r["lambdaRequestId"] != "l1" {
+		t.Errorf("lambdaRequestId: %v, not l1", r["lambdaRequestId"])
+	}
+}
+
+// A request that never reached Lambda, one API Gateway throttled say, has "-" there, which names
+// no invocation.
+func TestARequestThatReachedNoInvocationHasNoLambdaRequestId(t *testing.T) {
+	r := one(t, "/aws/apigateway/taskfest-qa-api",
+		`{"requestId":"r1","lambdaRequestId":"-","method":"GET","path":"/api/tasks","status":"429","latency":"0"}`)
+	if v, kept := r["lambdaRequestId"]; kept {
+		t.Errorf("lambdaRequestId kept: %v", v)
+	}
+}
+
 func TestARouteKeepsItsWordsAndHidesItsIds(t *testing.T) {
 	for path, route := range map[string]string{
 		"/api/tasks":                                 "/api/tasks",

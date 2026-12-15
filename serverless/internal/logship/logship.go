@@ -105,15 +105,17 @@ func plain(message string) Record {
 }
 
 // access is a line of the HTTP API's access log (serverless.tf): the path becomes its route, and
-// the latency a number.
+// the latency a number. Its lambdaRequestId names the invocation that answered, whose REPORT line
+// says whether it started cold (#788).
 func access(message string) Record {
 	var line struct {
-		RequestID string `json:"requestId"`
-		Method    string `json:"method"`
-		Path      string `json:"path"`
-		Status    string `json:"status"`
-		Latency   string `json:"latency"`
-		Error     string `json:"error"`
+		RequestID       string `json:"requestId"`
+		LambdaRequestID string `json:"lambdaRequestId"`
+		Method          string `json:"method"`
+		Path            string `json:"path"`
+		Status          string `json:"status"`
+		Latency         string `json:"latency"`
+		Error           string `json:"error"`
 	}
 	if json.Unmarshal([]byte(message), &line) != nil {
 		return Record{"_msg": message}
@@ -123,6 +125,10 @@ func access(message string) Record {
 		"method": line.Method, "route": route, "status": line.Status}
 	if latency, err := strconv.Atoi(line.Latency); err == nil {
 		r["latencyMs"] = latency
+	}
+	// "-" where no invocation answered, as when API Gateway throttled the request.
+	if line.LambdaRequestID != "" && line.LambdaRequestID != "-" {
+		r["lambdaRequestId"] = line.LambdaRequestID
 	}
 	if line.Error != "" && line.Error != "-" {
 		r["error"] = line.Error

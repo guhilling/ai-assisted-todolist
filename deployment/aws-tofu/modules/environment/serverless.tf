@@ -327,12 +327,15 @@ resource "aws_apigatewayv2_stage" "default" {
     destination_arn = aws_cloudwatch_log_group.api_access.arn
     format = jsonencode({
       requestId = "$context.requestId"
-      time      = "$context.requestTime"
-      method    = "$context.httpMethod"
-      path      = "$context.path"
-      status    = "$context.status"
-      latency   = "$context.responseLatency"
-      error     = "$context.integrationErrorMessage"
+      # The Lambda invocation that answered, as its REPORT line names it, which says whether it
+      # started cold: the monitoring server's dashboards split the latency by it (#788).
+      lambdaRequestId = "$context.integration.requestId"
+      time            = "$context.requestTime"
+      method          = "$context.httpMethod"
+      path            = "$context.path"
+      status          = "$context.status"
+      latency         = "$context.responseLatency"
+      error           = "$context.integrationErrorMessage"
     })
   }
 
