@@ -3,13 +3,13 @@
 // the functions' and the HTTP API's log lines to cmd/logship through a subscription filter;
 // CloudWatch keeps them as before, for the alarms' metric filters and as the record.
 //
-// Each line becomes one JSON object for VictoriaLogs' jsonline API, labelled with the project,
-// the environment and its source, which are the stream. The Go backend publishes no metrics, so
-// what the dashboard draws comes from the lines themselves: the access log's route, status and
-// latency, and the figures of each invocation's REPORT line. A route names its ids {id}, so the
-// dashboard can group requests by it. The rest of a JSON line is kept as it was: the ids of the
-// tasks and attachments some lines name, and the sign-in's `user`, which is why the privacy texts
-// name the server.
+// Each line becomes one JSON object for VictoriaLogs' jsonline API, labelled with the project, the
+// environment and its source, which are the stream. The Go backend publishes no metrics, so what
+// the dashboard draws comes from the lines themselves: the access log's route, status and latency,
+// with the invocation that answered, and the figures of each invocation's REPORT line. A route
+// names its ids {id}, so the dashboard can group requests by it. The rest of a JSON line is kept as
+// it was: the ids of the tasks and attachments some lines name, and the sign-in's `user`, which is
+// why the privacy texts name the server.
 package logship
 
 import (
@@ -105,15 +105,17 @@ func plain(message string) Record {
 }
 
 // access is a line of the HTTP API's access log (serverless.tf): the path becomes its route, and
-// the latency a number.
+// the latency a number. Its lambdaRequestId names the invocation that answered, whose REPORT line
+// says whether it started cold (#788).
 func access(message string) Record {
 	var line struct {
-		RequestID string `json:"requestId"`
-		Method    string `json:"method"`
-		Path      string `json:"path"`
-		Status    string `json:"status"`
-		Latency   string `json:"latency"`
-		Error     string `json:"error"`
+		RequestID       string `json:"requestId"`
+		LambdaRequestID string `json:"lambdaRequestId"`
+		Method          string `json:"method"`
+		Path            string `json:"path"`
+		Status          string `json:"status"`
+		Latency         string `json:"latency"`
+		Error           string `json:"error"`
 	}
 	if json.Unmarshal([]byte(message), &line) != nil {
 		return Record{"_msg": message}
@@ -124,10 +126,20 @@ func access(message string) Record {
 	if latency, err := strconv.Atoi(line.Latency); err == nil {
 		r["latencyMs"] = latency
 	}
-	if line.Error != "" && line.Error != "-" {
+	// "-" where no invocation answered, as when API Gateway throttled the request itself. When
+	// Lambda throttles the function, the line has an id that no REPORT line carries.
+	if given(line.LambdaRequestID) {
+		r["lambdaRequestId"] = line.LambdaRequestID
+	}
+	if given(line.Error) {
 		r["error"] = line.Error
 	}
 	return r
+}
+
+// given says whether an access log variable has a value: API Gateway writes an empty one as "-".
+func given(value string) bool {
+	return value != "" && value != "-"
 }
 
 // owners are the path words whose next segment is an id, and words the ids that follow them,
@@ -174,7 +186,9 @@ func report(message string) Record {
 			continue
 		}
 		if key == "RequestId" {
+			// Also under the access log's name for it, which the dashboards join the two by (#788).
 			r["requestId"] = value
+			r["lambdaRequestId"] = value
 			continue
 		}
 		if name, ok := reportWords[key]; ok {

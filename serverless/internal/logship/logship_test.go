@@ -78,6 +78,46 @@ func TestTheAccessLogBecomesARouteAStatusAndALatency(t *testing.T) {
 	}
 }
 
+// The access log names the Lambda invocation behind a request, whose REPORT line says whether it
+// started cold: the dashboards join the two by it (#788).
+func TestTheAccessLogKeepsTheLambdaRequestIdOfItsInvocation(t *testing.T) {
+	r := one(t, "/aws/apigateway/taskfest-qa-api",
+		`{"requestId":"r1","lambdaRequestId":"l1","method":"GET","path":"/api/tasks","status":"200","latency":"42"}`)
+	if r["lambdaRequestId"] != "l1" {
+		t.Errorf("lambdaRequestId: %v, not l1", r["lambdaRequestId"])
+	}
+}
+
+// A request that never reached Lambda, one API Gateway throttled say, has "-" there, which names
+// no invocation.
+func TestARequestThatReachedNoInvocationHasNoLambdaRequestId(t *testing.T) {
+	r := one(t, "/aws/apigateway/taskfest-qa-api",
+		`{"requestId":"r1","lambdaRequestId":"-","method":"GET","path":"/api/tasks","status":"429","latency":"0"}`)
+	if v, kept := r["lambdaRequestId"]; kept {
+		t.Errorf("lambdaRequestId kept: %v", v)
+	}
+}
+
+// Until the access log's format names the invocation, its lines have no such key, and get no
+// such field.
+func TestAnAccessLineWithoutTheInvocationHasNoLambdaRequestId(t *testing.T) {
+	r := one(t, "/aws/apigateway/taskfest-qa-api",
+		`{"requestId":"r1","method":"GET","path":"/api/tasks","status":"200","latency":"42"}`)
+	if v, kept := r["lambdaRequestId"]; kept {
+		t.Errorf("lambdaRequestId kept: %v", v)
+	}
+}
+
+// The REPORT line names its invocation as the access log does, so the two are joined by one
+// field name (#788).
+func TestAReportLineNamesItsInvocationAsTheAccessLogDoes(t *testing.T) {
+	r := one(t, "/aws/lambda/taskfest-qa-api", "REPORT RequestId: r2\tDuration: 12.34 ms\t"+
+		"Billed Duration: 13 ms\tMemory Size: 512 MB\tMax Memory Used: 40 MB\t\n")
+	if r["lambdaRequestId"] != "r2" {
+		t.Errorf("lambdaRequestId: %v, not r2", r["lambdaRequestId"])
+	}
+}
+
 func TestARouteKeepsItsWordsAndHidesItsIds(t *testing.T) {
 	for path, route := range map[string]string{
 		"/api/tasks":                                 "/api/tasks",
