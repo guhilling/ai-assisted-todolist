@@ -8,8 +8,9 @@ watched.
 **The Go backend** (qa and prod, #557):
 
 - **Logs.** Each of the six functions writes to its own CloudWatch log group, and the HTTP API
-  writes an access log, one line per request with its path, status and latency; JSON lines, 30 days
-  in qa and 90 in prod (`serverless.tf`, `serverless-jobs.tf`).
+  writes an access log, one line per request with its path, status, latency and the Lambda
+  invocation that answered (#788); JSON lines, 30 days in qa and 90 in prod (`serverless.tf`,
+  `serverless-jobs.tf`).
 - **Alarms**, ten per environment, on what a function-based backend shows: the API function's
   errors and throttles, the HTTP API's server errors (five in five minutes) and its request count
   (20,000 in an hour, #607), the stream function
@@ -111,10 +112,11 @@ and `source` -- `api`, `api-access`, `streams`, `orphans`, `replay`, `push` -- w
 A JSON line keeps its fields, its `msg` becoming the message; the access log's path becomes a
 `route` with its ids as `{id}`, beside `method`, `status`, `latencyMs` and `lambdaRequestId`, the
 invocation that answered, whose `REPORT` line says whether it started cold (#788); Lambda's `REPORT`
-line becomes `durationMs`, `billedDurationMs`, `maxMemoryUsedMB`, after a cold start
-`initDurationMs`, and for an invocation that did not end well its `invocationStatus`, such as
-`timeout`. The lines that only mark an invocation's start and end are left out. This is where the
-dashboards' latency and error figures come from: the Go backend has no metrics endpoint.
+line names it under the same name, beside its `requestId`, and becomes `durationMs`,
+`billedDurationMs`, `maxMemoryUsedMB`, after a cold start `initDurationMs`, and for an invocation
+that did not end well its `invocationStatus`, such as `timeout`. The lines that only mark an
+invocation's start and end are left out. This is where the dashboards' latency and error figures
+come from: the Go backend has no metrics endpoint.
 
 **What leaves AWS:** the sign-in line's `user`, the OIDC subject, is personal data, which is why
 the privacy texts name Hetzner for the environments that send; the ids of the tasks and attachments
