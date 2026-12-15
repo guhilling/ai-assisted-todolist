@@ -122,8 +122,11 @@ VictoriaLogs keeps everything for 30 days, as qa's CloudWatch does; prod's Cloud
 
 **Usage statistics** (#781), for prod only: *At a glance* counts sign-ins and distinct users over
 the chosen range, per day and per week, by provider and by website or app, from the sign-in line's
-`event`, `user`, `provider` and, in the app, `session`. Only the counts are shown, never a subject,
-as the privacy texts say. Read them with their limits:
+`event`, `user`, `provider` and, in the app, `session`; and it charts distinct users and sign-ins
+in the last 24 hours and the last 7 days, rolling, which the server's vmalert counts every 15
+minutes and keeps in VictoriaMetrics
+([guhilling/monitoring#39](https://github.com/guhilling/monitoring/pull/39) (private)). Only the
+counts are shown, never a subject, as the privacy texts say. Read them with their limits:
 - **A sign-in is not a visit.** A website session ends after eight hours without a request, or
   seven days after it began, so the website's sign-ins come close to the days someone used it; an
   app session lasts 30 days however little it is used, so the app's sign-ins fall far below.
@@ -131,8 +134,9 @@ as the privacy texts say. Read them with their limits:
   Apple counts twice, though both reach the same account by its email address.
 - **An app from before app sessions (v1.8.0, #630)** sends the provider's ID token with every
   request, which logs no sign-in, so its users are not counted at all.
-- **30 days back at most**, as long as VictoriaLogs keeps lines; a longer history would need the
-  counts kept, as a metric in VictoriaMetrics, say.
+- **30 days back at most** in the tables, as long as VictoriaLogs keeps lines. The charts go back
+  90 days, as long as VictoriaMetrics keeps series, but start only with vmalert's first run on the
+  server: its rules cannot be replayed into the past.
 
 Until #781 the API function logged plain text, unlike the other five, so those fields were only
 words in the message: the figures start with the release that changed it.
