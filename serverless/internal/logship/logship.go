@@ -8,9 +8,9 @@
 // the dashboard draws comes from the lines themselves: the access log's route, status and latency,
 // with the invocation that answered, and the figures of each invocation's REPORT line. A route
 // names its ids {id}, a device's installation id among them (#790), so the dashboard can group
-// requests by it. The rest of a JSON line is kept as it was: the ids of the tasks, attachments and
-// devices some lines name, and the sign-in's `user`, which is why the privacy texts name the
-// server.
+// requests by it. The rest of a JSON line is sent as it was, the ids of the tasks and attachments
+// some lines name and the sign-in's `user` among it, which is why the privacy texts name the
+// server. A device's installation id is not sent: it stays in CloudWatch (#794).
 package logship
 
 import (
@@ -21,6 +21,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -38,6 +39,11 @@ type Record map[string]any
 
 // labels are the fields that say where a line came from; nothing in the line can overwrite them.
 var labels = []string{"project", "env", "source"}
+
+// withheld are the fields of a JSON line that stay in CloudWatch: a device's installation id,
+// which the push function names each device by and the privacy texts do not name among what the
+// monitoring server receives (#794).
+var withheld = []string{"installation"}
 
 // Convert turns one batch of logGroup's lines into records, leaving out the lines that only mark
 // an invocation's start and end.
@@ -84,13 +90,17 @@ func noise(message string) bool {
 		strings.HasPrefix(message, "INIT_START ")
 }
 
-// plain keeps a JSON line's fields, its msg as the message, or takes any other line as it is.
+// plain keeps a JSON line's fields but the withheld ones, its msg as the message, or takes any
+// other line as it is.
 func plain(message string) Record {
 	var fields map[string]any
 	if json.Unmarshal([]byte(message), &fields) != nil {
 		return Record{"_msg": message}
 	}
-	r := Record{"_msg": message}
+	r := Record{"_msg": withoutWithheld(message)}
+	for _, k := range withheld {
+		delete(fields, k)
+	}
 	for k, v := range fields {
 		r[k] = v
 	}
@@ -103,6 +113,28 @@ func plain(message string) Record {
 		delete(r, k)
 	}
 	return r
+}
+
+// withoutWithheld is a JSON line, which is its message when it has no msg of its own, without the
+// withheld fields; the line as it was when it has none of them. Its other values are kept as they
+// were written, so a number keeps every digit that a float64 would round.
+func withoutWithheld(message string) string {
+	var raw map[string]json.RawMessage
+	if json.Unmarshal([]byte(message), &raw) != nil {
+		return message
+	}
+	found := false
+	for _, k := range withheld {
+		if _, ok := raw[k]; ok {
+			delete(raw, k)
+			found = true
+		}
+	}
+	if !found {
+		return message
+	}
+	b, _ := json.Marshal(raw)
+	return string(b)
 }
 
 // access is a line of the HTTP API's access log (serverless.tf): the path becomes its route, and
@@ -120,7 +152,9 @@ func access(message string) Record {
 		Error           string `json:"error"`
 	}
 	if json.Unmarshal([]byte(message), &line) != nil {
-		return Record{"_msg": message}
+		// As API Gateway writes it when an error message breaks its quoting; the line goes as it
+		// is, but for a device's installation id, which stays in CloudWatch (#794).
+		return Record{"_msg": devicePath.ReplaceAllString(message, "/api/devices/{id}")}
 	}
 	route := Route(line.Path)
 	r := Record{"_msg": line.Method + " " + route + " " + line.Status, "apiRequestId": line.RequestID,
@@ -138,6 +172,9 @@ func access(message string) Record {
 	}
 	return r
 }
+
+// devicePath is a device's path in an access line's raw text, up to its installation id.
+var devicePath = regexp.MustCompile(`/api/devices/[^/"\s?]+`)
 
 // given says whether an access log variable has a value: API Gateway writes an empty one as "-".
 func given(value string) bool {
