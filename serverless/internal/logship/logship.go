@@ -158,6 +158,10 @@ func access(message string) Record {
 		return Record{"_msg": devicePath.ReplaceAllString(message, "/api/devices/{id}")}
 	}
 	route := Route(line.Path)
+	// A provider the deployment does not have is answered 404: the word was a scanner's.
+	if line.Status == "404" && strings.HasPrefix(route, signInWith) && route != signInWith {
+		route = "other"
+	}
 	r := Record{"_msg": line.Method + " " + route + " " + line.Status, "apiRequestId": line.RequestID,
 		"method": line.Method, "route": route, "status": line.Status}
 	if latency, err := strconv.Atoi(line.Latency); err == nil {
@@ -182,57 +186,57 @@ func given(value string) bool {
 	return value != "" && value != "-"
 }
 
-// owners are the path words whose next segment is an id, and words the ids that follow them,
-// which are part of the route.
-var (
-	owners = map[string]bool{"tasks": true, "drafts": true, "attachments": true, "devices": true}
-	words  = map[string]bool{"drafts": true, "links": true}
-)
+// providerID is what a sign-in's provider is named by in its path, a lowercase word: the
+// deployment configures its providers, so logship cannot know them (#799).
+var providerID = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
 
-// routes are the contract's paths (doc/api/openapi.json) with their ids as {id}, but for a
-// sign-in's provider, which signIn matches; the tests keep the two in step both ways.
-var routes = map[string]bool{
-	"/api/account":                                    true,
-	"/api/auth/app-session":                           true,
-	"/api/auth/login":                                 true,
-	"/api/auth/logout":                                true,
-	"/api/auth/me":                                    true,
-	"/api/auth/providers":                             true,
-	"/api/devices/{id}":                               true,
-	"/api/tasks":                                      true,
-	"/api/tasks/drafts":                               true,
-	"/api/tasks/drafts/{id}":                          true,
-	"/api/tasks/drafts/{id}/add":                      true,
-	"/api/tasks/{id}":                                 true,
-	"/api/tasks/{id}/attachments":                     true,
-	"/api/tasks/{id}/attachments/links":               true,
-	"/api/tasks/{id}/attachments/{id}":                true,
-	"/api/tasks/{id}/attachments/{id}/confirm":        true,
-	"/api/tasks/{id}/attachments/{id}/link":           true,
-	"/api/tasks/{id}/attachments/{id}/thumbnail-link": true,
-	"/api/version":                                    true,
-}
-
-// signIn is a sign-in with one provider, which keeps the provider's id: the deployment configures
-// its providers, so logship cannot know them, and takes a word such an id is (#799).
-var signIn = regexp.MustCompile(`^/api/auth/login/[a-z][a-z0-9-]{0,31}$`)
-
-// Route is a path with its ids replaced by {id}: /api/tasks/{id}/attachments/{id}/confirm. A path
-// that is none of the contract's is other, so a scanner's paths become one route rather than one
-// each, with text anyone can choose (#799); a trailing slash keeps its route.
+// Route is the contract's path that path requests (templates, generated from doc/api/openapi.json),
+// with its ids as {id}: /api/tasks/{id}/attachments/{id}/confirm. A sign-in keeps its provider:
+// /api/auth/login/google. A path that is none of the contract's is other, so a scanner's paths
+// become one route rather than one each, with text anyone can choose (#799). A trailing slash
+// stays, on the route the path has without it.
 func Route(path string) string {
-	segments := strings.Split(path, "/")
-	for i := 1; i < len(segments); i++ {
-		if owners[segments[i-1]] && segments[i] != "" && !words[segments[i]] {
-			segments[i] = "{id}"
+	trimmed := strings.TrimSuffix(path, "/")
+	segments := strings.Split(trimmed, "/")
+	route, best := "other", -1
+	for _, template := range templates {
+		// As the API's own router does: where two paths match, the one with more fixed words,
+		// so /api/tasks/drafts is not a task's id.
+		if r, words, ok := match(strings.Split(template, "/"), segments); ok && words > best {
+			route, best = r, words
 		}
 	}
-	route := strings.Join(segments, "/")
-	if routes[strings.TrimSuffix(route, "/")] || signIn.MatchString(route) {
-		return route
+	if best >= 0 && trimmed != path {
+		route += "/"
 	}
-	return "other"
+	return route
 }
+
+// match says whether segments are a path of template, which route that is, and how many of
+// template's segments are fixed words.
+func match(template, segments []string) (route string, words int, ok bool) {
+	if len(template) != len(segments) {
+		return "", 0, false
+	}
+	named := make([]string, len(template))
+	for i, t := range template {
+		switch {
+		case t == "{provider}" && providerID.MatchString(segments[i]):
+			named[i] = segments[i]
+		case strings.HasPrefix(t, "{") && t != "{provider}" && segments[i] != "":
+			named[i] = "{id}"
+		case t == segments[i]:
+			named[i] = t
+			words++
+		default:
+			return "", 0, false
+		}
+	}
+	return strings.Join(named, "/"), words, true
+}
+
+// signInWith is the start of a sign-in's route that names its provider.
+const signInWith = "/api/auth/login/"
 
 // reportFields are the figures of a REPORT line, by the name the dashboard uses.
 var reportFields = map[string]string{

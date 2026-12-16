@@ -243,27 +243,16 @@ func TestAnAccessLineOutsideTheContractSaysOther(t *testing.T) {
 	}
 }
 
-// logship's routes are the contract's paths, no more: one the contract dropped would only keep a
-// route nobody can request, and hide that the list is out of date.
-func TestEveryRouteIsAPathOfTheContract(t *testing.T) {
-	b, err := os.ReadFile("../../../doc/api/openapi.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var contract struct {
-		Paths map[string]any `json:"paths"`
-	}
-	if err := json.Unmarshal(b, &contract); err != nil {
-		t.Fatal(err)
-	}
-	param := regexp.MustCompile(`\{[^}]+\}`)
-	paths := map[string]bool{}
-	for template := range contract.Paths {
-		paths[param.ReplaceAllString(template, "{id}")] = true
-	}
-	for route := range routes {
-		if !paths[route] {
-			t.Errorf("%s is no path of the contract", route)
+// A sign-in with a provider the deployment does not have is answered 404: its word is a scanner's,
+// not a provider's id, so it is other too (#799).
+func TestASignInWithAnUnknownProviderIsOther(t *testing.T) {
+	for path, want := range map[string]string{
+		`"path":"/api/auth/login/google","status":"302"`: "/api/auth/login/google",
+		`"path":"/api/auth/login/admin","status":"404"`:  "other",
+	} {
+		r := one(t, "/aws/apigateway/taskfest-qa-api", `{"requestId":"r1","method":"GET",`+path+`,"latency":"2"}`)
+		if r["route"] != want {
+			t.Errorf("%s: %v, not %s", path, r["route"], want)
 		}
 	}
 }
