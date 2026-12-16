@@ -55,6 +55,19 @@ func TestAJSONLogLineKeepsItsFieldsAndItsMessage(t *testing.T) {
 	}
 }
 
+// A device's installation id stays in CloudWatch: the push function names each device it sends to
+// by it, and the privacy texts do not name it among what goes to the monitoring server (#794).
+func TestAnInstallationIdIsNotSent(t *testing.T) {
+	r := one(t, "/aws/lambda/taskfest-qa-push",
+		`{"level":"INFO","msg":"a push was sent","task":"01JC8Z","installation":"675b2ded","platform":"ios"}`)
+	if v, kept := r["installation"]; kept {
+		t.Errorf("installation sent: %v", v)
+	}
+	if r["_msg"] != "a push was sent" || r["task"] != "01JC8Z" || r["platform"] != "ios" {
+		t.Errorf("%v", r)
+	}
+}
+
 func TestAJSONLineCannotOverwriteTheLabels(t *testing.T) {
 	r := one(t, "/aws/lambda/taskfest-qa-api", `{"msg":"m","env":"prod","source":"x","project":"y"}`)
 	if r["env"] != "qa" || r["source"] != "api" || r["project"] != "taskfest" {

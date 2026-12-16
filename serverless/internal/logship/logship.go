@@ -8,9 +8,9 @@
 // the dashboard draws comes from the lines themselves: the access log's route, status and latency,
 // with the invocation that answered, and the figures of each invocation's REPORT line. A route
 // names its ids {id}, a device's installation id among them (#790), so the dashboard can group
-// requests by it. The rest of a JSON line is kept as it was: the ids of the tasks, attachments and
-// devices some lines name, and the sign-in's `user`, which is why the privacy texts name the
-// server.
+// requests by it. The rest of a JSON line is kept as it was, but for an installation id, which
+// stays in CloudWatch (#794): the ids of the tasks and attachments some lines name, and the
+// sign-in's `user`, which is why the privacy texts name the server.
 package logship
 
 import (
@@ -38,6 +38,11 @@ type Record map[string]any
 
 // labels are the fields that say where a line came from; nothing in the line can overwrite them.
 var labels = []string{"project", "env", "source"}
+
+// withheld are the fields of a JSON line that stay in CloudWatch: a device's installation id,
+// which the push function names each device by and the privacy texts do not name among what the
+// monitoring server receives (#794).
+var withheld = []string{"installation"}
 
 // Convert turns one batch of logGroup's lines into records, leaving out the lines that only mark
 // an invocation's start and end.
@@ -84,7 +89,8 @@ func noise(message string) bool {
 		strings.HasPrefix(message, "INIT_START ")
 }
 
-// plain keeps a JSON line's fields, its msg as the message, or takes any other line as it is.
+// plain keeps a JSON line's fields but the withheld ones, its msg as the message, or takes any
+// other line as it is.
 func plain(message string) Record {
 	var fields map[string]any
 	if json.Unmarshal([]byte(message), &fields) != nil {
@@ -100,6 +106,9 @@ func plain(message string) Record {
 	}
 	delete(r, "time")
 	for _, k := range labels {
+		delete(r, k)
+	}
+	for _, k := range withheld {
 		delete(r, k)
 	}
 	return r

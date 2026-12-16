@@ -122,9 +122,10 @@ no metrics endpoint.
 
 **What leaves AWS:** the sign-in line's `user`, the OIDC subject, is personal data, which is why the
 privacy texts name Hetzner for the environments that send; the ids of the tasks and attachments some
-lines name go too, though not their content, and the push function's lines name each device they
-send to by its installation id. The access log holds no IP address. VictoriaLogs keeps everything
-for 30 days, as qa's CloudWatch does; prod's CloudWatch keeps 90.
+lines name go too, though not their content. The installation id the push function names each device
+by does not: logship leaves it out, and only CloudWatch keeps it (#794). The access log holds no IP
+address. VictoriaLogs keeps everything for 30 days, as qa's CloudWatch does; prod's CloudWatch keeps
+90.
 
 **Usage statistics** (#781), for prod only: *At a glance* counts sign-ins and distinct users over
 the chosen range, per day and per week, by provider and by website or app, from the sign-in line's
