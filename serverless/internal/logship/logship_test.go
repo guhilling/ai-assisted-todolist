@@ -184,7 +184,7 @@ func TestARouteKeepsItsWordsAndHidesItsIds(t *testing.T) {
 		"/api/tasks/12/attachments/links":            "/api/tasks/{id}/attachments/links",
 		"/api/tasks/12/attachments/x/thumbnail-link": "/api/tasks/{id}/attachments/{id}/thumbnail-link",
 		"/api/auth/login/google":                     "/api/auth/login/google",
-		"/api/tasks/12/":                             "/api/tasks/{id}/",
+		"/api/tasks/12/":                             "/api/tasks/{id}",
 	} {
 		if got := Route(path); got != route {
 			t.Errorf("%s: %s, not %s", path, got, route)

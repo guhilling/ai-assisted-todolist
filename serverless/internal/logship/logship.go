@@ -159,7 +159,7 @@ func access(message string) Record {
 	}
 	route := Route(line.Path)
 	// A provider the deployment does not have is answered 404: the word was a scanner's.
-	if line.Status == "404" && strings.HasPrefix(route, signInWith) && route != signInWith {
+	if line.Status == "404" && strings.HasPrefix(route, signInWith) {
 		route = "other"
 	}
 	r := Record{"_msg": line.Method + " " + route + " " + line.Status, "apiRequestId": line.RequestID,
@@ -193,8 +193,8 @@ var providerID = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
 // Route is the contract's path that path requests (templates, generated from doc/api/openapi.json),
 // with its ids as {id}: /api/tasks/{id}/attachments/{id}/confirm. A sign-in keeps its provider:
 // /api/auth/login/google. A path that is none of the contract's is other, so a scanner's paths
-// become one route rather than one each, with text anyone can choose (#799). A trailing slash
-// stays, on the route the path has without it.
+// become one route rather than one each, with text anyone can choose (#799). A trailing slash is
+// the route without it (Gunnar, #799): one series for /api/tasks/{id}, whichever was sent.
 func Route(path string) string {
 	trimmed := strings.TrimSuffix(path, "/")
 	segments := strings.Split(trimmed, "/")
@@ -205,9 +205,6 @@ func Route(path string) string {
 		if r, words, ok := match(strings.Split(template, "/"), segments); ok && words > best {
 			route, best = r, words
 		}
-	}
-	if best >= 0 && trimmed != path {
-		route += "/"
 	}
 	return route
 }
