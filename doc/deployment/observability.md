@@ -112,13 +112,13 @@ twice and then drops it. logship's own log is not sent.
 and `source` -- `api`, `api-access`, `streams`, `orphans`, `replay`, `push` -- which are its stream.
 A JSON line keeps its fields, its `msg` becoming the message; the access log's path becomes a
 `route` with its ids as `{id}`, a device's installation id too (#790), beside `method`, `status`,
-`latencyMs`, `requestId`, API Gateway's id for the request, and `lambdaRequestId`, the invocation
-that answered, whose `REPORT` line says whether it started cold (#788); Lambda's `REPORT` line names
-it under the same name, on every function, and becomes `durationMs`, `billedDurationMs`,
-`maxMemoryUsedMB`, after a cold start `initDurationMs`, and for an invocation that did not end well
-its `invocationStatus`, such as `timeout`. The lines that only mark an invocation's start and end
-are left out. This is where the dashboards' latency and error figures come from: the Go backend has
-no metrics endpoint.
+`latencyMs`, `apiRequestId`, API Gateway's id for the request, which the access log calls
+`requestId`, and `lambdaRequestId`, the invocation that answered, whose `REPORT` line says whether
+it started cold (#788); Lambda's `REPORT` line names it under the same name, on every function, and
+becomes `durationMs`, `billedDurationMs`, `maxMemoryUsedMB`, after a cold start `initDurationMs`,
+and for an invocation that did not end well its `invocationStatus`, such as `timeout`. The lines
+that only mark an invocation's start and end are left out. This is where the dashboards' latency and
+error figures come from: the Go backend has no metrics endpoint.
 
 **What leaves AWS:** the sign-in line's `user`, the OIDC subject, is personal data, which is why the
 privacy texts name Hetzner for the environments that send; the ids of the tasks and attachments some
