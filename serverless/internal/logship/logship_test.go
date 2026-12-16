@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -134,6 +136,35 @@ func TestARouteKeepsItsWordsAndHidesItsIds(t *testing.T) {
 	} {
 		if got := Route(path); got != route {
 			t.Errorf("%s: %s, not %s", path, got, route)
+		}
+	}
+}
+
+// Every path of the API contract becomes its route with its ids as {id}, so a path added to the
+// contract with an id that Route does not know fails here, as /api/devices/{installationId} would
+// have (#790). A login's provider is a word, such as google, and stays.
+func TestEveryPathOfTheContractHidesItsIds(t *testing.T) {
+	b, err := os.ReadFile("../../../doc/api/openapi.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var contract struct {
+		Paths map[string]any `json:"paths"`
+	}
+	if err := json.Unmarshal(b, &contract); err != nil {
+		t.Fatal(err)
+	}
+	param := regexp.MustCompile(`\{[^}]+\}`)
+	for template := range contract.Paths {
+		path := param.ReplaceAllStringFunc(template, func(p string) string {
+			if p == "{provider}" {
+				return "google"
+			}
+			return "01JC8Z-9f1c"
+		})
+		route := param.ReplaceAllString(strings.ReplaceAll(template, "{provider}", "google"), "{id}")
+		if got := Route(path); got != route {
+			t.Errorf("%s: %s, not %s", template, got, route)
 		}
 	}
 }
