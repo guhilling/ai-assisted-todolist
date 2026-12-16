@@ -121,8 +121,9 @@ func plain(message string) Record {
 }
 
 // access is a line of the HTTP API's access log (serverless.tf): the path becomes its route, and
-// the latency a number. Its lambdaRequestId names the invocation that answered, whose REPORT line
-// says whether it started cold (#788).
+// the latency a number. Its requestId, API Gateway's id for the request, becomes apiRequestId, so
+// that no field of that name is confused with the invocation's; lambdaRequestId names the
+// invocation that answered, whose REPORT line says whether it started cold (#788).
 func access(message string) Record {
 	var line struct {
 		RequestID       string `json:"requestId"`
@@ -139,7 +140,7 @@ func access(message string) Record {
 		return Record{"_msg": devicePath.ReplaceAllString(message, "/api/devices/{id}")}
 	}
 	route := Route(line.Path)
-	r := Record{"_msg": line.Method + " " + route + " " + line.Status, "requestId": line.RequestID,
+	r := Record{"_msg": line.Method + " " + route + " " + line.Status, "apiRequestId": line.RequestID,
 		"method": line.Method, "route": route, "status": line.Status}
 	if latency, err := strconv.Atoi(line.Latency); err == nil {
 		r["latencyMs"] = latency
@@ -208,8 +209,8 @@ func report(message string) Record {
 		}
 		if key == "RequestId" {
 			// The invocation's id, on every function's REPORT line, under the name the API's access
-			// log gives it, which the dashboards join the two by (#788). The access log's own
-			// requestId is API Gateway's id for the request.
+			// log gives it, which the dashboards join the two by (#788). The access log's
+			// apiRequestId is API Gateway's id for the request.
 			r["lambdaRequestId"] = value
 			continue
 		}

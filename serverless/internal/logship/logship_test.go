@@ -108,13 +108,13 @@ func TestTheAccessLogBecomesARouteAStatusAndALatency(t *testing.T) {
 		`{"requestId":"r1","time":"13/Nov/2026:18:30:00 +0000","method":"PUT",`+
 			`"path":"/api/tasks/01JC8Z/attachments/9f1c/confirm","status":"200","latency":"42","error":"-"}`)
 	want := Record{"route": "/api/tasks/{id}/attachments/{id}/confirm", "method": "PUT", "status": "200",
-		"latencyMs": 42, "requestId": "r1", "_msg": "PUT /api/tasks/{id}/attachments/{id}/confirm 200"}
+		"latencyMs": 42, "apiRequestId": "r1", "_msg": "PUT /api/tasks/{id}/attachments/{id}/confirm 200"}
 	for k, v := range want {
 		if r[k] != v {
 			t.Errorf("%s: %v, not %v", k, r[k], v)
 		}
 	}
-	for _, k := range []string{"path", "error", "time", "latency"} {
+	for _, k := range []string{"path", "error", "time", "latency", "requestId"} {
 		if _, kept := r[k]; kept {
 			t.Errorf("%s kept: %v", k, r)
 		}
@@ -159,9 +159,11 @@ func TestAReportLineNamesItsInvocationAsTheAccessLogDoes(t *testing.T) {
 	if r["lambdaRequestId"] != "r2" {
 		t.Errorf("lambdaRequestId: %v, not r2", r["lambdaRequestId"])
 	}
-	// Only under that name: on an access line requestId is API Gateway's id for the request.
-	if _, ok := r["requestId"]; ok {
-		t.Errorf("requestId: %v, where the invocation is lambdaRequestId", r["requestId"])
+	// Only under that name, and not as API Gateway's id for the request, apiRequestId.
+	for _, k := range []string{"requestId", "apiRequestId"} {
+		if _, ok := r[k]; ok {
+			t.Errorf("%s: %v, where the invocation is lambdaRequestId", k, r[k])
+		}
 	}
 }
 
