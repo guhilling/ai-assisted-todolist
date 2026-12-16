@@ -116,6 +116,10 @@ func TestAReportLineNamesItsInvocationAsTheAccessLogDoes(t *testing.T) {
 	if r["lambdaRequestId"] != "r2" {
 		t.Errorf("lambdaRequestId: %v, not r2", r["lambdaRequestId"])
 	}
+	// Only under that name: on an access line requestId is API Gateway's id for the request.
+	if _, ok := r["requestId"]; ok {
+		t.Errorf("requestId: %v, where the invocation is lambdaRequestId", r["requestId"])
+	}
 }
 
 func TestARouteKeepsItsWordsAndHidesItsIds(t *testing.T) {
@@ -137,7 +141,7 @@ func TestARouteKeepsItsWordsAndHidesItsIds(t *testing.T) {
 func TestAReportLineBecomesTheInvocationsFigures(t *testing.T) {
 	r := one(t, "/aws/lambda/taskfest-qa-api", "REPORT RequestId: r2\tDuration: 12.34 ms\t"+
 		"Billed Duration: 13 ms\tMemory Size: 512 MB\tMax Memory Used: 40 MB\tInit Duration: 80.5 ms\t\n")
-	want := Record{"requestId": "r2", "durationMs": 12.34, "billedDurationMs": 13.0, "memorySizeMB": 512.0,
+	want := Record{"durationMs": 12.34, "billedDurationMs": 13.0, "memorySizeMB": 512.0,
 		"maxMemoryUsedMB": 40.0, "initDurationMs": 80.5, "_msg": "REPORT"}
 	for k, v := range want {
 		if r[k] != v {
