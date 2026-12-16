@@ -92,6 +92,21 @@ describe('the week view’s task popup (#728)', () => {
     expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ description: 'Dentist at four' })
   })
 
+  it('keeps the week while a task is being edited in its popup, so nothing typed is lost (#797)', async () => {
+    const window = windowWhereTheWeekFits(true)
+    await renderSignedIn(stubApi({ me: ALICE, tasks: [task({ id: 1, description: 'Dentist', dueDate: TODAY })] }))
+    fireEvent.click(screen.getByText('Dentist'))
+    fireEvent.click(popup().getByRole('button', { name: 'Edit' }))
+    fireEvent.change(popup().getByLabelText('Description'), { target: { value: 'Dentist at four' } })
+
+    window.resize(false)
+    expect(popup().getByLabelText('Description')).toHaveValue('Dentist at four')
+
+    fireEvent.click(popup().getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('Dentist')).toBeInTheDocument()
+  })
+
   it('offers a completed task reopening, and no editing, as the list does', async () => {
     await showWeek([task({ id: 1, description: 'Done', dueDate: isoIn(30), state: 'DONE' })])
     fireEvent.click(screen.getByText('Done'))

@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { addDays, dayName, describeDueDate, isoWeek, weekStart } from './dates'
 import { stubApi } from './testing/api'
-import { ALICE, TODAY, isoIn, renderSignedIn, startAdding, task } from './testing/board'
+import { ALICE, TODAY, isoIn, openMenu, renderSignedIn, startAdding, task } from './testing/board'
 import { windowWhereTheWeekFits } from './testing/window'
 
 beforeEach(() => {
@@ -257,7 +257,6 @@ describe('the week view on a narrow screen (#728)', () => {
     expect(column(TODAY).getByText('Due today')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: dayName(isoIn(1), 'en-GB') })).not.toBeInTheDocument()
     expect(panel('Later').getByText('Due tomorrow')).toBeInTheDocument()
-    vi.unstubAllGlobals()
   })
 })
 
@@ -273,6 +272,20 @@ describe('the week view’s details (#728)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(showsTheWeek()).toBe(false)
+  })
+
+  it('keeps the list while a task is being edited in it, so nothing typed is lost (#797)', async () => {
+    const window = windowWhereTheWeekFits(false)
+    await renderSignedIn(stubApi({ me: ALICE, tasks: [task({ id: 1, description: 'Due today', dueDate: TODAY })] }))
+    fireEvent.click(openMenu('Due today').getByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Half typed' } })
+
+    window.resize(true)
+    expect(showsTheWeek()).toBe(false)
+    expect(screen.getByLabelText('Description')).toHaveValue('Half typed')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(showsTheWeek()).toBe(true)
   })
 
   it('closes the completed panel by its own button', async () => {

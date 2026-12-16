@@ -8,8 +8,9 @@ import { WEEK_FITS } from '../boardView'
 
 /**
  * Stubs `matchMedia` so the week fits, or does not, and returns `resize`, which moves the window
- * across the line as a browser would, telling whoever listens. Any other query does not match.
- * Undone by `vi.unstubAllGlobals()`.
+ * across the line as a browser would, telling whoever listens. Any other query answers as jsdom's
+ * missing `matchMedia` did for `pointer.ts`, a coarse pointer, so the pickers a test meets stay
+ * the same. Undone by `vi.unstubAllGlobals()`.
  */
 export function windowWhereTheWeekFits(fits: boolean) {
   const listeners = new Set<() => void>()
@@ -22,7 +23,12 @@ export function windowWhereTheWeekFits(fits: boolean) {
   vi.stubGlobal('matchMedia', (query: string) =>
     query === WEEK_FITS
       ? week
-      : { matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} },
+      : {
+          matches: query === '(pointer: coarse)',
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        },
   )
   return {
     resize(nowFits: boolean) {

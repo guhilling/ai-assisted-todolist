@@ -5,6 +5,7 @@ import { describeDueTime, dueZone } from '../dueTime'
 import AttachmentList, { type AttachmentActions } from './AttachmentList'
 import TaskEditor, { type TaskEdit } from './TaskEditor'
 import { useI18n } from '../i18n/context'
+import { useHoldView } from '../boardView'
 
 /** What, inside a task's section, keeps its own click rather than opening the editor (#593). */
 const CONTROLS = 'a, button, input, select, textarea, summary, label, [role], [tabindex], [contenteditable]'
@@ -75,6 +76,7 @@ function TaskRow({
   const summary = useRef<HTMLElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [editing, setEditing] = useState(false)
+  useHoldView(editing)
   const [saving, setSaving] = useState(false)
   const returnFocus = useRef(false)
   const editable = onEdit !== undefined && !done
