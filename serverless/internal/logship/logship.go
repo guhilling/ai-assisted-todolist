@@ -8,9 +8,10 @@
 // the dashboard draws comes from the lines themselves: the access log's route, status and latency,
 // with the invocation that answered, and the figures of each invocation's REPORT line. A route
 // names its ids {id}, a device's installation id among them (#790), so the dashboard can group
-// requests by it. The rest of a JSON line is sent as it was, the ids of the tasks and attachments
-// some lines name and the sign-in's `user` among it, which is why the privacy texts name the
-// server. A device's installation id is not sent: it stays in CloudWatch (#794).
+// requests by it; a path the API does not have is other (#799). The rest of a JSON line is sent as
+// it was, the ids of the tasks and attachments some lines name and the sign-in's `user` among it,
+// which is why the privacy texts name the server. A device's installation id is not sent: it stays
+// in CloudWatch (#794).
 package logship
 
 import (
@@ -188,7 +189,37 @@ var (
 	words  = map[string]bool{"drafts": true, "links": true}
 )
 
-// Route is a path with its ids replaced by {id}: /api/tasks/{id}/attachments/{id}/confirm.
+// routes are the contract's paths (doc/api/openapi.json) with their ids as {id}, but for a
+// sign-in's provider, which signIn matches; the tests keep the two in step both ways.
+var routes = map[string]bool{
+	"/api/account":                                    true,
+	"/api/auth/app-session":                           true,
+	"/api/auth/login":                                 true,
+	"/api/auth/logout":                                true,
+	"/api/auth/me":                                    true,
+	"/api/auth/providers":                             true,
+	"/api/devices/{id}":                               true,
+	"/api/tasks":                                      true,
+	"/api/tasks/drafts":                               true,
+	"/api/tasks/drafts/{id}":                          true,
+	"/api/tasks/drafts/{id}/add":                      true,
+	"/api/tasks/{id}":                                 true,
+	"/api/tasks/{id}/attachments":                     true,
+	"/api/tasks/{id}/attachments/links":               true,
+	"/api/tasks/{id}/attachments/{id}":                true,
+	"/api/tasks/{id}/attachments/{id}/confirm":        true,
+	"/api/tasks/{id}/attachments/{id}/link":           true,
+	"/api/tasks/{id}/attachments/{id}/thumbnail-link": true,
+	"/api/version":                                    true,
+}
+
+// signIn is a sign-in with one provider, which keeps the provider's id: the deployment configures
+// its providers, so logship cannot know them, and takes a word such an id is (#799).
+var signIn = regexp.MustCompile(`^/api/auth/login/[a-z][a-z0-9-]{0,31}$`)
+
+// Route is a path with its ids replaced by {id}: /api/tasks/{id}/attachments/{id}/confirm. A path
+// that is none of the contract's is other, so a scanner's paths become one route rather than one
+// each, with text anyone can choose (#799); a trailing slash keeps its route.
 func Route(path string) string {
 	segments := strings.Split(path, "/")
 	for i := 1; i < len(segments); i++ {
@@ -196,7 +227,11 @@ func Route(path string) string {
 			segments[i] = "{id}"
 		}
 	}
-	return strings.Join(segments, "/")
+	route := strings.Join(segments, "/")
+	if routes[strings.TrimSuffix(route, "/")] || signIn.MatchString(route) {
+		return route
+	}
+	return "other"
 }
 
 // reportFields are the figures of a REPORT line, by the name the dashboard uses.

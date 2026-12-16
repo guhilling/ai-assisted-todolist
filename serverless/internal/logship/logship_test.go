@@ -221,6 +221,53 @@ func TestEveryPathOfTheContractHidesItsIds(t *testing.T) {
 	}
 }
 
+// A path the contract does not have, as a scanner sends, becomes one route rather than a route of
+// its own, with text anyone can choose (#799). CloudWatch keeps the path.
+func TestAPathOutsideTheContractIsOther(t *testing.T) {
+	for _, path := range []string{
+		"/", "/wp-login.php", "/.env", "/api", "/api/tasks/12/x", "/api/devices/1/2", "/API/TASKS",
+		"/api/auth/login/Admin", "/api/auth/login/a/b", "/api/auth/login/x%2f..",
+	} {
+		if got := Route(path); got != "other" {
+			t.Errorf("%s: %s, not other", path, got)
+		}
+	}
+}
+
+// The access line's message names the route too, so a path outside the contract stays out of it.
+func TestAnAccessLineOutsideTheContractSaysOther(t *testing.T) {
+	r := one(t, "/aws/apigateway/taskfest-qa-api",
+		`{"requestId":"r1","method":"GET","path":"/wp-login.php","status":"404","latency":"3"}`)
+	if r["route"] != "other" || r["_msg"] != "GET other 404" {
+		t.Errorf("%v", r)
+	}
+}
+
+// logship's routes are the contract's paths, no more: one the contract dropped would only keep a
+// route nobody can request, and hide that the list is out of date.
+func TestEveryRouteIsAPathOfTheContract(t *testing.T) {
+	b, err := os.ReadFile("../../../doc/api/openapi.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var contract struct {
+		Paths map[string]any `json:"paths"`
+	}
+	if err := json.Unmarshal(b, &contract); err != nil {
+		t.Fatal(err)
+	}
+	param := regexp.MustCompile(`\{[^}]+\}`)
+	paths := map[string]bool{}
+	for template := range contract.Paths {
+		paths[param.ReplaceAllString(template, "{id}")] = true
+	}
+	for route := range routes {
+		if !paths[route] {
+			t.Errorf("%s is no path of the contract", route)
+		}
+	}
+}
+
 func TestAReportLineBecomesTheInvocationsFigures(t *testing.T) {
 	r := one(t, "/aws/lambda/taskfest-qa-api", "REPORT RequestId: r2\tDuration: 12.34 ms\t"+
 		"Billed Duration: 13 ms\tMemory Size: 512 MB\tMax Memory Used: 40 MB\tInit Duration: 80.5 ms\t\n")
