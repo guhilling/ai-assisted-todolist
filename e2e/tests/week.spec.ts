@@ -18,7 +18,10 @@ test('shows the week on a desktop, and the list once the window is too narrow fo
   await signInAs(page, identity, identity.primary)
 
   await expect(page.locator('.week')).toBeVisible()
-  expect(await page.locator('.week-day').count()).toBeGreaterThanOrEqual(3)
+  // Next week, which shows its days from Monday: this one starts from today, so on a weekend it
+  // shows fewer than three, however wide the window.
+  await page.getByRole('button', { name: 'Next week' }).click()
+  await expect.poll(() => page.locator('.week-day').count()).toBeGreaterThanOrEqual(3)
   await expect(page.getByRole('group', { name: 'View' })).toHaveCount(0)
 
   await page.setViewportSize({ width: 660, height: 800 })
