@@ -153,9 +153,7 @@ func access(message string) Record {
 		Error           string `json:"error"`
 	}
 	if json.Unmarshal([]byte(message), &line) != nil {
-		// As API Gateway writes it when an error message breaks its quoting; the line goes as it
-		// is, but for a device's installation id, which stays in CloudWatch (#794).
-		return Record{"_msg": devicePath.ReplaceAllString(message, "/api/devices/{id}")}
+		return Record{"_msg": unreadableAccessLine}
 	}
 	route := Route(line.Path)
 	// A provider the deployment does not have is answered 404: the word was a scanner's.
@@ -178,8 +176,10 @@ func access(message string) Record {
 	return r
 }
 
-// devicePath is a device's path in an access line's raw text, up to its installation id.
-var devicePath = regexp.MustCompile(`/api/devices/[^/"\s?]+`)
+// unreadableAccessLine is the message of an access line that is no JSON, as API Gateway writes
+// when an error message breaks its quoting. Its text stays in CloudWatch (Gunnar, #799): it would
+// carry whatever path was asked for, a scanner's or one with a device's installation id (#794).
+const unreadableAccessLine = "an access log line that is no JSON; CloudWatch has it"
 
 // given says whether an access log variable has a value: API Gateway writes an empty one as "-".
 func given(value string) bool {

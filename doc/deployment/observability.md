@@ -118,8 +118,10 @@ which the access log calls `requestId`, and `lambdaRequestId`, the invocation th
 `REPORT` line says whether it started cold (#788); Lambda's `REPORT` line names it under the same
 name, on every function, and becomes `durationMs`, `billedDurationMs`, `maxMemoryUsedMB`, after a
 cold start `initDurationMs`, and for an invocation that did not end well its `invocationStatus`,
-such as `timeout`. The lines that only mark an invocation's start and end are left out. This is
-where the dashboards' latency and error figures come from: the Go backend has no metrics endpoint.
+such as `timeout`. An access line that is no JSON, as API Gateway writes when an error message
+breaks its quoting, goes as a fixed message without its text (#799). The lines that only mark an
+invocation's start and end are left out. This is where the dashboards' latency and error figures
+come from: the Go backend has no metrics endpoint.
 
 **What leaves AWS:** the sign-in line's `user`, the OIDC subject, is personal data, which is why the
 privacy texts name Hetzner for the environments that send; the ids of the tasks and attachments some

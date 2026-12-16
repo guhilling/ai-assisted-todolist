@@ -39,7 +39,12 @@ func TestEachRecordIsLabelledWithTheProjectTheEnvironmentAndWhereItCameFrom(t *t
 		if r["project"] != "taskfest" || r["env"] != "qa" || r["source"] != source {
 			t.Errorf("%s: %v", group, r)
 		}
-		if r["_time"] != "2026-11-13T18:30:00Z" || r["_msg"] != "plain words" {
+		// An access line that is no JSON goes without its text (Gunnar, #799).
+		want := "plain words"
+		if source == "api-access" {
+			want = unreadableAccessLine
+		}
+		if r["_time"] != "2026-11-13T18:30:00Z" || r["_msg"] != want {
 			t.Errorf("%s: %v", group, r)
 		}
 	}
@@ -96,11 +101,11 @@ func TestAMessageWithoutTheInstallationKeepsItsNumbersExact(t *testing.T) {
 }
 
 // An access line that is no JSON, as API Gateway writes when an error message breaks its quoting,
-// goes as it is, but for a device's installation id in its path.
+// goes without its text (Gunnar, #799), and so without a device's installation id in its path.
 func TestAnAccessLineThatIsNoJSONHidesADevicesInstallationId(t *testing.T) {
 	r := one(t, "/aws/apigateway/taskfest-qa-api",
 		`{"requestId":"r1","method":"PUT","path":"/api/devices/675b2ded-1c4e","status":"502","error":"say "no""}`)
-	if strings.Contains(fmt.Sprint(r), "675b2ded") || !strings.Contains(r["_msg"].(string), `"/api/devices/{id}"`) {
+	if strings.Contains(fmt.Sprint(r), "675b2ded") || r["_msg"] != unreadableAccessLine {
 		t.Errorf("%v", r)
 	}
 }
