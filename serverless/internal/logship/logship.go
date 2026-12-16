@@ -8,9 +8,10 @@
 // the dashboard draws comes from the lines themselves: the access log's route, status and latency,
 // with the invocation that answered, and the figures of each invocation's REPORT line. A route
 // names its ids {id}, a device's installation id among them (#790), so the dashboard can group
-// requests by it. The rest of a JSON line is sent as it was, the ids of the tasks and attachments
-// some lines name and the sign-in's `user` among it, which is why the privacy texts name the
-// server. A device's installation id is not sent: it stays in CloudWatch (#794).
+// requests by it; a path the API does not have is other (#799). The rest of a JSON line is sent as
+// it was, the ids of the tasks and attachments some lines name and the sign-in's `user` among it,
+// which is why the privacy texts name the server. A device's installation id is not sent: it stays
+// in CloudWatch (#794).
 package logship
 
 import (
@@ -152,11 +153,15 @@ func access(message string) Record {
 		Error           string `json:"error"`
 	}
 	if json.Unmarshal([]byte(message), &line) != nil {
-		// As API Gateway writes it when an error message breaks its quoting; the line goes as it
-		// is, but for a device's installation id, which stays in CloudWatch (#794).
-		return Record{"_msg": devicePath.ReplaceAllString(message, "/api/devices/{id}")}
+		return Record{"_msg": unreadableAccessLine}
 	}
 	route := Route(line.Path)
+	// A provider the deployment does not have is answered 404: the word was a scanner's.
+	for _, start := range withProvider {
+		if line.Status == "404" && strings.HasPrefix(route, start) {
+			route = "other"
+		}
+	}
 	r := Record{"_msg": line.Method + " " + route + " " + line.Status, "apiRequestId": line.RequestID,
 		"method": line.Method, "route": route, "status": line.Status}
 	if latency, err := strconv.Atoi(line.Latency); err == nil {
@@ -173,31 +178,69 @@ func access(message string) Record {
 	return r
 }
 
-// devicePath is a device's path in an access line's raw text, up to its installation id.
-var devicePath = regexp.MustCompile(`/api/devices/[^/"\s?]+`)
+// unreadableAccessLine is the message of an access line that is no JSON, as API Gateway writes
+// when an error message breaks its quoting. Its text stays in CloudWatch (Gunnar, #799): it would
+// carry whatever path was asked for, a scanner's or one with a device's installation id (#794).
+const unreadableAccessLine = "an access log line that is no JSON; CloudWatch has it"
 
 // given says whether an access log variable has a value: API Gateway writes an empty one as "-".
 func given(value string) bool {
 	return value != "" && value != "-"
 }
 
-// owners are the path words whose next segment is an id, and words the ids that follow them,
-// which are part of the route.
-var (
-	owners = map[string]bool{"tasks": true, "drafts": true, "attachments": true, "devices": true}
-	words  = map[string]bool{"drafts": true, "links": true}
-)
+// providerID is what a sign-in's provider is named by in its path, a lowercase word of up to 64
+// characters, as the contract allows: the deployment configures its providers, so logship cannot
+// know them (#799).
+var providerID = regexp.MustCompile(`^[a-z][a-z0-9-]{0,63}$`)
 
-// Route is a path with its ids replaced by {id}: /api/tasks/{id}/attachments/{id}/confirm.
+// callbacks are the sign-in callbacks, which the API serves beside the contract, since only a
+// provider calls them (internal/api/server.go, Routes; auth.MainCallbackPath).
+var callbacks = []string{"/api/auth/callback", "/api/auth/callback/{provider}"}
+
+// Route is the contract's path that path requests (templates, generated from doc/api/openapi.json),
+// with its ids as {id}: /api/tasks/{id}/attachments/{id}/confirm. A sign-in keeps its provider:
+// /api/auth/login/google. A path that is none of the contract's is other, so a scanner's paths
+// become one route rather than one each, with text anyone can choose (#799). A trailing slash is
+// the route without it (Gunnar, #799): one series for /api/tasks/{id}, whichever was sent.
 func Route(path string) string {
-	segments := strings.Split(path, "/")
-	for i := 1; i < len(segments); i++ {
-		if owners[segments[i-1]] && segments[i] != "" && !words[segments[i]] {
-			segments[i] = "{id}"
+	trimmed := strings.TrimSuffix(path, "/")
+	segments := strings.Split(trimmed, "/")
+	route, best := "other", -1
+	for _, template := range append(callbacks, templates...) {
+		// As the API's own router does: where two paths match, the one with more fixed words,
+		// so /api/tasks/drafts is not a task's id.
+		if r, words, ok := match(strings.Split(template, "/"), segments); ok && words > best {
+			route, best = r, words
 		}
 	}
-	return strings.Join(segments, "/")
+	return route
 }
+
+// match says whether segments are a path of template, which route that is, and how many of
+// template's segments are fixed words.
+func match(template, segments []string) (route string, words int, ok bool) {
+	if len(template) != len(segments) {
+		return "", 0, false
+	}
+	named := make([]string, len(template))
+	for i, t := range template {
+		switch {
+		case t == "{provider}" && providerID.MatchString(segments[i]):
+			named[i] = segments[i]
+		case strings.HasPrefix(t, "{") && t != "{provider}" && segments[i] != "":
+			named[i] = "{id}"
+		case t == segments[i]:
+			named[i] = t
+			words++
+		default:
+			return "", 0, false
+		}
+	}
+	return strings.Join(named, "/"), words, true
+}
+
+// withProvider are the starts of the routes that name a sign-in's provider.
+var withProvider = []string{"/api/auth/login/", "/api/auth/callback/"}
 
 // reportFields are the figures of a REPORT line, by the name the dashboard uses.
 var reportFields = map[string]string{

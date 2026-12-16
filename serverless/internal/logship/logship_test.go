@@ -39,7 +39,12 @@ func TestEachRecordIsLabelledWithTheProjectTheEnvironmentAndWhereItCameFrom(t *t
 		if r["project"] != "taskfest" || r["env"] != "qa" || r["source"] != source {
 			t.Errorf("%s: %v", group, r)
 		}
-		if r["_time"] != "2026-11-13T18:30:00Z" || r["_msg"] != "plain words" {
+		// An access line that is no JSON goes without its text (Gunnar, #799).
+		want := "plain words"
+		if source == "api-access" {
+			want = unreadableAccessLine
+		}
+		if r["_time"] != "2026-11-13T18:30:00Z" || r["_msg"] != want {
 			t.Errorf("%s: %v", group, r)
 		}
 	}
@@ -96,11 +101,11 @@ func TestAMessageWithoutTheInstallationKeepsItsNumbersExact(t *testing.T) {
 }
 
 // An access line that is no JSON, as API Gateway writes when an error message breaks its quoting,
-// goes as it is, but for a device's installation id in its path.
+// goes without its text (Gunnar, #799), and so without a device's installation id in its path.
 func TestAnAccessLineThatIsNoJSONHidesADevicesInstallationId(t *testing.T) {
 	r := one(t, "/aws/apigateway/taskfest-qa-api",
 		`{"requestId":"r1","method":"PUT","path":"/api/devices/675b2ded-1c4e","status":"502","error":"say "no""}`)
-	if strings.Contains(fmt.Sprint(r), "675b2ded") || !strings.Contains(r["_msg"].(string), `"/api/devices/{id}"`) {
+	if strings.Contains(fmt.Sprint(r), "675b2ded") || r["_msg"] != unreadableAccessLine {
 		t.Errorf("%v", r)
 	}
 }
@@ -184,7 +189,7 @@ func TestARouteKeepsItsWordsAndHidesItsIds(t *testing.T) {
 		"/api/tasks/12/attachments/links":            "/api/tasks/{id}/attachments/links",
 		"/api/tasks/12/attachments/x/thumbnail-link": "/api/tasks/{id}/attachments/{id}/thumbnail-link",
 		"/api/auth/login/google":                     "/api/auth/login/google",
-		"/api/tasks/12/":                             "/api/tasks/{id}/",
+		"/api/tasks/12/":                             "/api/tasks/{id}",
 	} {
 		if got := Route(path); got != route {
 			t.Errorf("%s: %s, not %s", path, got, route)
@@ -217,6 +222,60 @@ func TestEveryPathOfTheContractHidesItsIds(t *testing.T) {
 		route := param.ReplaceAllString(strings.ReplaceAll(template, "{provider}", "google"), "{id}")
 		if got := Route(path); got != route {
 			t.Errorf("%s: %s, not %s", template, got, route)
+		}
+	}
+}
+
+// A path the contract does not have, as a scanner sends, becomes one route rather than a route of
+// its own, with text anyone can choose (#799). CloudWatch keeps the path.
+func TestAPathOutsideTheContractIsOther(t *testing.T) {
+	for _, path := range []string{
+		"/", "/wp-login.php", "/.env", "/api", "/api/tasks/12/x", "/api/devices/1/2", "/API/TASKS",
+		"/api/auth/login/Admin", "/api/auth/login/a/b", "/api/auth/login/x%2f..",
+	} {
+		if got := Route(path); got != "other" {
+			t.Errorf("%s: %s, not other", path, got)
+		}
+	}
+}
+
+// The access line's message names the route too, so a path outside the contract stays out of it.
+func TestAnAccessLineOutsideTheContractSaysOther(t *testing.T) {
+	r := one(t, "/aws/apigateway/taskfest-qa-api",
+		`{"requestId":"r1","method":"GET","path":"/wp-login.php","status":"404","latency":"3"}`)
+	if r["route"] != "other" || r["_msg"] != "GET other 404" {
+		t.Errorf("%v", r)
+	}
+}
+
+// A sign-in with a provider the deployment does not have is answered 404: its word is a scanner's,
+// not a provider's id, so it is other too (#799).
+func TestASignInWithAnUnknownProviderIsOther(t *testing.T) {
+	for path, want := range map[string]string{
+		`"path":"/api/auth/login/google","status":"302"`: "/api/auth/login/google",
+		`"path":"/api/auth/login/admin","status":"404"`:  "other",
+	} {
+		r := one(t, "/aws/apigateway/taskfest-qa-api", `{"requestId":"r1","method":"GET",`+path+`,"latency":"2"}`)
+		if r["route"] != want {
+			t.Errorf("%s: %v, not %s", path, r["route"], want)
+		}
+	}
+}
+
+// The sign-in callbacks, which the API serves beside the contract since only a provider calls
+// them, keep their routes, and their provider as a sign-in does (CodeRabbit on #800).
+func TestASignInCallbackKeepsItsRoute(t *testing.T) {
+	long := "provider-" + strings.Repeat("x", 55)
+	for path, want := range map[string]string{
+		`"path":"/api/auth/callback","status":"302"`:            "/api/auth/callback",
+		`"path":"/api/auth/callback/apple","status":"303"`:      "/api/auth/callback/apple",
+		`"path":"/api/auth/callback/admin","status":"404"`:      "other",
+		`"path":"/api/auth/login/` + long + `","status":"302"`:  "/api/auth/login/" + long,
+		`"path":"/api/auth/login/` + long + `x","status":"302"`: "other",
+	} {
+		r := one(t, "/aws/apigateway/taskfest-qa-api", `{"requestId":"r1","method":"GET",`+path+`,"latency":"2"}`)
+		if r["route"] != want {
+			t.Errorf("%s: %v, not %s", path, r["route"], want)
 		}
 	}
 }
