@@ -157,8 +157,10 @@ func access(message string) Record {
 	}
 	route := Route(line.Path)
 	// A provider the deployment does not have is answered 404: the word was a scanner's.
-	if line.Status == "404" && strings.HasPrefix(route, signInWith) {
-		route = "other"
+	for _, start := range withProvider {
+		if line.Status == "404" && strings.HasPrefix(route, start) {
+			route = "other"
+		}
 	}
 	r := Record{"_msg": line.Method + " " + route + " " + line.Status, "apiRequestId": line.RequestID,
 		"method": line.Method, "route": route, "status": line.Status}
@@ -186,9 +188,14 @@ func given(value string) bool {
 	return value != "" && value != "-"
 }
 
-// providerID is what a sign-in's provider is named by in its path, a lowercase word: the
-// deployment configures its providers, so logship cannot know them (#799).
-var providerID = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
+// providerID is what a sign-in's provider is named by in its path, a lowercase word of up to 64
+// characters, as the contract allows: the deployment configures its providers, so logship cannot
+// know them (#799).
+var providerID = regexp.MustCompile(`^[a-z][a-z0-9-]{0,63}$`)
+
+// callbacks are the sign-in callbacks, which the API serves beside the contract, since only a
+// provider calls them (internal/api/server.go, Routes; auth.MainCallbackPath).
+var callbacks = []string{"/api/auth/callback", "/api/auth/callback/{provider}"}
 
 // Route is the contract's path that path requests (templates, generated from doc/api/openapi.json),
 // with its ids as {id}: /api/tasks/{id}/attachments/{id}/confirm. A sign-in keeps its provider:
@@ -199,7 +206,7 @@ func Route(path string) string {
 	trimmed := strings.TrimSuffix(path, "/")
 	segments := strings.Split(trimmed, "/")
 	route, best := "other", -1
-	for _, template := range templates {
+	for _, template := range append(callbacks, templates...) {
 		// As the API's own router does: where two paths match, the one with more fixed words,
 		// so /api/tasks/drafts is not a task's id.
 		if r, words, ok := match(strings.Split(template, "/"), segments); ok && words > best {
@@ -232,8 +239,8 @@ func match(template, segments []string) (route string, words int, ok bool) {
 	return strings.Join(named, "/"), words, true
 }
 
-// signInWith is the start of a sign-in's route that names its provider.
-const signInWith = "/api/auth/login/"
+// withProvider are the starts of the routes that name a sign-in's provider.
+var withProvider = []string{"/api/auth/login/", "/api/auth/callback/"}
 
 // reportFields are the figures of a REPORT line, by the name the dashboard uses.
 var reportFields = map[string]string{

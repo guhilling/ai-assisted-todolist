@@ -262,6 +262,24 @@ func TestASignInWithAnUnknownProviderIsOther(t *testing.T) {
 	}
 }
 
+// The sign-in callbacks, which the API serves beside the contract since only a provider calls
+// them, keep their routes, and their provider as a sign-in does (CodeRabbit on #800).
+func TestASignInCallbackKeepsItsRoute(t *testing.T) {
+	long := "provider-" + strings.Repeat("x", 55)
+	for path, want := range map[string]string{
+		`"path":"/api/auth/callback","status":"302"`:            "/api/auth/callback",
+		`"path":"/api/auth/callback/apple","status":"303"`:      "/api/auth/callback/apple",
+		`"path":"/api/auth/callback/admin","status":"404"`:      "other",
+		`"path":"/api/auth/login/` + long + `","status":"302"`:  "/api/auth/login/" + long,
+		`"path":"/api/auth/login/` + long + `x","status":"302"`: "other",
+	} {
+		r := one(t, "/aws/apigateway/taskfest-qa-api", `{"requestId":"r1","method":"GET",`+path+`,"latency":"2"}`)
+		if r["route"] != want {
+			t.Errorf("%s: %v, not %s", path, r["route"], want)
+		}
+	}
+}
+
 func TestAReportLineBecomesTheInvocationsFigures(t *testing.T) {
 	r := one(t, "/aws/lambda/taskfest-qa-api", "REPORT RequestId: r2\tDuration: 12.34 ms\t"+
 		"Billed Duration: 13 ms\tMemory Size: 512 MB\tMax Memory Used: 40 MB\tInit Duration: 80.5 ms\t\n")
