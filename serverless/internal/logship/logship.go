@@ -97,14 +97,9 @@ func plain(message string) Record {
 	if json.Unmarshal([]byte(message), &fields) != nil {
 		return Record{"_msg": message}
 	}
-	r := Record{"_msg": message}
+	r := Record{"_msg": withoutWithheld(message)}
 	for _, k := range withheld {
-		if _, ok := fields[k]; ok {
-			delete(fields, k)
-			// A line without a msg of its own is its message, which would carry the field too.
-			b, _ := json.Marshal(fields)
-			r["_msg"] = string(b)
-		}
+		delete(fields, k)
 	}
 	for k, v := range fields {
 		r[k] = v
@@ -118,6 +113,28 @@ func plain(message string) Record {
 		delete(r, k)
 	}
 	return r
+}
+
+// withoutWithheld is a JSON line, which is its message when it has no msg of its own, without the
+// withheld fields; the line as it was when it has none of them. Its other values are kept as they
+// were written, so a number keeps every digit that a float64 would round.
+func withoutWithheld(message string) string {
+	var raw map[string]json.RawMessage
+	if json.Unmarshal([]byte(message), &raw) != nil {
+		return message
+	}
+	found := false
+	for _, k := range withheld {
+		if _, ok := raw[k]; ok {
+			delete(raw, k)
+			found = true
+		}
+	}
+	if !found {
+		return message
+	}
+	b, _ := json.Marshal(raw)
+	return string(b)
 }
 
 // access is a line of the HTTP API's access log (serverless.tf): the path becomes its route, and

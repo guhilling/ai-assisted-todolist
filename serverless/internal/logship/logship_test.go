@@ -86,6 +86,15 @@ func TestAnInstallationIdIsNotSentFromAnySourceNorInTheMessage(t *testing.T) {
 	}
 }
 
+// Leaving the installation out changes nothing else of such a message: a number keeps its digits,
+// which a float64 would round (CodeRabbit on #796).
+func TestAMessageWithoutTheInstallationKeepsItsNumbersExact(t *testing.T) {
+	r := one(t, "/aws/lambda/taskfest-qa-push", `{"installation":"675b2ded","sequence":9007199254740993}`)
+	if r["_msg"] != `{"sequence":9007199254740993}` {
+		t.Errorf("_msg: %v", r["_msg"])
+	}
+}
+
 // An access line that is no JSON, as API Gateway writes when an error message breaks its quoting,
 // goes as it is, but for a device's installation id in its path.
 func TestAnAccessLineThatIsNoJSONHidesADevicesInstallationId(t *testing.T) {
