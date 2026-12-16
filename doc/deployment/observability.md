@@ -150,7 +150,7 @@ invocation that answered them started, joining the access line's `lambdaRequestI
 line, which has `initDurationMs` after a cold start: a table with each kind's requests, median and
 95th percentile over the chosen range, and a chart of each one's 95th percentile
 ([guhilling/monitoring#43](https://github.com/guhilling/monitoring/pull/43) (private)). Cold and
-warm together are fewer than all requests: the split starts with the access log that names the
+warm together can be fewer than all requests: the split starts with the access log that names the
 invocation, applied on 2026-12-15; a request API Gateway answered itself, as when it throttles,
 names none; and a request whose `REPORT` line is not in yet, or was dropped with its batch, counts
 as neither. An init that timed out runs again inside the invocation, without `Init Duration`, so
