@@ -21,8 +21,8 @@ watched.
 - **A dashboard**, `taskfest-<env>-go-backend`, in CloudWatch: requests and their answers, time,
   errors, throttles, the stream's lag and the table. Free: the account's first three dashboards are.
 - **The shared monitoring server** (#508), prod since #631: the log lines also go to VictoriaLogs on
-  a Hetzner VM, where Perses draws latency percentiles by route, latency after a cold start and a
-  warm one (#788), cold starts and memory from them, beside the lines themselves. Not all of them:
+  a Hetzner VM, where Perses draws from them latency percentiles by route, latency split by cold and
+  warm starts (#788), cold starts and memory, beside the lines themselves. Not all of them:
   logship's own log stays in CloudWatch, the lines that only mark an invocation's start and end are
   left out, and a batch that fails three times is dropped. CloudWatch keeps every line. Below: [The
   monitoring server](#the-monitoring-server).
@@ -144,6 +144,17 @@ counts are shown, never a subject, as the privacy texts say. Read them with thei
 
 Until #781 the API function logged plain text, unlike the other five, so those fields were only
 words in the message: the figures start with the release that changed it.
+
+**Cold and warm starts** (#788): the *Go backend* dashboard splits the requests by how the
+invocation that answered them started, joining the access line's `lambdaRequestId` to its `REPORT`
+line, which has `initDurationMs` after a cold start: a table with each kind's requests, median and
+95th percentile over the chosen range, and a chart of each one's 95th percentile
+([guhilling/monitoring#43](https://github.com/guhilling/monitoring/pull/43) (private)). Cold and
+warm together are fewer than all requests: the split starts with the access log that names the
+invocation, applied on 2026-12-15; a request API Gateway answered itself, as when it throttles,
+names none; and a request whose `REPORT` line is not in yet, or was dropped with its batch, counts
+as neither. An init that timed out runs again inside the invocation, without `Init Duration`, so
+that request counts as warm.
 
 **Switching an environment on**, in this order, the first two by Gunnar:
 1. The server answers at its name with a certificate, and its Caddy knows the sender
