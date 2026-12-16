@@ -138,6 +138,19 @@ func TestARouteKeepsItsWordsAndHidesItsIds(t *testing.T) {
 	}
 }
 
+// A device's push registration names it by its installation id, which is no route of its own
+// and should not leave AWS (#790).
+func TestADeviceRouteHidesItsInstallationId(t *testing.T) {
+	for path, route := range map[string]string{
+		"/api/devices": "/api/devices",
+		"/api/devices/675b2ded-1c4e-4f7a-9b1e-2f0c3d4e5a6b": "/api/devices/{id}",
+	} {
+		if got := Route(path); got != route {
+			t.Errorf("%s: %s, not %s", path, got, route)
+		}
+	}
+}
+
 func TestAReportLineBecomesTheInvocationsFigures(t *testing.T) {
 	r := one(t, "/aws/lambda/taskfest-qa-api", "REPORT RequestId: r2\tDuration: 12.34 ms\t"+
 		"Billed Duration: 13 ms\tMemory Size: 512 MB\tMax Memory Used: 40 MB\tInit Duration: 80.5 ms\t\n")

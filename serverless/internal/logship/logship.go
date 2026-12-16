@@ -7,9 +7,10 @@
 // environment and its source, which are the stream. The Go backend publishes no metrics, so what
 // the dashboard draws comes from the lines themselves: the access log's route, status and latency,
 // with the invocation that answered, and the figures of each invocation's REPORT line. A route
-// names its ids {id}, so the dashboard can group requests by it. The rest of a JSON line is kept as
-// it was: the ids of the tasks and attachments some lines name, and the sign-in's `user`, which is
-// why the privacy texts name the server.
+// names its ids {id}, a device's installation id among them (#790), so the dashboard can group
+// requests by it. The rest of a JSON line is kept as it was: the ids of the tasks, attachments and
+// devices some lines name, and the sign-in's `user`, which is why the privacy texts name the
+// server.
 package logship
 
 import (
@@ -145,7 +146,7 @@ func given(value string) bool {
 // owners are the path words whose next segment is an id, and words the ids that follow them,
 // which are part of the route.
 var (
-	owners = map[string]bool{"tasks": true, "drafts": true, "attachments": true}
+	owners = map[string]bool{"tasks": true, "drafts": true, "attachments": true, "devices": true}
 	words  = map[string]bool{"drafts": true, "links": true}
 )
 
