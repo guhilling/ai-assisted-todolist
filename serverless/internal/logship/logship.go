@@ -186,8 +186,8 @@ func report(message string) Record {
 			continue
 		}
 		if key == "RequestId" {
-			// Also under the access log's name for it, which the dashboards join the two by (#788).
-			r["requestId"] = value
+			// Under the access log's name for the invocation, which the dashboards join the two by
+			// (#788); the access log's own requestId is API Gateway's id for the request.
 			r["lambdaRequestId"] = value
 			continue
 		}
