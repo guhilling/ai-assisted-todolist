@@ -3,6 +3,7 @@ package logship
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -64,6 +65,33 @@ func TestAnInstallationIdIsNotSent(t *testing.T) {
 		t.Errorf("installation sent: %v", v)
 	}
 	if r["_msg"] != "a push was sent" || r["task"] != "01JC8Z" || r["platform"] != "ios" {
+		t.Errorf("%v", r)
+	}
+}
+
+// Nor through another function's line, nor in the message of a line that has no msg of its own,
+// which would otherwise be the line as it was.
+func TestAnInstallationIdIsNotSentFromAnySourceNorInTheMessage(t *testing.T) {
+	for group, message := range map[string]string{
+		"/aws/lambda/taskfest-qa-api":  `{"level":"INFO","msg":"a device was registered","installation":"675b2ded"}`,
+		"/aws/lambda/taskfest-qa-push": `{"level":"INFO","task":"01JC8Z","installation":"675b2ded"}`,
+	} {
+		r := one(t, group, message)
+		if v, kept := r["installation"]; kept {
+			t.Errorf("%s: installation sent: %v", group, v)
+		}
+		if strings.Contains(fmt.Sprint(r), "675b2ded") {
+			t.Errorf("%s: the installation id is in %v", group, r)
+		}
+	}
+}
+
+// An access line that is no JSON, as API Gateway writes when an error message breaks its quoting,
+// goes as it is, but for a device's installation id in its path.
+func TestAnAccessLineThatIsNoJSONHidesADevicesInstallationId(t *testing.T) {
+	r := one(t, "/aws/apigateway/taskfest-qa-api",
+		`{"requestId":"r1","method":"PUT","path":"/api/devices/675b2ded-1c4e","status":"502","error":"say "no""}`)
+	if strings.Contains(fmt.Sprint(r), "675b2ded") || !strings.Contains(r["_msg"].(string), `"/api/devices/{id}"`) {
 		t.Errorf("%v", r)
 	}
 }

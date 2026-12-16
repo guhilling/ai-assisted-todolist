@@ -8,9 +8,9 @@
 // the dashboard draws comes from the lines themselves: the access log's route, status and latency,
 // with the invocation that answered, and the figures of each invocation's REPORT line. A route
 // names its ids {id}, a device's installation id among them (#790), so the dashboard can group
-// requests by it. The rest of a JSON line is kept as it was, but for an installation id, which
-// stays in CloudWatch (#794): the ids of the tasks and attachments some lines name, and the
-// sign-in's `user`, which is why the privacy texts name the server.
+// requests by it. The rest of a JSON line is sent as it was, the ids of the tasks and attachments
+// some lines name and the sign-in's `user` among it, which is why the privacy texts name the
+// server. A device's installation id is not sent: it stays in CloudWatch (#794).
 package logship
 
 import (
@@ -21,6 +21,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -97,6 +98,14 @@ func plain(message string) Record {
 		return Record{"_msg": message}
 	}
 	r := Record{"_msg": message}
+	for _, k := range withheld {
+		if _, ok := fields[k]; ok {
+			delete(fields, k)
+			// A line without a msg of its own is its message, which would carry the field too.
+			b, _ := json.Marshal(fields)
+			r["_msg"] = string(b)
+		}
+	}
 	for k, v := range fields {
 		r[k] = v
 	}
@@ -106,9 +115,6 @@ func plain(message string) Record {
 	}
 	delete(r, "time")
 	for _, k := range labels {
-		delete(r, k)
-	}
-	for _, k := range withheld {
 		delete(r, k)
 	}
 	return r
@@ -128,7 +134,9 @@ func access(message string) Record {
 		Error           string `json:"error"`
 	}
 	if json.Unmarshal([]byte(message), &line) != nil {
-		return Record{"_msg": message}
+		// As API Gateway writes it when an error message breaks its quoting; the line goes as it
+		// is, but for a device's installation id, which stays in CloudWatch (#794).
+		return Record{"_msg": devicePath.ReplaceAllString(message, "/api/devices/{id}")}
 	}
 	route := Route(line.Path)
 	r := Record{"_msg": line.Method + " " + route + " " + line.Status, "requestId": line.RequestID,
@@ -146,6 +154,9 @@ func access(message string) Record {
 	}
 	return r
 }
+
+// devicePath is a device's path in an access line's raw text, up to its installation id.
+var devicePath = regexp.MustCompile(`/api/devices/[^/"\s?]+`)
 
 // given says whether an access log variable has a value: API Gateway writes an empty one as "-".
 func given(value string) bool {
