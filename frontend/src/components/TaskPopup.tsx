@@ -6,6 +6,7 @@ import { useModalDialog } from '../modalDialog'
 import { useI18n } from '../i18n/context'
 import AttachmentList, { type AttachmentActions } from './AttachmentList'
 import TaskEditor, { type TaskEdit } from './TaskEditor'
+import { useHoldView } from '../boardView'
 
 type TaskPopupProps = {
   task: Task
@@ -50,6 +51,7 @@ function TaskPopup({
   // A completed task is not edited, as in the list: should the task become completed while its
   // editor is open -- a failed Reopen restores it so -- the details show again.
   const editing = editingAsked && !done
+  useHoldView(editing)
   const {
     dialog,
     firstFocus: close,

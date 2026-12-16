@@ -257,12 +257,6 @@ export const en = {
     clear: 'Clear completed',
     note: 'Deleted automatically a week after they were completed.',
   },
-  /** The board's two views, and the switch between them (#728). */
-  views: {
-    label: 'View',
-    list: 'List',
-    week: 'Week',
-  },
   /** The week view (#728): the week's heading and arrows, its day columns, its panels and menu. */
   week: {
     number: (week: number) => `Week ${week}`,
@@ -544,11 +538,6 @@ export const de: Messages = {
     title: (count: number) => `Erledigt (${count})`,
     clear: 'Erledigte entfernen',
     note: 'Erledigte Aufgaben werden eine Woche nach dem Erledigen automatisch gelöscht.',
-  },
-  views: {
-    label: 'Ansicht',
-    list: 'Liste',
-    week: 'Woche',
   },
   week: {
     number: (week: number) => `KW ${week}`,

@@ -15,8 +15,6 @@ type WeekViewProps = {
   today: string
   /** The add row, which the view sets beside its overdue and completed panels. */
   addRow: ReactNode
-  /** The switch between the views, which the view sets in its bar. */
-  viewSwitch: ReactNode
   /** The colour legend while it still explains itself, which the view sets below its bar. */
   legend?: ReactNode
   onToggleDone: (task: Task) => void
@@ -52,7 +50,6 @@ function WeekView({
   tasks,
   today,
   addRow,
-  viewSwitch,
   legend,
   onToggleDone,
   onDelete,
@@ -196,7 +193,6 @@ function WeekView({
           </button>
         </div>
         <div className="week-actions">
-          {viewSwitch}
           <div className="week-menu" ref={menu}>
             <button
               ref={menuButton}

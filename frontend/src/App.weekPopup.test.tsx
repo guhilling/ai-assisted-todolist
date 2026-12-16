@@ -4,19 +4,24 @@
  * (Gunnar, #728): a day column is too narrow for it.
  */
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { stubApi } from './testing/api'
 import { ALICE, TODAY, bodyOf, isoIn, renderSignedIn, task } from './testing/board'
+import { windowWhereTheWeekFits } from './testing/window'
 
 beforeEach(() => {
   vi.restoreAllMocks()
   localStorage.clear()
 })
 
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
 async function showWeek(tasks: object[], put?: { status: number; body?: unknown }) {
+  windowWhereTheWeekFits(true)
   const fetchMock = stubApi({ me: ALICE, tasks, put })
   await renderSignedIn(fetchMock)
-  fireEvent.click(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'Week' }))
   return fetchMock
 }
 
@@ -85,6 +90,21 @@ describe('the week view’s task popup (#728)', () => {
 
     await waitFor(() => expect(popup().getByRole('heading', { name: 'Dentist at four' })).toBeInTheDocument())
     expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ description: 'Dentist at four' })
+  })
+
+  it('keeps the week while a task is being edited in its popup, so nothing typed is lost (#797)', async () => {
+    const window = windowWhereTheWeekFits(true)
+    await renderSignedIn(stubApi({ me: ALICE, tasks: [task({ id: 1, description: 'Dentist', dueDate: TODAY })] }))
+    fireEvent.click(screen.getByText('Dentist'))
+    fireEvent.click(popup().getByRole('button', { name: 'Edit' }))
+    fireEvent.change(popup().getByLabelText('Description'), { target: { value: 'Dentist at four' } })
+
+    window.resize(false)
+    expect(popup().getByLabelText('Description')).toHaveValue('Dentist at four')
+
+    fireEvent.click(popup().getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('Dentist')).toBeInTheDocument()
   })
 
   it('offers a completed task reopening, and no editing, as the list does', async () => {

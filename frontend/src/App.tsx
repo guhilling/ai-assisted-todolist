@@ -50,7 +50,7 @@ import TaskSection from './components/TaskSection'
 import UserAvatar from './components/UserAvatar'
 import UndoToast from './components/UndoToast'
 import WeekView from './components/WeekView'
-import { rememberBoardView, rememberedBoardView, type BoardView } from './boardView'
+import { ViewHold, forgetChosenView, useWidthsView } from './boardView'
 import { bucketOf, sectionWeekday, todayIso, type DueBucket } from './dates'
 import { compareCompleted, compareOpen } from './importance'
 import { useI18n } from './i18n/context'
@@ -172,14 +172,23 @@ function Board() {
 
   /** Whether the colours still need explaining: until dismissed once, in this browser (#335). */
   const [explainColours, setExplainColours] = useState(() => !coloursExplained())
-  /** The list or the week (#728), as this browser chose last. */
-  const [view, setView] = useState<BoardView>(rememberedBoardView)
   /** Whether the add form is open: the view stays while it is, as switching would empty it (#728). */
   const [adding, setAdding] = useState(false)
-  const chooseView = (chosen: BoardView) => {
-    rememberBoardView(chosen)
-    setView(chosen)
+  /**
+   * The week where three of its days fit, else the list (#797), once nothing typed would be lost:
+   * the add form closed, and no editor holding the view (`useHoldView`).
+   */
+  const widthsView = useWidthsView()
+  const [view, setView] = useState(widthsView)
+  const [holds, setHolds] = useState(0)
+  const hold = useCallback(() => {
+    setHolds((count) => count + 1)
+    return () => setHolds((count) => count - 1)
+  }, [])
+  if (view !== widthsView && !adding && holds === 0) {
+    setView(widthsView)
   }
+  useEffect(forgetChosenView, [])
   const openTasks = useMemo(
     () =>
       [...tasks]
@@ -588,127 +597,106 @@ function Board() {
         }}
       />
     ) : null
-  const viewSwitch = (
-    <div className="view-switch" role="group" aria-label={messages.views.label}>
-      {(
-        [
-          ['list', messages.views.list],
-          ['week', messages.views.week],
-        ] as const
-      ).map(([choice, label]) => (
-        <button
-          key={choice}
-          type="button"
-          className={view === choice ? 'chip chip--active' : 'chip'}
-          aria-pressed={view === choice}
-          disabled={adding}
-          onClick={() => chooseView(choice)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  )
 
   return (
-    <main className={view === 'week' ? 'app app--week' : 'app'}>
-      <header className="app-header">
-        <h1 className="app-title">TaskFest</h1>
-        <div className="app-identity">
-          <UserAvatar email={currentUser.email} name={currentUser.name} pictureUrl={currentUser.pictureUrl} />
-          <span className="app-email">{currentUser.name ?? currentUser.email}</span>
-          <AccountMenu email={currentUser.email} logoutUrl={authLogoutUrl} onDelete={deleteMyAccount} />
-        </div>
-      </header>
+    <ViewHold.Provider value={hold}>
+      <main className={view === 'week' ? 'app app--week' : 'app'}>
+        <header className="app-header">
+          <h1 className="app-title">TaskFest</h1>
+          <div className="app-identity">
+            <UserAvatar email={currentUser.email} name={currentUser.name} pictureUrl={currentUser.pictureUrl} />
+            <span className="app-email">{currentUser.name ?? currentUser.email}</span>
+            <AccountMenu email={currentUser.email} logoutUrl={authLogoutUrl} onDelete={deleteMyAccount} />
+          </div>
+        </header>
 
-      <ErrorBanner error={error} />
+        <ErrorBanner error={error} />
 
-      {/*
-        * Nothing is interactive until the board has arrived. The list request replaces the
-        * whole array when it resolves, so anything added or ticked while it was still in
-        * flight was silently thrown away -- which a slow backend made easy to hit and mock
-        * driven tests, answering instantly, could never show.
-        */}
-      {loading ? (
-        <p className="board-note">{messages.board.loading}</p>
-      ) : (
-        <>
-          {view === 'week' ? (
-            <WeekView
-              tasks={tasks}
-              today={today}
-              addRow={addRow}
-              viewSwitch={viewSwitch}
-              legend={legend}
-              onToggleDone={toggleDone}
-              onDelete={removeTask}
-              onClearCompleted={() => void clearCompleted()}
-              onEdit={editTask}
-              attachments={attachmentActions}
-            />
-          ) : (
-            <>
-              <div className="week-bar">{viewSwitch}</div>
-              {addRow}
-              {legend}
-              {sections.map((section) => (
-                <TaskSection
-                  key={section.bucket}
-                  title={messages.sections[section.bucket]}
-                  weekday={sectionWeekday(section.bucket, today, locale)}
-                  overdue={section.overdue}
-                  today={today}
-                  tasks={openTasks.filter((task) => bucketOf(task.dueDate, today) === section.bucket)}
-                  onToggleDone={toggleDone}
-                  onDelete={removeTask}
-                  onEdit={editTask}
-                  attachments={attachmentActions}
-                />
-              ))}
-
-              <CompletedSection
-                tasks={completedTasks}
+        {/*
+          * Nothing is interactive until the board has arrived. The list request replaces the
+          * whole array when it resolves, so anything added or ticked while it was still in
+          * flight was silently thrown away -- which a slow backend made easy to hit and mock
+          * driven tests, answering instantly, could never show.
+          */}
+        {loading ? (
+          <p className="board-note">{messages.board.loading}</p>
+        ) : (
+          <>
+            {view === 'week' ? (
+              <WeekView
+                tasks={tasks}
                 today={today}
+                addRow={addRow}
+                legend={legend}
                 onToggleDone={toggleDone}
                 onDelete={removeTask}
-                onClear={clearCompleted}
+                onClearCompleted={() => void clearCompleted()}
+                onEdit={editTask}
                 attachments={attachmentActions}
               />
-            </>
-          )}
+            ) : (
+              <>
+                {addRow}
+                {legend}
+                {sections.map((section) => (
+                  <TaskSection
+                    key={section.bucket}
+                    title={messages.sections[section.bucket]}
+                    weekday={sectionWeekday(section.bucket, today, locale)}
+                    overdue={section.overdue}
+                    today={today}
+                    tasks={openTasks.filter((task) => bucketOf(task.dueDate, today) === section.bucket)}
+                    onToggleDone={toggleDone}
+                    onDelete={removeTask}
+                    onEdit={editTask}
+                    attachments={attachmentActions}
+                  />
+                ))}
 
-          {tasks.length === 0 ? <p className="board-note">{messages.board.empty}</p> : null}
-        </>
-      )}
+                <CompletedSection
+                  tasks={completedTasks}
+                  today={today}
+                  onToggleDone={toggleDone}
+                  onDelete={removeTask}
+                  onClear={clearCompleted}
+                  attachments={attachmentActions}
+                />
+              </>
+            )}
+
+            {tasks.length === 0 ? <p className="board-note">{messages.board.empty}</p> : null}
+          </>
+        )}
 
 
-      {previewed ? (
-        <FilePreview
-          key={previewed.url}
-          file={previewed}
-          link={() =>
-            attachmentLink(previewed.taskId, previewed.attachmentId).catch((linkError: unknown) => {
-              // A session that has ended is the board's to report, as on every other request.
-              if (linkError instanceof SessionExpiredError) {
-                closePreview()
-                reportFailure(linkError, 'loading')
-              }
-              throw linkError
-            })
-          }
-          onClose={closePreview}
-        />
-      ) : null}
-      {deleted ? (
-        <UndoToast
-          key={deleted.offer}
-          count={deleted.tasks.length}
-          onUndo={() => void restoreDeleted(deleted.tasks)}
-          onDismiss={dismissUndo}
-        />
-      ) : null}
-      <LegalFooter />
-    </main>
+        {previewed ? (
+          <FilePreview
+            key={previewed.url}
+            file={previewed}
+            link={() =>
+              attachmentLink(previewed.taskId, previewed.attachmentId).catch((linkError: unknown) => {
+                // A session that has ended is the board's to report, as on every other request.
+                if (linkError instanceof SessionExpiredError) {
+                  closePreview()
+                  reportFailure(linkError, 'loading')
+                }
+                throw linkError
+              })
+            }
+            onClose={closePreview}
+          />
+        ) : null}
+        {deleted ? (
+          <UndoToast
+            key={deleted.offer}
+            count={deleted.tasks.length}
+            onUndo={() => void restoreDeleted(deleted.tasks)}
+            onDismiss={dismissUndo}
+          />
+        ) : null}
+        <LegalFooter />
+      </main>
+    </ViewHold.Provider>
   )
 }
 
