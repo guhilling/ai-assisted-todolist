@@ -55,5 +55,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'on',
   },
-  projects: [{ name: 'live-signed-in', use: { ...devices['Desktop Chrome'] } }],
+  // A desktop browser just narrower than the week needs (frontend/src/boardView.ts, #797): the
+  // specs drive the list -- its inline editor, its sections -- which is the board only where fewer
+  // than three of the week's days fit. 660 px is still wider than the list's own 640 px.
+  projects: [{ name: 'live-signed-in', use: { ...devices['Desktop Chrome'], viewport: { width: 660, height: 720 } } }],
 })

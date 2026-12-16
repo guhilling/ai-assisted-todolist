@@ -4,19 +4,24 @@
  * (Gunnar, #728): a day column is too narrow for it.
  */
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { stubApi } from './testing/api'
 import { ALICE, TODAY, bodyOf, isoIn, renderSignedIn, task } from './testing/board'
+import { windowWhereTheWeekFits } from './testing/window'
 
 beforeEach(() => {
   vi.restoreAllMocks()
   localStorage.clear()
 })
 
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
 async function showWeek(tasks: object[], put?: { status: number; body?: unknown }) {
+  windowWhereTheWeekFits(true)
   const fetchMock = stubApi({ me: ALICE, tasks, put })
   await renderSignedIn(fetchMock)
-  fireEvent.click(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'Week' }))
   return fetchMock
 }
 

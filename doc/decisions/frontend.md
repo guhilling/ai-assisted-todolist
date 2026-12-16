@@ -789,6 +789,11 @@ where the drawn colours are replaced: there `forced-colors` puts the browser's o
 
 *Accepted · 2026-12-07 · #728*
 
+Revised in part on 2026-12-16 (#797, Gunnar): the week is the board wherever three or more of its
+days fit, the list elsewhere, and the window's width decides as it is resized (`boardView.ts`).
+There is no List/Week switch any more, so nothing is remembered; a task half typed in the add
+form still keeps the view until the form closes.
+
 **Decision** (Gunnar, from his design in Claude). Beside the list, the board can show a week: its
 span and ISO week number with arrows to move it, a column per day, Monday to Sunday with the
 weekend sharing one column, and panels for what the columns leave out: overdue tasks, completed

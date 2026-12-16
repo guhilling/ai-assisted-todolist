@@ -1,28 +1,51 @@
 /**
- * Which of the board's views this browser shows (#728): the list, the default, or the week.
- * Remembered per browser, like the language and the colour legend, so nothing goes to the server.
+ * Which of the board's views shows (#728, #797): the week wherever three or more of its days fit,
+ * the list elsewhere (Gunnar, #797). No one chooses, so nothing is remembered.
+ *
+ * The window's width decides, through a media query, rather than a measured element: the list is
+ * at most 640 px wide, so it cannot tell whether the week would fit. Where the width cannot be
+ * known, the list, which fits any.
  */
+import { useEffect, useState } from 'react'
 
 /** The board's views. */
 export type BoardView = 'list' | 'week'
 
-/** Where the choice is remembered. */
-const STORAGE_KEY = 'taskfest.boardView'
+/**
+ * The windows the week fits: three of its columns take 624 px (`weekLayout.ts`), the page's
+ * gutters 2 × 16 px (`.app` in `App.css`), and 16 px more leave room for a scrollbar, which the
+ * media query's width includes. So the week never shows fewer than three days.
+ */
+export const WEEK_FITS = '(min-width: 672px)'
 
-/** The view chosen in this browser, or the list; storage may be unavailable, which is no error. */
-export function rememberedBoardView(): BoardView {
-  try {
-    return globalThis.localStorage?.getItem(STORAGE_KEY) === 'week' ? 'week' : 'list'
-  } catch {
-    return 'list'
-  }
+/** Whether the week fits the window now; false where the window cannot say. */
+function weekFits() {
+  return typeof window.matchMedia === 'function' && window.matchMedia(WEEK_FITS).matches
 }
 
-/** Remembers the view chosen, if storage allows. */
-export function rememberBoardView(view: BoardView) {
+/** The view the window's width asks for, following it as the window is resized. */
+export function useWidthsView(): BoardView {
+  const [fits, setFits] = useState(weekFits)
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') {
+      return
+    }
+    const query = window.matchMedia(WEEK_FITS)
+    const follow = () => setFits(query.matches)
+    query.addEventListener('change', follow)
+    return () => query.removeEventListener('change', follow)
+  }, [])
+  return fits ? 'week' : 'list'
+}
+
+/**
+ * Forgets the view this browser chose while there was a switch (#728), which nothing reads since
+ * #797; storage may be unavailable, which is no error.
+ */
+export function forgetChosenView() {
   try {
-    globalThis.localStorage?.setItem(STORAGE_KEY, view)
+    globalThis.localStorage?.removeItem('taskfest.boardView')
   } catch {
-    // The list shows next time instead, which is no harm.
+    // Then there is nothing stored to forget either.
   }
 }

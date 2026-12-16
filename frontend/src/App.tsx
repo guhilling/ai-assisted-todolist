@@ -50,7 +50,7 @@ import TaskSection from './components/TaskSection'
 import UserAvatar from './components/UserAvatar'
 import UndoToast from './components/UndoToast'
 import WeekView from './components/WeekView'
-import { rememberBoardView, rememberedBoardView, type BoardView } from './boardView'
+import { forgetChosenView, useWidthsView } from './boardView'
 import { bucketOf, sectionWeekday, todayIso, type DueBucket } from './dates'
 import { compareCompleted, compareOpen } from './importance'
 import { useI18n } from './i18n/context'
@@ -172,14 +172,15 @@ function Board() {
 
   /** Whether the colours still need explaining: until dismissed once, in this browser (#335). */
   const [explainColours, setExplainColours] = useState(() => !coloursExplained())
-  /** The list or the week (#728), as this browser chose last. */
-  const [view, setView] = useState<BoardView>(rememberedBoardView)
   /** Whether the add form is open: the view stays while it is, as switching would empty it (#728). */
   const [adding, setAdding] = useState(false)
-  const chooseView = (chosen: BoardView) => {
-    rememberBoardView(chosen)
-    setView(chosen)
+  /** The week where three of its days fit, else the list (#797), once the add form is closed. */
+  const widthsView = useWidthsView()
+  const [view, setView] = useState(widthsView)
+  if (view !== widthsView && !adding) {
+    setView(widthsView)
   }
+  useEffect(forgetChosenView, [])
   const openTasks = useMemo(
     () =>
       [...tasks]
@@ -588,27 +589,6 @@ function Board() {
         }}
       />
     ) : null
-  const viewSwitch = (
-    <div className="view-switch" role="group" aria-label={messages.views.label}>
-      {(
-        [
-          ['list', messages.views.list],
-          ['week', messages.views.week],
-        ] as const
-      ).map(([choice, label]) => (
-        <button
-          key={choice}
-          type="button"
-          className={view === choice ? 'chip chip--active' : 'chip'}
-          aria-pressed={view === choice}
-          disabled={adding}
-          onClick={() => chooseView(choice)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  )
 
   return (
     <main className={view === 'week' ? 'app app--week' : 'app'}>
@@ -638,7 +618,6 @@ function Board() {
               tasks={tasks}
               today={today}
               addRow={addRow}
-              viewSwitch={viewSwitch}
               legend={legend}
               onToggleDone={toggleDone}
               onDelete={removeTask}
@@ -648,7 +627,6 @@ function Board() {
             />
           ) : (
             <>
-              <div className="week-bar">{viewSwitch}</div>
               {addRow}
               {legend}
               {sections.map((section) => (

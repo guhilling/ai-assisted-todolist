@@ -1340,8 +1340,7 @@ a.attachment-open {
   margin-left: auto;
 }
 
-.week-actions,
-.view-switch {
+.week-actions {
   display: flex;
   align-items: center;
   gap: var(--space-2);

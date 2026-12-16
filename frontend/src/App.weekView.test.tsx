@@ -1,18 +1,24 @@
 /**
- * The week view (#728): the board as seven day columns beside the list, with the overdue,
- * completed and later tasks in panels of their own, and the week moved by its arrows. Gunnar's
- * design in Claude is the source; what it leaves open he decided on the issue.
+ * The week view (#728): the board as seven day columns, with the overdue, completed and later
+ * tasks in panels of their own, and the week moved by its arrows. Gunnar's design in Claude is the
+ * source; what it leaves open he decided on the issue. Since #797 it is the board wherever three of
+ * its days fit, and the list elsewhere, with no switch between them.
  */
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { addDays, dayName, describeDueDate, isoWeek, weekStart } from './dates'
 import { stubApi } from './testing/api'
-import { ALICE, TODAY, isoIn, renderSignedIn, task } from './testing/board'
+import { ALICE, TODAY, isoIn, renderSignedIn, startAdding, task } from './testing/board'
+import { windowWhereTheWeekFits } from './testing/window'
 
 beforeEach(() => {
   vi.restoreAllMocks()
   localStorage.clear()
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
 })
 
 const MONDAY = weekStart(TODAY)
@@ -22,37 +28,58 @@ const day = (offset: number) => addDays(MONDAY, offset)
 
 /** A day column, by the date it stands for: "Monday 7 December". */
 function column(iso: string) {
-  const name = new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
+  return within(screen.getByRole('region', { name: columnName(iso) }))
+}
+
+/** A day column's name: "Monday 7 December". */
+function columnName(iso: string) {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     timeZone: 'UTC',
   })
-  return within(screen.getByRole('region', { name }))
 }
 
 /** One of the week view's panels, by its heading. */
 const panel = (name: string) => within(screen.getByRole('region', { name }))
 
 async function showWeek(tasks: object[]) {
+  windowWhereTheWeekFits(true)
   const fetchMock = stubApi({ me: ALICE, tasks })
   await renderSignedIn(fetchMock)
-  fireEvent.click(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'Week' }))
   return fetchMock
 }
 
+/** Whether the board shows the week: today's column is there. */
+const showsTheWeek = () => screen.queryByRole('region', { name: columnName(TODAY) }) !== null
+
 describe('the week view (#728)', () => {
-  it('is reached by its switch beside the list, which stays the default', async () => {
-    await renderSignedIn(stubApi({ me: ALICE, tasks: [task({ id: 1, description: 'Due today', dueDate: TODAY })] }))
-    const view = within(screen.getByRole('group', { name: 'View' }))
-    expect(view.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true')
+  it('is the board where three of its days fit, with no switch to the list (Gunnar, #797)', async () => {
+    await showWeek([task({ id: 1, description: 'Due today', dueDate: TODAY })])
 
-    fireEvent.click(view.getByRole('button', { name: 'Week' }))
-
-    // The switch moves into the week's own bar, so it is looked up again.
-    const switched = within(screen.getByRole('group', { name: 'View' }))
-    expect(switched.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
     expect(column(TODAY).getByText('Due today')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'View' })).not.toBeInTheDocument()
+  })
+
+  it('gives way to the list where fewer than three days fit, and comes back (Gunnar, #797)', async () => {
+    const window = windowWhereTheWeekFits(true)
+    await renderSignedIn(stubApi({ me: ALICE, tasks: [task({ id: 1, description: 'Due today', dueDate: TODAY })] }))
+    expect(showsTheWeek()).toBe(true)
+
+    window.resize(false)
+    expect(showsTheWeek()).toBe(false)
+    expect(screen.getByText('Due today')).toBeInTheDocument()
+
+    window.resize(true)
+    expect(showsTheWeek()).toBe(true)
+  })
+
+  it('leaves the list where the window’s width cannot be known', async () => {
+    await renderSignedIn(stubApi({ me: ALICE, tasks: [task({ id: 1, description: 'Due today', dueDate: TODAY })] }))
+
+    expect(showsTheWeek()).toBe(false)
+    expect(screen.getByText('Due today')).toBeInTheDocument()
   })
 
   it('shows each day of the week, Monday to Sunday, with the tasks due on it', async () => {
@@ -191,16 +218,13 @@ describe('the week view (#728)', () => {
     expect(panel('Later').getByText('2 tasks')).toBeInTheDocument()
   })
 
-  it('is remembered in this browser', async () => {
-    const tasks = [task({ id: 1, description: 'Due today', dueDate: TODAY })]
-    await showWeek(tasks)
-    expect(localStorage.getItem('taskfest.boardView')).toBe('week')
+  it('forgets the view this browser chose before there was no choice (#797)', async () => {
+    localStorage.setItem('taskfest.boardView', 'list')
 
-    cleanup()
-    await renderSignedIn(stubApi({ me: ALICE, tasks }))
+    await showWeek([task({ id: 1, description: 'Due today', dueDate: TODAY })])
 
-    const view = within(screen.getByRole('group', { name: 'View' }))
-    expect(view.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
+    expect(showsTheWeek()).toBe(true)
+    expect(localStorage.getItem('taskfest.boardView')).toBeNull()
   })
 })
 
@@ -239,11 +263,16 @@ describe('the week view on a narrow screen (#728)', () => {
 
 describe('the week view’s details (#728)', () => {
   it('keeps the view while a task is being added, so nothing typed is lost', async () => {
+    const window = windowWhereTheWeekFits(true)
     await renderSignedIn(stubApi({ me: ALICE, tasks: [] }))
-    fireEvent.click(screen.getByRole('button', { name: /add a task/i }))
+    startAdding('Half typed')
 
-    const view = within(screen.getByRole('group', { name: 'View' }))
-    expect(view.getByRole('button', { name: 'Week' })).toBeDisabled()
+    window.resize(false)
+    expect(showsTheWeek()).toBe(true)
+    expect(screen.getByLabelText('What needs doing')).toHaveValue('Half typed')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(showsTheWeek()).toBe(false)
   })
 
   it('closes the completed panel by its own button', async () => {
@@ -276,6 +305,7 @@ describe('the week view’s details (#728)', () => {
   })
 
   it('speaks German', async () => {
+    windowWhereTheWeekFits(true)
     localStorage.setItem('taskfest.language', 'de')
     globalThis.fetch = stubApi({
       me: ALICE,
@@ -283,7 +313,6 @@ describe('the week view’s details (#728)', () => {
     }) as unknown as typeof fetch
     render(<App />)
     await screen.findByRole('button', { name: 'Aufgabe hinzufügen' })
-    fireEvent.click(within(screen.getByRole('group', { name: 'Ansicht' })).getByRole('button', { name: 'Woche' }))
 
     expect(screen.getByText(`KW ${isoWeek(TODAY)}`)).toBeInTheDocument()
     expect(screen.getByRole('region', { name: dayName(TODAY, 'de-DE') })).toBeInTheDocument()
