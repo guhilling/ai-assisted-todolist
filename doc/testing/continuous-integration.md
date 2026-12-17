@@ -5,7 +5,9 @@ Every workflow's name starts with its stage, so the Actions tab sorts them toget
 environments, **Pages** and **Tool**. GitHub has no description field for a workflow, so this
 table is where each says what it does. `.github/scripts/check-workflow-table.py`, run by
 *CI: Docs and consistency*, fails when a workflow is missing from it, is listed under another
-name, or starts with none of these prefixes.
+name, or starts with none of these prefixes. It also fails when `pages.yml`'s `workflow_run` list
+or a `github.workflow == '…'` comparison names a workflow that no longer has that name: GitHub
+ignores the one and the other is simply false, so a rename would break them without a word.
 
 | Workflow | File | What it does |
 | --- | --- | --- |

@@ -28,9 +28,9 @@ truth; the root `README.md` is a short entry point that links here.
 and one standalone JSON Schema per type under `api/schema/`, so edit the JSON and run it, never
 the derived files. Until #559 the document was generated from the Quarkus backend's records.
 
-They are enforced rather than trusted: *CI: API contract* checks the document, regenerates the derived
-files and fails on any difference, and refuses a change that would break the oldest release still
-in use. They are committed rather than built on demand because the frontend
+They are enforced rather than trusted: *CI: API contract* checks the document, regenerates the
+derived files and fails on any difference, and refuses a change that would break the oldest release
+still in use. They are committed rather than built on demand because the frontend
 generates its response validators from them, and because a change to the wire contract should
 be visible in the pull request that causes it.
 
