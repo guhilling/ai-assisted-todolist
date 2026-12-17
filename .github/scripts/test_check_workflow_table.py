@@ -134,6 +134,24 @@ jobs:
         text = 'on:\n  workflow_run:\n    workflows: [Live tests, "Deploy: Website"]\n'
         self.assertEqual(["Live tests", "Deploy: Website"], check.names_matched_on(text))
 
+    def test_keeps_a_comma_inside_a_quoted_name_in_a_one_line_list(self):
+        text = ('on:\n  workflow_run:\n'
+                '    workflows: ["Release: Build, publish, deploy to qa", \'Deploy: Website\']\n')
+        self.assertEqual(["Release: Build, publish, deploy to qa", "Deploy: Website"],
+                         check.names_matched_on(text))
+
+    def test_reads_on_past_a_comment_in_a_block_list(self):
+        text = """on:
+  workflow_run:
+    workflows:
+      - "Release: Build, publish, deploy to qa"
+      # The website's own deploys.
+      - "Deploy: Website"  # by hand, or from a release
+    types: [completed]
+"""
+        self.assertEqual(["Release: Build, publish, deploy to qa", "Deploy: Website"],
+                         check.names_matched_on(text))
+
     def test_a_name_no_workflow_has(self):
         self.assertEqual(
             ["pages.yml matches on 'Release', which no workflow is called"],

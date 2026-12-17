@@ -76,9 +76,13 @@ def names_matched_on(text: str) -> list:
     if trigger:
         listed = re.search(r"workflows:[ \t]*\[(.*?)\]", trigger.group("body"))
         if listed:
-            names += [_scalar(item) for item in listed.group(1).split(",") if item.strip()]
+            # Each item quoted or plain; a quoted one may hold a comma.
+            names += [_scalar(item) for item in
+                      re.findall(r'"[^"]*"|\'[^\']*\'|[^,\s][^,]*', listed.group(1))]
         else:
-            block = re.search(r"workflows:[ \t]*\n((?:\s+-.*\n?)*)", trigger.group("body"))
+            # The items, with comments among them, up to the next key.
+            block = re.search(r"workflows:[ \t]*\n((?:[ \t]+(?:-|#).*\n?)*)",
+                              trigger.group("body"))
             if block:
                 names += [_scalar(line.strip()[1:]) for line in block.group(1).splitlines()
                           if line.strip().startswith("-")]

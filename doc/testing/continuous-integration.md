@@ -21,7 +21,7 @@ ignores the one and the other is simply false, so a rename would break them with
 | CI: SonarCloud (main, after merge) | `sonarcloud.yml` | on `main` only, after the merge: the frontend's and the Go backend's tests with coverage (the Go ones start DynamoDB Local in Docker), then the Sonar scan; a failed quality gate becomes an issue |
 | CI: Website | `frontend-ci.yml` | install, lint, build, frontend image build |
 | Release: Cut a new version (start here) | `cut-release.yml` | started by hand: picks the next version from the API's changes and tags `main` ([releasing](../releasing.md)) |
-| Release: Build, publish, deploy to qa | `release.yml` | started by the tag: builds, publishes the GitHub Release, deploys the Go backend and the website to qa, runs the live tests, then waits for `app-stores` |
+| Release: Build, publish, deploy to qa | `release.yml` | started by the tag: builds and publishes the GitHub Release, then two things side by side: deploys the Go backend and the website to qa and runs the live tests there, and waits for `app-stores` to send the apps on |
 | Release: Apps to TestFlight and Play | `mobile-release.yml` | called by the release once `app-stores` is approved; by hand, to build one platform again ([distribution](../mobile/distribution.md)) |
 | Deploy: Go backend | `deploy-serverless.yml` | a release's Go backend to qa or prod, by hand; the release calls it for qa |
 | Deploy: Website | `deploy-frontend.yml` | a release's website to qa or prod, by hand; the release calls it for qa. Not the apps: they reach the stores through the release |
