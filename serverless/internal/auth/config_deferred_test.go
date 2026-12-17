@@ -202,3 +202,24 @@ func TestASignInWhoseSecretCannotBeReadDoesNotStart(t *testing.T) {
 		t.Error("a sign-in was begun")
 	}
 }
+
+// The key is read and parsed once: every Apple sign-in and revocation after the first signs with
+// the key kept.
+func TestADeferredSigningKeyIsReadOnce(t *testing.T) {
+	secret := &kept{value: pemOf(t, p256(t))}
+	c, err := LoadConfigDeferring(env(appleWithoutKey(t)),
+		deferring(map[string]*kept{"TASKFEST_OIDC_APPLE_WEB_SIGNING_KEY_SECRET": secret}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for range 3 {
+		if _, err := c.Providers[1].clientSecret(context.Background(), time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if secret.asked != 1 {
+		t.Errorf("read %d times, want 1", secret.asked)
+	}
+}

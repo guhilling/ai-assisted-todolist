@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ecdsa"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/go-jose/go-jose/v4"
@@ -38,11 +39,37 @@ func (p Provider) signingKey(ctx context.Context) (*ecdsa.PrivateKey, error) {
 	if p.deferredSigningKey == nil {
 		return p.SigningKey, nil
 	}
-	pemKey, err := p.deferredSigningKey.Value(ctx)
+	return p.deferredSigningKey.get(ctx)
+}
+
+// deferredKey is a signing key kept in Secrets Manager (#801): read and parsed when a sign-in first
+// needs it, then kept. One that cannot be read or parsed is tried again the next time. A pointer,
+// so that the copies of a Provider share what was read.
+type deferredKey struct {
+	secret Secret
+	// settings is TASKFEST_OIDC_<ID>_, the start of the provider's settings, for messages.
+	settings string
+	mu       sync.Mutex
+	key      *ecdsa.PrivateKey
+}
+
+// get is the key, read and parsed the first time.
+func (d *deferredKey) get(ctx context.Context) (*ecdsa.PrivateKey, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.key != nil {
+		return d.key, nil
+	}
+	pemKey, err := d.secret.Value(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return parseSigningKey(pemKey, p.settings)
+	key, err := parseSigningKey(pemKey, d.settings)
+	if err != nil {
+		return nil, err
+	}
+	d.key = key
+	return key, nil
 }
 
 // signedClientSecret is the client secret Sign in with Apple requires

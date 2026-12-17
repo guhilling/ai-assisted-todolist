@@ -67,7 +67,9 @@ func (s *Secret) Value(ctx context.Context) (string, error) {
 	if s.value != nil {
 		return *s.value, nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, readTimeout)
+	// Not the caller's cancellation: a browser that gives up would fail the read for whoever waits
+	// next, and log a healthy secret as broken.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), readTimeout)
 	defer cancel()
 	began := time.Now()
 	value, err := s.read(ctx)
@@ -91,6 +93,11 @@ func (s *Secret) read(ctx context.Context) (string, error) {
 	if out.SecretString == nil {
 		// Stored as bytes: an empty value would pass for one, and the sign-in fail less clearly.
 		return "", fmt.Errorf("%s names a secret without text", s.setting)
+	}
+	if strings.TrimSpace(*out.SecretString) == "" {
+		// A provider with an empty secret was not offered when the start read it; now that it is
+		// offered before the read, its sign-in fails here, saying why, not at the provider.
+		return "", fmt.Errorf("%s names an empty secret", s.setting)
 	}
 	return *out.SecretString, nil
 }

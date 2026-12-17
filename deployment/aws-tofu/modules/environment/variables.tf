@@ -66,8 +66,8 @@ variable "apple_sign_in" {
     Sign in with Apple on the website (#281), a provider beside Google. The Services ID, the key's
     id and the team id are from the Apple developer account and not secrets; the key itself is in
     Secrets Manager (sign-in.tf), put in by hand. A Services ID creates the secret; `offered` turns
-    the provider on, and only once the key is in: the function reads it at a cold start, and an
-    empty secret would stop every start, Google's sign-in and the whole API with it.
+    the provider on, and only once the key is in: the function reads it when an Apple sign-in first
+    needs it (#801), and an empty secret would fail every Apple sign-in with a 502.
   EOT
   type = object({
     services_id = string

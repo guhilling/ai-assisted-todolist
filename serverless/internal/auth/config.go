@@ -68,9 +68,8 @@ type Provider struct {
 	// deferredClientSecret and deferredSigningKey take the place of ClientSecret and SigningKey
 	// where the deployment keeps them in Secrets Manager: read when a sign-in first needs them,
 	// not at the start (#801). The key's PEM is checked then too, as signingKey says.
-	deferredClientSecret, deferredSigningKey Secret
-	// settings is TASKFEST_OIDC_<ID>_, the start of the provider's settings, for messages.
-	settings string
+	deferredClientSecret Secret
+	deferredSigningKey   *deferredKey
 }
 
 // A Secret is a setting whose value is read only when a sign-in first needs it (#801), so that a
@@ -203,7 +202,9 @@ func LoadConfigDeferring(getenv func(string) string, deferred func(string) Secre
 			Scopes: list(getenv(key + "SCOPES")), ResponseMode: getenv(key + "RESPONSE_MODE"),
 			SigningKeyID: getenv(key + "SIGNING_KEY_ID"), SigningTeamID: getenv(key + "SIGNING_TEAM_ID"),
 			deferredClientSecret: deferred(key + "CLIENT_SECRET"),
-			deferredSigningKey:   deferred(key + "SIGNING_KEY_SECRET"), settings: key,
+		}
+		if secret := deferred(key + "SIGNING_KEY_SECRET"); secret != nil {
+			p.deferredSigningKey = &deferredKey{secret: secret, settings: key}
 		}
 		switch p.ResponseMode {
 		case "", ResponseModeFormPost:

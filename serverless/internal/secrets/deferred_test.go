@@ -24,6 +24,17 @@ func (f *failing) GetSecretValue(ctx context.Context, in *secretsmanager.GetSecr
 	return f.stored.GetSecretValue(ctx, in, opts...)
 }
 
+// heeding answers as stored does, but fails, as the SDK does, for a context that is done.
+type heeding struct{ stored }
+
+func (h *heeding) GetSecretValue(ctx context.Context, in *secretsmanager.GetSecretValueInput,
+	opts ...func(*secretsmanager.Options)) (*secretsmanager.GetSecretValueOutput, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return h.stored.GetSecretValue(ctx, in, opts...)
+}
+
 // textless answers with a secret stored as bytes.
 type textless struct{}
 
@@ -102,5 +113,31 @@ func TestADeferredSettingGivenBothWaysIsRefused(t *testing.T) {
 
 	if err == nil {
 		t.Error("no error")
+	}
+}
+
+// An empty secret would be sent to the provider as one, and the sign-in fail there with a reason
+// that hides this one: it is refused as a read that failed.
+func TestAnEmptyDeferredSecretIsRefused(t *testing.T) {
+	client := &stored{values: map[string]string{"arn:empty": "  "}}
+	_, deferred, _ := Defer([]string{"X_SECRET_ARN=arn:empty"}, client)
+
+	if _, err := deferred["X_SECRET"].Value(context.Background()); err == nil {
+		t.Error("no error")
+	}
+}
+
+// A caller that gives up does not fail the read: it goes on to its own end, bounded by
+// readTimeout, and is kept for the next caller.
+func TestACancelledCallerDoesNotFailTheRead(t *testing.T) {
+	client := &heeding{stored{values: map[string]string{"arn:google": "g-secret"}}}
+	_, deferred, _ := Defer([]string{"X_SECRET_ARN=arn:google"}, client)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	got, err := deferred["X_SECRET"].Value(ctx)
+
+	if err != nil || got != "g-secret" {
+		t.Errorf("value %q, err %v", got, err)
 	}
 }
