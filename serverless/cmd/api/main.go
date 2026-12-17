@@ -63,8 +63,11 @@ func jsonLogger(w io.Writer) *slog.Logger {
 
 func main() {
 	slog.SetDefault(jsonLogger(os.Stdout))
+	times := newStartTimes(time.Now)
 	// Once per cold start, outside any request, so that warm requests reuse the client.
+	configured := times.step("initConfigMs")
 	cfg, err := config.LoadDefaultConfig(context.Background())
+	configured()
 	if err != nil {
 		slog.Error("loading the AWS configuration failed", "error", err)
 		os.Exit(1)
@@ -82,8 +85,10 @@ func main() {
 	// Opening the DynamoDB connection waits on the network, and so does reading the secrets: both
 	// at once, so a cold start waits for the slower one only.
 	primed := make(chan struct{})
+	primeTimed := times.step("initDynamodbMs")
 	go func() {
 		defer close(primed)
+		defer primeTimed()
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
 		if err := tasks.Prime(ctx); err != nil {
@@ -95,7 +100,9 @@ func main() {
 	// Lambda's ten seconds for a start, so a Secrets Manager that does not answer fails it with a
 	// line that says so.
 	secretsCtx, cancelSecrets := context.WithTimeout(context.Background(), 3*time.Second)
+	secretsRead := times.step("initSecretsMs")
 	settings, err := secrets.Resolve(secretsCtx, os.Environ(), secretsmanager.NewFromConfig(cfg))
+	secretsRead()
 	cancelSecrets()
 	if err != nil {
 		slog.Error("reading the secrets failed", "error", err)
@@ -135,6 +142,8 @@ func main() {
 	routes := api.Routes(server)
 
 	<-primed
+	// Which step a cold start waits for (#801), beside Lambda's initDurationMs.
+	times.log(slog.Default())
 
 	if os.Getenv("AWS_LAMBDA_RUNTIME_API") != "" {
 		secret := os.Getenv("TASKFEST_ORIGIN_SECRET")

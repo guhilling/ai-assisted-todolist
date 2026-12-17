@@ -162,6 +162,18 @@ names none; and a request whose `REPORT` line is not in yet, or was dropped with
 as neither. An init that timed out runs again inside the invocation, without `Init Duration`, so
 that request counts as warm.
 
+**What a cold start waits for** (#801): at the end of its start, the API function logs
+`initialised` with the milliseconds each step took: `initConfigMs`, the AWS configuration;
+`initDynamodbMs`, opening the DynamoDB connection; `initSecretsMs`, reading the client secrets from
+Secrets Manager, beside the DynamoDB step rather than after it; and `initTotalMs`, all of `main` up
+to serving. `initDurationMs` is that and the Go runtime's own start before it. No dashboard shows
+them yet; LogsQL does, for qa or prod:
+```text
+_time:7d project:taskfest env:qa source:api initialised
+  | stats quantile(0.5, initConfigMs), quantile(0.5, initDynamodbMs), quantile(0.5, initSecretsMs),
+    quantile(0.5, initTotalMs)
+```
+
 **Switching an environment on**, in this order, the first two by Gunnar:
 1. The server answers at its name with a certificate, and its Caddy knows the sender
    (the [server page](https://github.com/guhilling/monitoring/blob/main/doc/server.md) (private)).
