@@ -63,8 +63,12 @@ func jsonLogger(w io.Writer) *slog.Logger {
 
 func main() {
 	slog.SetDefault(jsonLogger(os.Stdout))
+	// What each step of the start takes (#801), logged at its end.
+	var times startTimes
+	began := time.Now()
 	// Once per cold start, outside any request, so that warm requests reuse the client.
 	cfg, err := config.LoadDefaultConfig(context.Background())
+	times.config = time.Since(began)
 	if err != nil {
 		slog.Error("loading the AWS configuration failed", "error", err)
 		os.Exit(1)
@@ -83,10 +87,14 @@ func main() {
 	// at once, so a cold start waits for the slower one only.
 	primed := make(chan struct{})
 	go func() {
+		// Written here, read after <-primed: the channel's close orders the two.
 		defer close(primed)
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
-		if err := tasks.Prime(ctx); err != nil {
+		priming := time.Now()
+		err := tasks.Prime(ctx)
+		times.dynamodb, times.primed = time.Since(priming), err == nil
+		if err != nil {
 			// Only slower: the first request opens the connection instead.
 			slog.Warn("priming the DynamoDB connection failed", "error", err)
 		}
@@ -95,10 +103,13 @@ func main() {
 	// Lambda's ten seconds for a start, so a Secrets Manager that does not answer fails it with a
 	// line that says so.
 	secretsCtx, cancelSecrets := context.WithTimeout(context.Background(), 3*time.Second)
+	reading := time.Now()
 	settings, err := secrets.Resolve(secretsCtx, os.Environ(), secretsmanager.NewFromConfig(cfg))
+	secretsTook := time.Since(reading)
 	cancelSecrets()
 	if err != nil {
-		slog.Error("reading the secrets failed", "error", err)
+		// A start that fails logs no initialised line, so this one says how long the read took.
+		slog.Error("reading the secrets failed", "error", err, "initSecretsMs", milliseconds(secretsTook))
 		os.Exit(1)
 	}
 	authConfig, err := auth.LoadConfig(settings)
@@ -134,16 +145,21 @@ func main() {
 	signIn.DeleteAccountsWith(server)
 	routes := api.Routes(server)
 
-	<-primed
+	onLambda := os.Getenv("AWS_LAMBDA_RUNTIME_API") != ""
+	originSecret := os.Getenv("TASKFEST_ORIGIN_SECRET")
+	if onLambda && originSecret == "" {
+		// FromOrigin would refuse every request; better a start that fails and says why.
+		slog.Error("TASKFEST_ORIGIN_SECRET is not set")
+		os.Exit(1)
+	}
 
-	if os.Getenv("AWS_LAMBDA_RUNTIME_API") != "" {
-		secret := os.Getenv("TASKFEST_ORIGIN_SECRET")
-		if secret == "" {
-			// FromOrigin would refuse every request; better a start that fails and says why.
-			slog.Error("TASKFEST_ORIGIN_SECRET is not set")
-			os.Exit(1)
-		}
-		lambda.Start(lambdahttp.Handler(lambdahttp.FromOrigin(secret, routes)))
+	<-primed
+	// Only a start that goes on to serve says what its steps took.
+	times.secrets, times.total = secretsTook, time.Since(began)
+	logStart(slog.Default(), times)
+
+	if onLambda {
+		lambda.Start(lambdahttp.Handler(lambdahttp.FromOrigin(originSecret, routes)))
 		return
 	}
 	port := os.Getenv("PORT")
