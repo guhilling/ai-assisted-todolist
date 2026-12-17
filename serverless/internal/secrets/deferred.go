@@ -1,0 +1,96 @@
+package secrets
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
+)
+
+// readTimeout bounds one read of a deferred secret, as the start bounded its reads before (#801):
+// a Secrets Manager that does not answer fails the one sign-in that waits for it, not the request
+// API Gateway gives up on after 29 seconds.
+const readTimeout = 3 * time.Second
+
+// A Secret is a setting kept in Secrets Manager that is read when first needed rather than at the
+// start (#801), so that a cold start does not wait for it: a client secret, which only a sign-in
+// uses. Once read it is kept for the function's life; a read that fails is tried again on the next
+// use. It is safe for concurrent use.
+type Secret struct {
+	setting, arn string
+	client       API
+	mu           sync.Mutex
+	value        *string
+}
+
+// Defer is Resolve without the reads: getenv over environ, as Resolve gives it but without the
+// settings whose X_SECRET_ARN names a secret, and those secrets as Secrets by X_SECRET. A setting
+// given both ways fails the start, as with Resolve.
+func Defer(environ []string, client API) (func(string) string, map[string]*Secret, error) {
+	settings := make(map[string]string, len(environ))
+	for _, kv := range environ {
+		if k, v, ok := strings.Cut(kv, "="); ok {
+			settings[k] = v
+		}
+	}
+	deferred := make(map[string]*Secret)
+	for k, arn := range settings {
+		name, ok := strings.CutSuffix(k, arnSuffix)
+		if !ok {
+			continue
+		}
+		name += "_SECRET"
+		if _, both := settings[name]; both {
+			return nil, nil, fmt.Errorf("%s and %s are both set", name, k)
+		}
+		deferred[name] = &Secret{setting: k, arn: arn, client: client}
+	}
+	return func(k string) string { return settings[k] }, deferred, nil
+}
+
+// Setting is the setting that names the secret, X_SECRET_ARN.
+func (s *Secret) Setting() string {
+	return s.setting
+}
+
+// Value is the secret's text, read from Secrets Manager the first time and kept after. A read that
+// fails is logged, since it is the first sign of a broken secret now that the start no longer
+// reads it, and returned.
+func (s *Secret) Value(ctx context.Context) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.value != nil {
+		return *s.value, nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, readTimeout)
+	defer cancel()
+	began := time.Now()
+	value, err := s.read(ctx)
+	took := float64(time.Since(began).Microseconds()) / 1000
+	if err != nil {
+		slog.Error("reading a secret failed", "setting", s.setting, "error", err, "readMs", took)
+		return "", err
+	}
+	slog.Info("secret read", "setting", s.setting, "readMs", took)
+	s.value = &value
+	return value, nil
+}
+
+// read asks Secrets Manager for the secret's text.
+func (s *Secret) read(ctx context.Context) (string, error) {
+	in := &secretsmanager.GetSecretValueInput{SecretId: aws.String(s.arn)}
+	out, err := s.client.GetSecretValue(ctx, in)
+	if err != nil {
+		return "", fmt.Errorf("read %s: %w", s.setting, err)
+	}
+	if out.SecretString == nil {
+		// Stored as bytes: an empty value would pass for one, and the sign-in fail less clearly.
+		return "", fmt.Errorf("%s names a secret without text", s.setting)
+	}
+	return *out.SecretString, nil
+}

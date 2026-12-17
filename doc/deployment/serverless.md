@@ -736,8 +736,10 @@ both environments alike. The functions, the API and the table bill per request; 
 - **Sign-in** is configured as for the containers before: on only where Google's client id is set,
   and the test accounts beside Google where they exist. Google's client secret stays out of
   OpenTofu: the function's setting `TASKFEST_OIDC_GOOGLE_CLIENT_SECRET_ARN` names the secret, and
-  the function reads it once at a cold start (`internal/secrets`). The test accounts' secret is in
-  state already (D4 on #141).
+  the function reads it when a sign-in first needs it, then keeps it (`internal/secrets`, #801):
+  a cold start does not wait for Secrets Manager, and a secret that cannot be read fails that
+  sign-in with an error line, `reading a secret failed`, rather than the start. The test
+  accounts' secret is in state already (D4 on #141).
 
 **The background functions** are in `serverless-jobs.tf`, each with a role for exactly what it
 does:

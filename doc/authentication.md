@@ -129,7 +129,7 @@ is the first in `TASKFEST_AUTH_PROVIDERS`.
 
 | Where | Providers | Credentials |
 | --- | --- | --- |
-| prod | `google`, and `apple` beside it (#642) | Google's: the client id from `terraform.tfvars`; the secret from Secrets Manager, named by `TASKFEST_OIDC_GOOGLE_CLIENT_SECRET_ARN` and read once per cold start (`internal/secrets`) ([deployment/names-and-certificates.md](deployment/names-and-certificates.md)) |
+| prod | `google`, and `apple` beside it (#642) | Google's: the client id from `terraform.tfvars`; the secret from Secrets Manager, named by `TASKFEST_OIDC_GOOGLE_CLIENT_SECRET_ARN` and read when a sign-in first needs it, then kept (`internal/secrets`, #801) ([deployment/names-and-certificates.md](deployment/names-and-certificates.md)) |
 | qa | `google`, and `cognito` beside it (`test_sign_in = true`) | Google's as in prod; the test accounts' pool and client are made by `deployment/aws-tofu/modules/environment/test-sign-in.tf`; `serverless.tf` puts the client's id and secret in the function's settings |
 | the end-to-end stack, and running from source | `keycloak` | `taskfest-backend` / `taskfest-secret`, checked in as throwaway values |
 

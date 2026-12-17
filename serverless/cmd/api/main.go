@@ -83,8 +83,7 @@ func main() {
 	writes := store.NewWrites(client, table)
 	bucketName := os.Getenv("TASKFEST_ATTACHMENTS_BUCKET")
 	bucket := files.New(files.NewClient(cfg, os.Getenv("S3_ENDPOINT")), bucketName)
-	// Opening the DynamoDB connection waits on the network, and so does reading the secrets: both
-	// at once, so a cold start waits for the slower one only.
+	// Opening the DynamoDB connection waits on the network: beside the rest of the start.
 	primed := make(chan struct{})
 	go func() {
 		// Written here, read after <-primed: the channel's close orders the two.
@@ -99,22 +98,25 @@ func main() {
 			slog.Warn("priming the DynamoDB connection failed", "error", err)
 		}
 	}()
-	// A client secret comes from Secrets Manager where the setting names one (#554), well inside
-	// Lambda's ten seconds for a start, so a Secrets Manager that does not answer fails it with a
-	// line that says so.
-	secretsCtx, cancelSecrets := context.WithTimeout(context.Background(), 3*time.Second)
+	// A client secret comes from Secrets Manager where the setting names one (#554), read when a
+	// sign-in first needs it rather than here (#801): only sign-in uses one, and a cold start no
+	// longer waits for Secrets Manager. A secret that cannot be read fails that sign-in, with an
+	// error line that says so.
 	reading := time.Now()
-	settings, err := secrets.Resolve(secretsCtx, os.Environ(), secretsmanager.NewFromConfig(cfg))
+	settings, deferred, err := secrets.Defer(os.Environ(), secretsmanager.NewFromConfig(cfg))
 	secretsTook := time.Since(reading)
-	cancelSecrets()
 	if err != nil {
-		// A start that fails logs no initialised line, so this one says how long the read took.
-		slog.Error("reading the secrets failed", "error", err, "initSecretsMs", milliseconds(secretsTook))
+		slog.Error("the secret settings are wrong", "error", err)
 		os.Exit(1)
 	}
-	authConfig, err := auth.LoadConfig(settings)
+	secretFor, unasked := claimed(deferred)
+	authConfig, err := auth.LoadConfigDeferring(settings, secretFor)
 	if err != nil {
 		slog.Error("the sign-in configuration is wrong", "error", err)
+		os.Exit(1)
+	}
+	if names := unasked(); len(names) > 0 {
+		slog.Error("settings name secrets that sign-in does not use", "settings", names)
 		os.Exit(1)
 	}
 	minimumApp, err := api.MinimumAppVersionIn(os.Getenv)

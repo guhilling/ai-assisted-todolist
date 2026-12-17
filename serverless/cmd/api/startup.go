@@ -14,8 +14,9 @@ type startTimes struct {
 	// its time too, up to Prime's timeout, but is no connection time.
 	dynamodb time.Duration
 	primed   bool
-	// secrets is reading the client secrets from Secrets Manager, beside the DynamoDB connection,
-	// so each may slow the other a little on the function's share of a CPU.
+	// secrets is what the start spends on the client secrets: until #801's second step, reading
+	// them from Secrets Manager beside the DynamoDB connection; since, only finding the settings
+	// that name one, as a sign-in reads them when it first needs them.
 	secrets time.Duration
 	// total is from main's start to this line.
 	total time.Duration

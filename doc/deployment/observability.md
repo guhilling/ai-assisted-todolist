@@ -165,13 +165,14 @@ that request counts as warm.
 **What a cold start waits for** (#801): at the end of its start, the API function logs `initialised`
 with the milliseconds each step took: `initConfigMs`, the AWS configuration; `initDynamodbMs`,
 opening the DynamoDB connection, and `initDynamodbPrimed`, whether it opened, since a failure takes
-its time too; `initSecretsMs`, reading the client secrets from Secrets Manager; and `initTotalMs`,
-from the start of `main` to that line. The DynamoDB and secrets steps run at the same time, so each
-may slow the other a little on the function's share of a CPU. `initDurationMs` holds more than
-`initTotalMs`: the Go runtime's start before `main`, and the function's first call to Lambda after
-the line. A start that fails logs no such line; one whose secrets could not be read says how long it
-tried, with `initSecretsMs` on its error line. No dashboard shows them yet; LogsQL does, for qa or
-prod:
+its time too; `initSecretsMs`, what the start spends on the client secrets; and `initTotalMs`, from
+the start of `main` to that line. `initDurationMs` holds more than `initTotalMs`: the Go runtime's
+start before `main`, and the function's first call to Lambda after the line. A start that fails logs
+no such line. Until v1.9.6, the start read the secrets from Secrets Manager, beside the DynamoDB
+connection, and waited about 110 ms on qa and 160 on prod for them, longer than for DynamoDB; since
+#801's second step, a sign-in reads them when it first needs them, with a line `secret read` and its
+`readMs`, or `reading a secret failed`, and `initSecretsMs` is close to nothing. No dashboard shows
+them yet; LogsQL does, for qa or prod:
 ```text
 _time:7d project:taskfest env:qa source:api initialised initDynamodbPrimed:true
   | stats quantile(0.5, initConfigMs), quantile(0.5, initDynamodbMs), quantile(0.5, initSecretsMs),

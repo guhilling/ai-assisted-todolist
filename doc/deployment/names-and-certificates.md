@@ -52,9 +52,10 @@ This is manual configuration in the Google console and cannot be automated here.
       --secret-string '<the client secret from the Google console>'
     ```
 
-    The `api` function's role may read that one secret, which the function reads at a cold start
-    (`TASKFEST_OIDC_GOOGLE_CLIENT_SECRET_ARN`). It does not rotate by itself; after changing it,
-    redeploy the release that runs, so that every instance starts afresh. About $0.40 a month.
+    The `api` function's role may read that one secret, which the function reads when a sign-in
+    first needs it, then keeps (`TASKFEST_OIDC_GOOGLE_CLIENT_SECRET_ARN`, #801). It does not
+    rotate by itself; after changing it, redeploy the release that runs, so that every instance
+    starts afresh. About $0.40 a month.
 - **Behind CloudFront and the HTTP API** the backend does not build its callback from the request:
   it takes its own address from `TASKFEST_PUBLIC_ORIGIN`, `https://<hostname>`, so Google is always
   asked to return to the registered redirect URI.
