@@ -1,7 +1,7 @@
 """
 Pins down what mobile/maestro/run-on-emulator.sh does when a flow loses its emulator (#461): it
 stops there, without running the flow again on an emulator that is gone, and leaves
-emulator-lost.txt naming the flow, for Mobile CI to run the share once more on a freshly booted
+emulator-lost.txt naming the flow, for mobile-ci.yml to run the share once more on a freshly booted
 one. A flow that fails by itself, or through Maestro's driver, leaves no such file.
 test_run_on_emulator.py has the in-place retry after a driver failure (#445).
 

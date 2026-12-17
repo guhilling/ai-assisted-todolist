@@ -34,7 +34,7 @@ describe('the share extension’s name in the share sheet (#356)', () => {
 })
 
 describe('what the share extension accepts (#356)', () => {
-  it('is images, PDFs, links and text, in every item: Mobile CI checks the rule against shares', () => {
+  it('is images, PDFs, links and text, in every item: mobile-ci.yml checks the rule against shares', () => {
     for (const type of ['public.image', 'com.adobe.pdf', 'public.url', 'public.plain-text']) {
       expect(SHARE_ACTIVATION_RULE).toContain(`UTI-CONFORMS-TO "${type}"`)
     }

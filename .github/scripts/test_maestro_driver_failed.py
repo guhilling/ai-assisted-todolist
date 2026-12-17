@@ -1,7 +1,7 @@
 """
 Pins down mobile/maestro/driver-failed.sh, which tells a failure of Maestro's own driver from a
-failure of the flow. Mobile CI runs an Android flow once more after the first kind only (#445): the
-emulator's driver has failed its first call, or never started, before any step ran. A flow that
+failure of the flow. mobile-ci.yml runs an Android flow once more after the first kind only
+(#445): the emulator's driver has failed its first call, or never started, before any step ran. A flow that
 fails a check still fails at once. The iOS share flows no longer ask it: they run again after any
 failure but a crash of TaskFest's (#699, test_run_on_simulator.py).
 
