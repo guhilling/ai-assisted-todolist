@@ -256,7 +256,7 @@ class UnreadableTest(unittest.TestCase):
 
 
 class CheckTest(unittest.TestCase):
-    """`check`, which Contract CI runs on every pull request with oasdiff's changelog (#775)."""
+    """`check`, which contract-ci.yml runs on every pull request with oasdiff's changelog (#775)."""
 
     def run_main(self, *argv, changes):
         with tempfile.TemporaryDirectory() as directory:
@@ -306,7 +306,7 @@ class CheckTest(unittest.TestCase):
 
 
 class ContractCiChecksTheChangelogTest(unittest.TestCase):
-    """Contract CI runs the release's changelog through `check` (#775)."""
+    """contract-ci.yml runs the release's changelog through `check` (#775)."""
 
     workflows = pathlib.Path(__file__).parents[1] / "workflows"
 
@@ -332,7 +332,7 @@ class ContractCiChecksTheChangelogTest(unittest.TestCase):
 
 
 class SameOasdiffTest(unittest.TestCase):
-    """The release decides with the oasdiff Contract CI gates with (#297, #559)."""
+    """The release decides with the oasdiff contract-ci.yml gates with (#297, #559)."""
 
     def test_both_workflows_install_the_one_pinned_oasdiff(self):
         # One pin, in the script both run, which installs oasdiff from its GitHub release; neither
@@ -350,7 +350,8 @@ class SameOasdiffTest(unittest.TestCase):
 
     def test_both_workflows_use_the_contracts_levels(self):
         # A check whose level the contract sets (#632) must weigh the same in the gate and in the
-        # release's version, or a change Contract CI let through would make the next one a major.
+        # release's version, or a change contract-ci.yml let through would make the next one a
+        # major.
         workflows = pathlib.Path(__file__).parents[1] / "workflows"
         for name in ("contract-ci.yml", "cut-release.yml"):
             with self.subTest(name):
