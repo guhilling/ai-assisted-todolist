@@ -145,18 +145,21 @@ func main() {
 	signIn.DeleteAccountsWith(server)
 	routes := api.Routes(server)
 
+	onLambda := os.Getenv("AWS_LAMBDA_RUNTIME_API") != ""
+	originSecret := os.Getenv("TASKFEST_ORIGIN_SECRET")
+	if onLambda && originSecret == "" {
+		// FromOrigin would refuse every request; better a start that fails and says why.
+		slog.Error("TASKFEST_ORIGIN_SECRET is not set")
+		os.Exit(1)
+	}
+
 	<-primed
+	// Only a start that goes on to serve says what its steps took.
 	times.secrets, times.total = secretsTook, time.Since(began)
 	logStart(slog.Default(), times)
 
-	if os.Getenv("AWS_LAMBDA_RUNTIME_API") != "" {
-		secret := os.Getenv("TASKFEST_ORIGIN_SECRET")
-		if secret == "" {
-			// FromOrigin would refuse every request; better a start that fails and says why.
-			slog.Error("TASKFEST_ORIGIN_SECRET is not set")
-			os.Exit(1)
-		}
-		lambda.Start(lambdahttp.Handler(lambdahttp.FromOrigin(secret, routes)))
+	if onLambda {
+		lambda.Start(lambdahttp.Handler(lambdahttp.FromOrigin(originSecret, routes)))
 		return
 	}
 	port := os.Getenv("PORT")
