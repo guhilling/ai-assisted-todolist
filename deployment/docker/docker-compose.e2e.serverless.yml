@@ -1,6 +1,6 @@
 # The end-to-end stack: Keycloak, the Go backend (#556) with DynamoDB Local and SeaweedFS for S3,
-# and the httpd-served frontend. The browser suite, Mobile CI's Maestro flows and local runs all use
-# it.
+# and the httpd-served frontend. The browser suite, mobile-ci.yml's Maestro flows and local runs all
+# use it.
 #
 #   docker build -t taskfest-serverless:e2e \
 #     --build-arg GO_VERSION="$(sed -n 's/^go \([0-9.]*\).*/\1/p' serverless/go.mod)" serverless

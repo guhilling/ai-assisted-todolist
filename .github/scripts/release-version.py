@@ -24,7 +24,7 @@ Under 0.x `auto` gives a minor, and 1.0.0 is not this script's to give: it is re
 `decide` writes its reasons to GITHUB_STEP_SUMMARY and the version to GITHUB_OUTPUT, both set by
 Actions, and to stdout when they are not set; it exits 1 when it refuses.
 
-Contract CI runs `check`, with the same arguments but `--bump`, on every run of its own (#775):
+contract-ci.yml runs `check`, with the same arguments but `--bump`, on every run of its own (#775):
 
     python3 .github/scripts/release-version.py check --latest v1.4.2 --changes changes.json
 
@@ -43,7 +43,8 @@ import sys
 
 STEPS = ("patch", "minor", "major")
 TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
-# oasdiff's levels: 1 information, 2 warning, 3 error -- what Contract CI's `--fail-on ERR` fails on.
+# oasdiff's levels: 1 information, 2 warning, 3 error -- what contract-ci.yml's `--fail-on ERR`
+# fails on.
 ERROR = 3
 # Says the document's info.version did not change with a breaking change. main's is always
 # 1.0.0-SNAPSHOT (doc/releasing.md), so this is no news about the API itself.

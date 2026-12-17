@@ -579,8 +579,8 @@ generated schema would no longer come from the record.
 **Decision.** `doc/api/openapi.json` is edited by hand and is the one place a wire change starts.
 `doc/api/generate.py` checks it is valid OpenAPI 3.1 and derives the YAML and the per-type JSON
 Schemas from it; the Go backend's routes and types and the frontend's types and validators are
-generated from those, and Contract CI, Serverless CI and Frontend CI fail on any drift. oasdiff
-still refuses a change that breaks the oldest release in use.
+generated from those, and *CI: API contract*, *CI: Go backend* and *CI: Website* fail on any drift.
+oasdiff still refuses a change that breaks the oldest release in use.
 
 **Why.** It was generated from the Quarkus backend's records and annotations, which goes with
 that backend (#559): with the Go backend generated from the contract rather than the other way
@@ -604,8 +604,8 @@ minor rather than a patch.
 *Accepted · 2026-11-22 · #632*
 
 **Decision.** oasdiff's `api-security-removed` is a warning for this contract, not an error:
-`doc/api/oasdiff-levels` sets it, and Contract CI and `cut-release.yml` both pass that file, which
-`test_release_version.py` holds them to.
+`doc/api/oasdiff-levels` sets it, and *CI: API contract* and `cut-release.yml` both pass that file,
+which `test_release_version.py` holds them to.
 
 **Why.** The contract's `security` is documentation. The backend authenticates in code
 (`serverless/internal/auth`), and nothing generated from the contract reads it, so removing a

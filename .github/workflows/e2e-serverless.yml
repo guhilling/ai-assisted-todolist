@@ -1,9 +1,9 @@
-name: End-to-end tests (Go backend)
+name: "CI: End-to-end (website, Go backend, Keycloak)"
 
 # The browser suite against the whole stack: the Go backend, the frontend's image and Keycloak
 # (docker-compose.e2e.serverless.yml). Until #559 e2e.yml ran it against the Quarkus backend too,
 # collected the live checks and saved the caches; this workflow does both now. On amd64 alone: the
-# Lambda functions are built for arm64 and tested by Serverless CI.
+# Lambda functions are built for arm64 and tested by serverless-ci.yml.
 
 on:
   pull_request:
@@ -55,7 +55,7 @@ jobs:
         run: docker build -f docker/Dockerfile -t taskfest-frontend:e2e .
 
       - name: Build the Go backend's image
-        # With the toolchain go.mod names, which Serverless CI tests with too.
+        # With the toolchain go.mod names, which serverless-ci.yml tests with too.
         run: >
           docker build -t taskfest-serverless:e2e
           --build-arg GO_VERSION="$(sed -n 's/^go \([0-9.]*\).*/\1/p' serverless/go.mod)"

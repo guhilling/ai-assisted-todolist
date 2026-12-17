@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs one share of the Maestro flows on the emulator Mobile CI has just booted (#267), against the
-# end-to-end stack on the runner's localhost. Mobile CI runs both shares at once, each on an
+# Runs one share of the Maestro flows on the emulator mobile-ci.yml has just booted (#267), against
+# the end-to-end stack on the runner's localhost. mobile-ci.yml runs both shares at once, each on an
 # emulator and a stack of its own, so neither flow sees the other's changes:
 #
 #   board   signing in, changing the board, and sharing into the app -- the longest flow
@@ -20,7 +20,7 @@ source "$here/emulator-ready.sh"
 # when Maestro's own driver failed before the flow began (#445): driver-failed.sh says which. The
 # first run's console output and report stay in the artifact.
 # A flow whose emulator went away is not run again here (#461), as emulator-lost.sh says: it leaves
-# emulator-lost.txt behind, and Mobile CI runs the share once more on a freshly booted emulator.
+# emulator-lost.txt behind, and mobile-ci.yml runs the share once more on a freshly booted emulator.
 flows() {
   local report="$1" console run
   shift
@@ -32,7 +32,7 @@ flows() {
     fi
     if bash "$here/emulator-lost.sh" "$console" "$report"; then
       echo "$*" > emulator-lost.txt
-      echo "::warning title=The emulator went away::$* lost its emulator; Mobile CI runs the share once more on a freshly booted one (#461)."
+      echo "::warning title=The emulator went away::$* lost its emulator; mobile-ci.yml runs the share once more on a freshly booted one (#461)."
       return 1
     fi
     if (( run == 2 )) || ! bash "$here/driver-failed.sh" "$console" "$report"; then

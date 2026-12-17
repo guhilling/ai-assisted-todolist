@@ -1,4 +1,4 @@
-name: Deploy frontend
+name: "Deploy: Website"
 
 # Puts a release's frontend build into an environment's site bucket, where CloudFront serves it.
 #

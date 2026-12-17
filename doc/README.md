@@ -28,7 +28,7 @@ truth; the root `README.md` is a short entry point that links here.
 and one standalone JSON Schema per type under `api/schema/`, so edit the JSON and run it, never
 the derived files. Until #559 the document was generated from the Quarkus backend's records.
 
-They are enforced rather than trusted: Contract CI checks the document, regenerates the derived
+They are enforced rather than trusted: *CI: API contract* checks the document, regenerates the derived
 files and fails on any difference, and refuses a change that would break the oldest release still
 in use. They are committed rather than built on demand because the frontend
 generates its response validators from them, and because a change to the wire contract should
@@ -82,9 +82,9 @@ Play Console, the AWS console or Hetzner's. Each such link is followed by the pl
 Plain text rather than an icon or a badge, so it reads the same rendered, in the raw file and to
 a screen reader. A link to a public resource has no marker.
 
-Docs CI enforces it with `.github/scripts/check-private-links.py`, over `doc/` and every
-`README.md` and `CLAUDE.md`. It renders each page as the site does, so a link is what a reader
-sees as one, and code is left alone:
+*CI: Docs and consistency* enforces it with `.github/scripts/check-private-links.py`, over `doc/`
+and every `README.md` and `CLAUDE.md`. It renders each page as the site does, so a link is what a
+reader sees as one, and code is left alone:
 
 - **A link to a GitHub repository** is checked by asking GitHub about the repository. The check
   fails on a link to one that isn't public without the marker, and on a link to a public one with

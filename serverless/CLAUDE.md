@@ -18,7 +18,7 @@ Gunnar does not write or read Go by choice, so the code has to be reviewable by 
   line that keeps the AWS lock-in (one of the decision's drawbacks) to the edges.
 - **Tests sit next to the code** (`*_test.go`), with fakes for the one AWS call each part makes,
   and TDD holds as everywhere else in the repository.
-- **gofmt, `go vet` and `go test -race`** are what Serverless CI runs; run them before a commit.
+- **gofmt, `go vet` and `go test -race`** are what *CI: Go backend* runs; run them before a commit.
   The store's tests start DynamoDB Local through Testcontainers, the files' tests LocalStack:
   without podman or docker they are skipped on a developer machine, never in CI. With podman,
   run them with

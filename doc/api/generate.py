@@ -29,7 +29,7 @@ wherever the document was actually retrieved from, so one set of files works in 
 places. An absolute `$id` would have had to name one of them and be wrong in the others.
 
 Why the derived files are committed rather than built on demand: they show a change to the wire
-contract in the pull request that makes it, and the frontend build needs no Python. Contract CI
+contract in the pull request that makes it, and the frontend build needs no Python. contract-ci.yml
 runs this and fails on any difference, so they cannot drift from the source.
 
 Until #559 the contract was generated from the Quarkus backend's records; the tag

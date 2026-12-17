@@ -1,4 +1,4 @@
-name: Consistency
+name: "CI: Docs and consistency"
 
 # Checks that nothing here contradicts anything else here. Most jobs guard the same class of
 # problem: a fact stated in more than one place, where the copies drift silently and the first
@@ -97,6 +97,11 @@ jobs:
         # The status line under each decision (#409), and an index that had drifted to thirteen
         # decisions missing and one long renamed.
         run: python3 .github/scripts/check-decisions.py
+      - name: Every workflow is in the CI page's table, under its own name
+        # GitHub has no description field for a workflow; the table in
+        # doc/testing/continuous-integration.md is one, and had come to cover 9 of 19 (#806). The
+        # names' stage prefixes, which sort the Actions tab, are checked with it.
+        run: python3 .github/scripts/check-workflow-table.py
       # check-private-links.py renders the pages with the site's renderer, as Script tests does.
       - name: Install the site generator's dependencies
         run: pip install -r .github/scripts/requirements.txt

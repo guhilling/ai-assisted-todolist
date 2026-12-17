@@ -1,12 +1,12 @@
-name: Cut a release
+name: "Release: Cut a new version (start here)"
 
 # The next release, from the Actions tab (#297): decides its version, tags main with it, and starts
 # release.yml for the tag, which builds, publishes and announces it as it does for a tag pushed by
 # hand (doc/releasing.md). The version is still written down in the tag alone.
 #
 # From 1.0.0 the API decides the step: release-version.py compares main's doc/api/openapi.yaml with
-# the newest release's, using the oasdiff Contract CI gates with. Under 0.x a release is a minor,
-# and 1.0.0 itself is released by hand.
+# the newest release's, using the oasdiff contract-ci.yml gates with. Under 0.x a release is a
+# minor, and 1.0.0 itself is released by hand.
 on:
   workflow_dispatch:
     inputs:
@@ -67,11 +67,11 @@ jobs:
           git show "$latest:doc/api/openapi.yaml" > .oasdiff/latest.yaml
 
       - name: Install oasdiff
-        # The same oasdiff as Contract CI, from its GitHub release (#770).
+        # The same oasdiff as contract-ci.yml, from its GitHub release (#770).
         run: .github/scripts/install-oasdiff.sh
 
       - name: Compare the API with the newest release's
-        # With the same levels as Contract CI, which test_release_version.py holds it to.
+        # With the same levels as contract-ci.yml, which test_release_version.py holds it to.
         run: >
           oasdiff changelog .oasdiff/latest.yaml doc/api/openapi.yaml --format json
           --severity-levels doc/api/oasdiff-levels > .oasdiff/changes.json

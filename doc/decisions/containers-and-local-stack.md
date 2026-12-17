@@ -112,9 +112,9 @@ backend moved to Google's distroless. The hardening is reason enough: non-root, 
 **Cost.** A pull request most weeks: Renovate moves the digest on a rebuild and the tag on a new
 httpd release, on its Monday schedule, with no rule of its own (a dry run checked that it offers
 neither the `-fips`, `-builder` nor `-source` tags), and the shared preset automerges both. Each
-runs Frontend CI, the end-to-end job and Mobile CI's emulator, whose stack serves the website from
-this image, so none can be left out; Actions' minutes are free for a public repository. The image
-serves only the end-to-end and local stacks: in AWS the site comes from S3.
+runs *CI: Website*, the end-to-end job and *CI: Mobile app*'s emulator, whose stack serves the
+website from this image, so none can be left out; Actions' minutes are free for a public repository.
+The image serves only the end-to-end and local stacks: in AWS the site comes from S3.
 
 ## The backend runs on our own jre-runtime: Temurin's JRE on UBI micro
 

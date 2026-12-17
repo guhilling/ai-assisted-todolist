@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs oasdiff for the step after it: Contract CI, which checks the API breaks nothing the
+# Installs oasdiff for the step after it: contract-ci.yml, which checks the API breaks nothing the
 # oldest supported release relies on, and cut-release.yml, which decides the next release's
 # version with it. One pin for both, so the release weighs a change as the gate did (#297, #559);
 # test_release_version.py holds both to it, and Renovate moves it.

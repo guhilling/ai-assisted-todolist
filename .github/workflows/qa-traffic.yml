@@ -1,4 +1,4 @@
-name: Hourly traffic on qa
+name: "Live: Hourly traffic on qa"
 
 # Ten anonymous requests to qa every hour (#558), so the monitoring server's dashboards and qa's
 # CloudWatch dashboard have something to show between demos -- and a smoke test on the side: the

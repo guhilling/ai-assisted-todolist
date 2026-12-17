@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Waits until the emulator Mobile CI or the live run has just booted can be used, sets its clock
+# Waits until the emulator mobile-ci.yml or the live run has just booted can be used, sets its clock
 # (#267, #278) and gives Chrome its flags (#407). Sourced by run-on-emulator.sh and live/run-on-qa.sh, after `set -euo pipefail`; it
 # leaves `retry` behind for them.
 #

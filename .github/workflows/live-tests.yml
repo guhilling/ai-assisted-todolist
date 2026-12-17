@@ -1,4 +1,4 @@
-name: Live tests
+name: "Live: Tests on qa or prod"
 
 # Checks a deployed environment from the outside, through CloudFront, as a visitor would (#141).
 #
@@ -292,7 +292,8 @@ jobs:
       - name: Restore the emulator's setup
         env:
           GH_TOKEN: ${{ github.token }}
-        # The setup Mobile CI's flows run on (emulator-cache.yml, #302); booted from scratch without it.
+        # The setup mobile-ci.yml's flows run on (emulator-cache.yml, #302); booted from scratch
+        # without it.
         run: |
           (set -a && source mobile/maestro/emulator.env && env | grep '^EMULATOR_') >> "$GITHUB_ENV"
           bash mobile/maestro/emulator-cache.sh restore

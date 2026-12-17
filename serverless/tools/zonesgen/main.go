@@ -5,7 +5,7 @@
 // A list, rather than asking time.LoadLocation whether a name loads, because LoadLocation reads
 // the system's zone files first: on macOS's disk, which ignores case, it loads "europe/berlin",
 // which the Quarkus backend refuses. Generated from the toolchain's own zoneinfo.zip, the list
-// changes only with a Go release that brings new tzdata: Serverless CI's drift check then fails
+// changes only with a Go release that brings new tzdata: serverless-ci.yml's drift check then fails
 // until go generate is run with the go.mod version.
 //
 //	go run ./tools/zonesgen <output.go>

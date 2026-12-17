@@ -1,4 +1,4 @@
-name: API contract on Pages
+name: "Pages: Docs and API contract site"
 
 # Publishes the project documentation and the API contract as a browsable site: doc/ rendered
 # as pages, and one directory per version of the contract with the OpenAPI document, the
@@ -40,7 +40,11 @@ on:
   # run called from a deploy or a release is part of that run, not one of its own. workflow_run
   # always runs on the default branch, which is what the github-pages environment allows.
   workflow_run:
-    workflows: [Live tests, Deploy frontend, Release]
+    # The workflows' names, not their files (#806): renaming one of them changes this list too.
+    workflows:
+      - "Live: Tests on qa or prod"
+      - "Deploy: Website"
+      - "Release: Build, publish, deploy to qa"
     types: [completed]
   workflow_dispatch:
 

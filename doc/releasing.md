@@ -1,7 +1,8 @@
 # Releasing
 
-From GitHub: **Actions → Cut a release → Run workflow**, on `main`, which picks the version
-([below](#cutting-a-release-from-github)). Or by hand, with a version of your choosing:
+From GitHub: **Actions → Release: Cut a new version (start here) → Run workflow**, on `main`,
+which picks the version ([below](#cutting-a-release-from-github)). Or by hand, with a version of
+your choosing:
 
 ```bash
 git tag -a v1.0.0 -m "TaskFest v1.0.0"
@@ -45,7 +46,7 @@ release apps are built against, the API decides (the app builds follow during 1.
 
 Under 0.x semantic versioning promises nothing; the releases before 1.0.0 made no such promise.
 
-**Enforced, not remembered.** Contract CI compares `doc/api/openapi.yaml` with the one of the
+**Enforced, not remembered.** *CI: API contract* compares `doc/api/openapi.yaml` with the one of the
 release named in `doc/api/oldest-supported-release`, using
 [oasdiff](https://github.com/oasdiff/oasdiff), and fails on a breaking change. A breaking change
 therefore cannot land by accident; landing one on purpose takes three things in the same pull
@@ -74,8 +75,9 @@ response, so for the app they are compatible; the website, which always deploys 
 stays strict.
 
 **A removed security requirement** is a warning too, not oasdiff's error: `doc/api/oasdiff-levels`
-says so for Contract CI and `cut-release.yml` alike (#632). The backend authenticates in code, and
-nothing generated from the contract reads its `security`, so removing one breaks no client.
+says so for *CI: API contract* and `cut-release.yml` alike (#632). The backend authenticates in
+code, and nothing generated from the contract reads its `security`, so removing one breaks no
+client.
 
 **Several API versions at once**, should a breaking change ever be unavoidable: today's paths are
 version 1. A breaking change would add `/api/v2/...` beside them, from records of its own, with its
@@ -86,8 +88,8 @@ CloudFront routing and the generated documents simple. None exists yet.
 ## Cutting a release from GitHub
 
 `.github/workflows/cut-release.yml` takes the newest release — the highest `vX.Y.Z` tag, pre-releases
-aside — compares its `doc/api/openapi.yaml` with `main`'s using the oasdiff Contract CI gates with,
-and raises the version as the table above says: an error is a **major**, any other change, a
+aside — compares its `doc/api/openapi.yaml` with `main`'s using the oasdiff *CI: API contract* gates
+with, and raises the version as the table above says: an error is a **major**, any other change, a
 warning included, a **minor**, none a **patch**. `.github/scripts/release-version.py` decides, and
 its tests pin the rule down.
 
@@ -99,16 +101,16 @@ its tests pin the rule down.
 The run's summary says the version, the step and oasdiff's reasons, in a dry run too. **A major for
 a break of the API is refused** until the two changes it needs have been made since the newest
 release: `doc/api/oldest-supported-release` moved forward and `minimumAppVersion` raised
-(their values, not the comments around them). Contract CI cannot insist on them alone: it compares
-with the oldest supported release only, so removing something added after that one passes it. A
-major asked for without a break needs neither. A real run then tags `main` and starts
+(their values, not the comments around them). *CI: API contract* cannot insist on them alone: it
+compares with the oldest supported release only, so removing something added after that one passes
+it. A major asked for without a break needs neither. A real run then tags `main` and starts
 `release.yml` for the tag. It has to start it explicitly: a tag pushed with a workflow's own token
 starts no workflow, GitHub's guard against runs starting runs. `release.yml` therefore also has a
-`workflow_dispatch` trigger, and refuses to run for anything but a tag `vX.Y.Z`. Its `announce`
-job creates the GitHub Release with the generated notes, as for a tag pushed by hand, so no
-Release exists before its artifacts do.
+`workflow_dispatch` trigger, and refuses to run for anything but a tag `vX.Y.Z`. Its `announce` job
+creates the GitHub Release with the generated notes, as for a tag pushed by hand, so no Release
+exists before its artifacts do.
 
-**What a pull request learns of it.** Contract CI runs the same comparison with the newest
+**What a pull request learns of it.** *CI: API contract* runs the same comparison with the newest
 release on every pull request it runs on, through `release-version.py check` (#775). That fails
 only when oasdiff's changelog is not what the script reads, as a newer oasdiff could make it, which
 otherwise only the next release would find. A release it would refuse passes. Its summary says what
@@ -153,8 +155,9 @@ npm has no equivalent of Maven's SNAPSHOT, so the analogous mistake is a semver 
 you. `frontend/scripts/check-no-prerelease-deps.mjs` reads `package-lock.json` — not
 `package.json`, because a caret range says nothing about what a transitive dependency actually
 resolved to — and fails naming each offender. Run it locally with `npm run check:deps`. `gate`
-runs it for the frontend, and Mobile CI for the app on every pull request. The Quarkus backend's
-counterpart, `maven-enforcer-plugin`'s `requireReleaseDeps` on every build, went with it (#559).
+runs it for the frontend, and *CI: Mobile app* for the app on every pull request. The Quarkus
+backend's counterpart, `maven-enforcer-plugin`'s `requireReleaseDeps` on every build, went with it
+(#559).
 
 ## What a release publishes
 

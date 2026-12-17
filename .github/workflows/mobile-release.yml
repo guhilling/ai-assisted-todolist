@@ -1,4 +1,4 @@
-name: Mobile release
+name: "Release: Apps to TestFlight and Play"
 
 # The app's qa and prod builds, signed and uploaded to the testers (#276): TestFlight's internal
 # testers on iOS, Google Play's internal testing on Android. doc/mobile/distribution.md has the

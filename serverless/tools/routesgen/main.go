@@ -1,7 +1,7 @@
 // Command routesgen writes the API contract's paths, as doc/api/openapi.json writes them, into a
 // Go file for logship (#799), which names a request's route by the path it matches and any other
-// path other. Generated, as the contract asks of everything derived from it: Serverless CI's drift
-// check fails until go generate is run after a path is added to the contract or removed.
+// path other. Generated, as the contract asks of everything derived from it: serverless-ci.yml's
+// drift check fails until go generate is run after a path is added to the contract or removed.
 //
 //	go run ./tools/routesgen <openapi.json> <output.go>
 package main

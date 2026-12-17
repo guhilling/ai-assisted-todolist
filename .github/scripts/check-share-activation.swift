@@ -5,8 +5,8 @@
 // The rule that decides it is an NSPredicate in the extension's Info.plist
 // (NSExtensionActivationRule, from mobile/src/shareExtension.ts). iOS evaluates it against what is
 // being shared, by type: a mistake in it is no error anywhere, only TaskFest missing from the share
-// sheet, or offered a Word file. Mobile CI evaluates the rule as built against shares of each kind,
-// with Foundation's own type conformance, on macOS.
+// sheet, or offered a Word file. mobile-ci.yml evaluates the rule as built against shares of each
+// kind, with Foundation's own type conformance, on macOS.
 
 import Foundation
 

@@ -128,7 +128,7 @@ signing in first:
   `live-videos-qa-app`, which `pages.yml` fetches as it does `live-videos-qa`. A failure uploads
   Maestro's screenshots, and only those: its other output records every command as run, the typed
   password among them.
-- **The emulator and Maestro are Mobile CI's**: the emulator restored from the same cache
+- **The emulator and Maestro are *CI: Mobile app*'s**: the emulator restored from the same cache
   (`mobile/maestro/emulator.env`, [development.md](../mobile/development.md)), Maestro the release
   pinned once for both in `mobile/maestro/maestro.env`. Only Android: iOS has no live run. The
   job stops after 30 minutes, so a hung emulator never holds the concurrency group for long.
@@ -141,7 +141,7 @@ passed, the signed-in scenarios, then the app's flows:
 - **After every deploy to qa.** `deploy-frontend.yml` calls it once the new frontend is in place,
   which in a release is the last step, so both halves are new. A deploy of the Go backend alone
   (`deploy-serverless.yml`) does not call it; run it by hand afterwards.
-- **By hand**, from the Actions tab.
+- **By hand**, from the Actions tab: *Live: Tests on qa or prod*.
 - **On every pull request touching `e2e/`**, `e2e-serverless.yml` only *collects* them
   (`--list`), so a syntax or import error fails the pull request rather than the next deploy.
 

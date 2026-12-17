@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Keeps the emulator's setup -- the system image and an AVD with a booted snapshot -- in a private
-# image on GitHub's Container Registry, so Mobile CI's emulator jobs skip installing it and booting
-# it cold (#302). Neither changes between runs; together they were most of two minutes a shard.
+# image on GitHub's Container Registry, so mobile-ci.yml's emulator jobs skip installing it and
+# booting it cold (#302). Neither changes between runs; together they were most of two minutes a
+# shard.
 #
 #   emulator-cache.sh tag            the cache's tag for this setup, printed
 #   emulator-cache.sh exists TAG     whether the cache has it (exit status)

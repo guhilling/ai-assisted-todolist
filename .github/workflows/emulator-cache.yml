@@ -1,7 +1,7 @@
-name: Emulator cache
+name: "Tool: Android emulator image for CI"
 
 # The emulator's setup -- system image, AVD and a booted snapshot -- in a private image on GitHub's
-# Container Registry, for Mobile CI's emulator jobs to start from (#302). mobile/maestro/
+# Container Registry, for mobile-ci.yml's emulator jobs to start from (#302). mobile/maestro/
 # emulator-cache.sh does the work and says how the cache is tagged and why it is private.
 #
 # Written from main only, as the Gradle cache is: every pull request reads it, so none may write it.

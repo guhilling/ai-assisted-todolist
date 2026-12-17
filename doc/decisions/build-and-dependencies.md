@@ -66,7 +66,7 @@ resolves `quay.io/ghilling/jre-runtime`, the tag and the digest, with the `docke
 *Superseded · 2026-09-25 · #14 · by #559*
 
 **Since #559 there is no Checkstyle.** It checked the Quarkus backend's Java, which went; the Go
-code has gofmt and `go vet` (Serverless CI). What follows is the Java style it enforced.
+code has gofmt and `go vet` (*CI: Go backend*). What follows is the Java style it enforced.
 
 **Decision.** Checkstyle's `sun_checks.xml` as the style baseline, with a short list of
 relaxations recorded in the header of `backend/checkstyle.xml`, and type-level Javadoc
@@ -156,7 +156,7 @@ A pre-push hook was left out, since nothing could enforce it.
 
 Revised in part on 2026-11-15 (#559): the Maven half, `requireReleaseDeps` and
 `requireReleaseVersion`, went with the Quarkus backend. The npm check stands: `gate` runs it for
-the frontend, and Mobile CI for the app on every pull request.
+the frontend, and *CI: Mobile app* for the app on every pull request.
 
 **What.** `requireReleaseDeps` runs at `validate` on every backend build. `requireReleaseVersion`
 is release-only, in the `release` profile. The frontend's counterpart,
@@ -452,7 +452,7 @@ it applies to taint findings shows after the merge; if not, the gate stays red a
 *Superseded · 2026-11-14 · #545 · by #559*
 
 **Since #559 no Java runtime is shipped.** The rule chose the JRE of the Quarkus backend's image,
-which went, and Renovate's rule with it. Maestro's JDK in Mobile CI was never covered by it.
+which went, and Renovate's rule with it. Maestro's JDK in *CI: Mobile app* was never covered by it.
 
 **Decision.** The JRE under the backend image, Temurin and the `jre-runtime` image built from it,
 moves only between Java's long-term support releases: 25 now, 29 from September 2027. Renovate's

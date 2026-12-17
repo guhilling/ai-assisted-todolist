@@ -1,4 +1,4 @@
-name: SonarCloud
+name: "CI: SonarCloud (main, after merge)"
 
 # Runs after the merge, on main only -- not on pull requests. It re-runs the test suites to get
 # their coverage, which made it the check every pull request waited for, including the many that
