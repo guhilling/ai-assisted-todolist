@@ -151,7 +151,7 @@ func (s *Service) revoke(ctx context.Context, p Provider, code, subject string) 
 	if err != nil {
 		return fmt.Errorf("revoke at Apple: %w", err)
 	}
-	secret, err := p.clientSecret(s.now())
+	secret, err := p.clientSecret(ctx, s.now())
 	if err != nil {
 		return fmt.Errorf("revoke at Apple: %w", err)
 	}
@@ -191,7 +191,7 @@ func (s *Service) revokeTokens(ctx context.Context, p Provider, tokens *oauth2.T
 	if err := op.Claims(&metadata); err != nil || metadata.Revocation == "" {
 		return fmt.Errorf("the metadata names no revocation endpoint")
 	}
-	secret, err := p.clientSecret(s.now())
+	secret, err := p.clientSecret(ctx, s.now())
 	if err != nil {
 		return err
 	}

@@ -478,7 +478,7 @@ func (s *Service) oauth(r *http.Request, p Provider) (*oauth2.Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	secret, err := p.clientSecret(s.now())
+	secret, err := p.clientSecret(r.Context(), s.now())
 	if err != nil {
 		return nil, err
 	}

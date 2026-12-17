@@ -8,6 +8,7 @@
 package auth
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/x509"
@@ -64,6 +65,20 @@ type Provider struct {
 	Audiences []string
 	// Main is true for the provider that signs in at MainLoginPath.
 	Main bool
+	// deferredClientSecret and deferredSigningKey take the place of ClientSecret and SigningKey
+	// where the deployment keeps them in Secrets Manager: read when a sign-in first needs them,
+	// not at the start (#801). The key's PEM is checked then too, as signingKey says.
+	deferredClientSecret Secret
+	deferredSigningKey   *deferredKey
+}
+
+// A Secret is a setting whose value is read only when a sign-in first needs it (#801), so that a
+// cold start does not wait for it: internal/secrets reads one from Secrets Manager and keeps it.
+type Secret interface {
+	// Value is the setting's value, or why it could not be read.
+	Value(ctx context.Context) (string, error)
+	// Forget drops a value found broken, so that the next Value reads it afresh.
+	Forget()
 }
 
 // ResponseModeFormPost is the response mode of a provider that returns the browser by a form it
@@ -77,7 +92,8 @@ var defaultScopes = []string{"openid", "email", "profile"}
 // to sign one with.
 func (p Provider) Usable() bool {
 	return strings.TrimSpace(p.ClientID) != "" &&
-		(strings.TrimSpace(p.ClientSecret) != "" || p.SigningKey != nil)
+		(strings.TrimSpace(p.ClientSecret) != "" || p.SigningKey != nil ||
+			p.deferredClientSecret != nil || p.deferredSigningKey != nil)
 }
 
 // scopes are what sign-in asks the provider for.
@@ -153,6 +169,14 @@ type Config struct {
 // A provider the deployment switched off is simply not in TASKFEST_AUTH_PROVIDERS, so it is not
 // listed, as with the Quarkus backend.
 func LoadConfig(getenv func(string) string) (Config, error) {
+	return LoadConfigDeferring(getenv, func(string) Secret { return nil })
+}
+
+// LoadConfigDeferring is LoadConfig where a provider's CLIENT_SECRET or SIGNING_KEY_SECRET may be
+// read only when a sign-in first needs it (#801): deferred gives the setting's Secret, or nil where
+// its value is in getenv. Everything else is checked now, as LoadConfig checks it; a deferred
+// signing key's PEM can only be checked once it is read.
+func LoadConfigDeferring(getenv func(string) string, deferred func(string) Secret) (Config, error) {
 	c := Config{
 		Enabled:           strings.EqualFold(getenv("TASKFEST_AUTH_ENABLED"), "true"),
 		PostLoginRedirect: getenv("TASKFEST_AUTH_POST_LOGIN_REDIRECT_URI"),
@@ -179,6 +203,10 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 			Audiences: list(getenv(key + "AUDIENCES")), Main: i == 0,
 			Scopes: list(getenv(key + "SCOPES")), ResponseMode: getenv(key + "RESPONSE_MODE"),
 			SigningKeyID: getenv(key + "SIGNING_KEY_ID"), SigningTeamID: getenv(key + "SIGNING_TEAM_ID"),
+			deferredClientSecret: deferred(key + "CLIENT_SECRET"),
+		}
+		if secret := deferred(key + "SIGNING_KEY_SECRET"); secret != nil {
+			p.deferredSigningKey = &deferredKey{secret: secret, settings: key}
 		}
 		switch p.ResponseMode {
 		case "", ResponseModeFormPost:
@@ -219,31 +247,46 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 
 // loadSigningKey reads the key a provider signs its client secret with, if it has one: all three
 // settings or none, never beside a client secret, and a key that can sign ES256, so that a
-// mistake stops the start rather than every sign-in after it.
+// mistake stops the start rather than every sign-in after it. A deferred key (#801) can only be
+// checked for the first two now; whether it can sign, when a sign-in reads it (signingKey).
 func (p *Provider) loadSigningKey(pemKey, key string) error {
-	if pemKey == "" && p.SigningKeyID == "" && p.SigningTeamID == "" {
+	hasKey := pemKey != "" || p.deferredSigningKey != nil
+	if !hasKey && p.SigningKeyID == "" && p.SigningTeamID == "" {
 		return nil
 	}
-	if pemKey == "" || p.SigningKeyID == "" || p.SigningTeamID == "" {
+	if !hasKey || p.SigningKeyID == "" || p.SigningTeamID == "" {
 		return fmt.Errorf("%sSIGNING_KEY_SECRET, _SIGNING_KEY_ID and _SIGNING_TEAM_ID go together", key)
 	}
-	if p.ClientSecret != "" {
+	if p.ClientSecret != "" || p.deferredClientSecret != nil {
 		return fmt.Errorf("%sCLIENT_SECRET and %sSIGNING_KEY_SECRET are both set", key, key)
 	}
-	block, _ := pem.Decode([]byte(pemKey))
-	if block == nil {
-		return fmt.Errorf("%sSIGNING_KEY_SECRET is not a PEM key", key)
+	if pemKey == "" {
+		// Deferred: checked when a sign-in first reads it (signingKey).
+		return nil
 	}
-	parsed, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+	ec, err := parseSigningKey(pemKey, key)
 	if err != nil {
-		return fmt.Errorf("%sSIGNING_KEY_SECRET: %w", key, err)
-	}
-	ec, ok := parsed.(*ecdsa.PrivateKey)
-	if !ok || ec.Curve != elliptic.P256() {
-		return fmt.Errorf("%sSIGNING_KEY_SECRET is not an EC P-256 key, which ES256 needs", key)
+		return err
 	}
 	p.SigningKey = ec
 	return nil
+}
+
+// parseSigningKey reads a PEM key that can sign ES256, from the settings starting with key.
+func parseSigningKey(pemKey, key string) (*ecdsa.PrivateKey, error) {
+	block, _ := pem.Decode([]byte(pemKey))
+	if block == nil {
+		return nil, fmt.Errorf("%sSIGNING_KEY_SECRET is not a PEM key", key)
+	}
+	parsed, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+	if err != nil {
+		return nil, fmt.Errorf("%sSIGNING_KEY_SECRET: %w", key, err)
+	}
+	ec, ok := parsed.(*ecdsa.PrivateKey)
+	if !ok || ec.Curve != elliptic.P256() {
+		return nil, fmt.Errorf("%sSIGNING_KEY_SECRET is not an EC P-256 key, which ES256 needs", key)
+	}
+	return ec, nil
 }
 
 func list(s string) []string {

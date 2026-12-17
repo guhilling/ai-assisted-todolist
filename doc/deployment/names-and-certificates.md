@@ -52,9 +52,10 @@ This is manual configuration in the Google console and cannot be automated here.
       --secret-string '<the client secret from the Google console>'
     ```
 
-    The `api` function's role may read that one secret, which the function reads at a cold start
-    (`TASKFEST_OIDC_GOOGLE_CLIENT_SECRET_ARN`). It does not rotate by itself; after changing it,
-    redeploy the release that runs, so that every instance starts afresh. About $0.40 a month.
+    The `api` function's role may read that one secret, which the function reads when a sign-in
+    first needs it, then keeps (`TASKFEST_OIDC_GOOGLE_CLIENT_SECRET_ARN`, #801). It does not
+    rotate by itself; after changing it, redeploy the release that runs, so that every instance
+    starts afresh. About $0.40 a month.
 - **Behind CloudFront and the HTTP API** the backend does not build its callback from the request:
   it takes its own address from `TASKFEST_PUBLIC_ORIGIN`, `https://<hostname>`, so Google is always
   asked to return to the registered redirect URI.
@@ -83,7 +84,7 @@ Apple needs is made by hand in the Apple developer account, *Certificates, Ident
 - **A key** with *Sign in with Apple*: the `.p8` file, downloadable once, its key id and the team
   id.
 
-Then, in prod, in three steps, because an empty key would stop the function's every start:
+Then, in prod, in three steps, because an empty key would fail every Apple sign-in with a 502:
 
 1. `apple_sign_in` in `terraform.tfvars` with the Services ID, key id and team id, `offered = false`;
    applied, it creates the secret `taskfest-prod-apple-signing-key`, empty (about $0.40 a month).
@@ -97,9 +98,12 @@ Then, in prod, in three steps, because an empty key would stop the function's ev
 3. `offered = true`, applied: the function's settings name the provider. Then prod's backend is
    redeployed with the release it runs (`deploy-serverless.yml`), since only a deploy brings new
    settings to the `live` alias ([serverless.md](serverless.md)); after it, the button appears.
-   The deploy invokes the new version before it moves `live`, so a key the function cannot read
-   fails the deploy's check and leaves prod on the version it ran: the key is put right, or
-   `offered = false` applied, and nothing is rolled back by hand.
+   The deploy's check does not read the key: the function reads it when an Apple sign-in first
+   needs it (#801). So **sign in with Apple once on the website** after the deploy. A 502 means
+   the key is missing or cannot sign, and the function's log says which (`reading a secret
+   failed`, or `starting sign-in failed` with the key's reason). Put the key right with step 2's
+   command, and the next sign-in reads it afresh, without a deploy; or withdraw the provider with
+   `offered = false`, applied, and a redeploy.
 
 ## Push notifications (#277)
 

@@ -1,0 +1,38 @@
+package main
+
+import (
+	"slices"
+
+	"github.com/guhilling/ai-assisted-todolist/serverless/internal/auth"
+	"github.com/guhilling/ai-assisted-todolist/serverless/internal/secrets"
+)
+
+// claimed hands deferred's secrets to sign-in by setting (#801), and keeps track of those asked
+// for: unasked names, as X_SECRET_ARN, each one sign-in never asked for, which nothing would read.
+// Before, the start read every secret into the settings; now one that sign-in does not know would
+// be ignored without a word, so the start fails on it. Both are called on the start's goroutine,
+// one after the other.
+func claimed(deferred map[string]*secrets.Secret) (
+	lookup func(string) auth.Secret, unasked func() []string) {
+	asked := map[string]bool{}
+	lookup = func(setting string) auth.Secret {
+		s, ok := deferred[setting]
+		if !ok {
+			// A nil *secrets.Secret would make a non-nil auth.Secret.
+			return nil
+		}
+		asked[setting] = true
+		return s
+	}
+	unasked = func() []string {
+		var names []string
+		for setting, s := range deferred {
+			if !asked[setting] {
+				names = append(names, s.Setting())
+			}
+		}
+		slices.Sort(names)
+		return names
+	}
+	return lookup, unasked
+}

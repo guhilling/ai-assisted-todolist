@@ -220,6 +220,10 @@ the backend's own for apps (S2 on #264), which would have needed a session store
 
 *Accepted · 2026-11-16 · #281*
 
+Revised in part on 2026-12-17 (#801, Gunnar): the key, like Google's client secret, is read from
+Secrets Manager when a sign-in first needs it and kept, no longer at every cold start, which
+waited for it. Whether it can sign is checked then; its id and team still stop the start.
+
 **Decision.** Sign in with Apple on the website is a further provider, configured like the
 others, and what Apple needs beyond them is three generic provider settings rather than an
 `apple` in the code: `SIGNING_KEY_SECRET` (with `_KEY_ID` and `_TEAM_ID`), from which the backend

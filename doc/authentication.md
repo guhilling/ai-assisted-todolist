@@ -129,7 +129,7 @@ is the first in `TASKFEST_AUTH_PROVIDERS`.
 
 | Where | Providers | Credentials |
 | --- | --- | --- |
-| prod | `google`, and `apple` beside it (#642) | Google's: the client id from `terraform.tfvars`; the secret from Secrets Manager, named by `TASKFEST_OIDC_GOOGLE_CLIENT_SECRET_ARN` and read once per cold start (`internal/secrets`) ([deployment/names-and-certificates.md](deployment/names-and-certificates.md)) |
+| prod | `google`, and `apple` beside it (#642) | Google's: the client id from `terraform.tfvars`; the secret from Secrets Manager, named by `TASKFEST_OIDC_GOOGLE_CLIENT_SECRET_ARN` and read when a sign-in first needs it, then kept (`internal/secrets`, #801) ([deployment/names-and-certificates.md](deployment/names-and-certificates.md)) |
 | qa | `google`, and `cognito` beside it (`test_sign_in = true`) | Google's as in prod; the test accounts' pool and client are made by `deployment/aws-tofu/modules/environment/test-sign-in.tf`; `serverless.tf` puts the client's id and secret in the function's settings |
 | the end-to-end stack, and running from source | `keycloak` | `taskfest-backend` / `taskfest-secret`, checked in as throwaway values |
 
@@ -207,8 +207,11 @@ TASKFEST_OIDC_APPLE_RESPONSE_MODE=form_post
   ES256, `kid` the key's id, `iss` the team id, `sub` the Services ID, `aud` the provider's
   issuer, `https://appleid.apple.com`. Apple allows six months; the backend signs a fresh one for
   every exchange of a code, valid five minutes, so there is nothing to rotate and nothing worth
-  stealing (`signedClientSecret` in `internal/auth/clientsecret.go`). The key is checked at the
-  start: one that is no EC P-256 key in PEM, or half the three settings, stops it.
+  stealing (`signedClientSecret` in `internal/auth/clientsecret.go`). Half the three settings
+  stops the start. The key itself, kept in Secrets Manager, is read when an Apple sign-in first
+  needs it (#801): one that is empty or no EC P-256 key in PEM fails that sign-in with a 502 and
+  an error line, and is read afresh by the next, so a key put right needs no deploy. A key given
+  in the settings themselves, as in a local stack, is still checked at the start.
 - **PKCE is sent to Apple as to every provider**, though Apple documents none; a forum report says
   its token endpoint ignores the verifier. Should a real sign-in show otherwise,
   `TASKFEST_OIDC_APPLE_PKCE=false` turns it off for Apple alone, without a release; the nonce

@@ -6,8 +6,9 @@
 # value is put in by a person with `aws secretsmanager put-secret-value`, so it never passes
 # through this repository or OpenTofu state. doc/deployment/names-and-certificates.md has the command.
 #
-# It does not rotate by itself. The Go backend reads it at a cold start (serverless.tf), so
-# changing it means putting a new value and letting the functions start again, or deploying.
+# It does not rotate by itself. The Go backend reads it when a sign-in first needs it and keeps it
+# (#801), so changing it means putting a new value and letting the functions start again, or
+# deploying.
 #
 # About $0.40 a month.
 
