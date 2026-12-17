@@ -138,8 +138,9 @@ itself.
 
 Two consequences worth knowing before anyone tries again:
 
-- **`@claude re-sync the design system` does not work either.** `claude.yml` runs on an Actions
-  runner, which is exactly the blocked case. It looks like a workaround and is not one.
+- **`@claude re-sync the design system` did not work either**, while `claude.yml` answered
+  `@claude` (it went with #806). It ran on an Actions runner, which is exactly the blocked case.
+  It looks like a workaround and is not one.
 - **The read methods are blocked too**, not only the writes. That closes the obvious split of
   verifying in CI and uploading from a terminal: the headless half cannot read the project's
   `_ds_sync.json` anchor, so the converter loses its incremental scope and re-captures the whole
@@ -151,7 +152,7 @@ exists today. **Re-check that issue before attempting automation again** — if 
 push-triggered sync becomes possible and the guards below already cover the inputs.
 
 What *is* automated lives in the repository, from #86: the library entry is checked for
-completeness by `design-system.test.ts`, `npm run build:ds` runs in Frontend CI, and
+completeness by `design-system.test.ts`, `npm run build:ds` runs in *CI: Website*, and
 `npm run check:conventions` fails the build when this system's header names a token, class or
 component that no longer exists.
 

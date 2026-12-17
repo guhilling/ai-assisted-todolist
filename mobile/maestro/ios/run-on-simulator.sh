@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Shares into the iOS app through the real share sheet (#380): boots an iPhone simulator, installs
-# the simulator build Mobile CI's ios job made and signed, and runs the flows in this folder: one of
-# the photos every simulator comes with, shared from Photos, and a page shared from Safari.
+# the simulator build mobile-ci.yml's ios job made and signed, and runs the flows in this folder:
+# one of the photos every simulator comes with, shared from Photos, and a page shared from Safari.
 #
 # The simulator stumbles now and then, in a new way each month (#401, #473, #500, #533, #699).
 # Rather than a rule for each, a flow that fails runs again, up to three attempts; every attempt

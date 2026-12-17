@@ -2,7 +2,7 @@
 """
 Fails when the iOS app's share extension (#356) is built or signed so that sharing cannot work.
 
-Mobile CI checks the simulator build, which is not signed:
+mobile-ci.yml checks the simulator build, which is not signed:
 
     python3 .github/scripts/check-share-extension.py built <App.app> <the build's share name>
 

@@ -872,5 +872,5 @@ for the theme. Plain values leave it as it was, and the built stylesheets did no
 plans.
 
 **Not yet:** the mobile app keeps its own copies in `mobile/src/theme.ts` until it needs the
-theme. Its tests hold them to `App.css`'s, so a colour that changes in design fails Mobile CI until
-`theme.ts` is edited to match by hand.
+theme. Its tests hold them to `App.css`'s, so a colour that changes in design fails *CI: Mobile app*
+until `theme.ts` is edited to match by hand.

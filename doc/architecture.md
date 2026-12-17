@@ -98,7 +98,7 @@ generated from it. Two ways to see it:
 
 - As the committed contract: [`doc/api/`](api/) holds that document, the same as YAML, and one
   standalone JSON Schema per type under `api/schema/`, derived by `python3 doc/api/generate.py`
-  and checked by Contract CI.
+  and checked by *CI: API contract*.
 - Published, with a rendered reference, at
   [taskfest-docs.cloud.hilling.de](https://taskfest-docs.cloud.hilling.de/):
   `/api/main/` tracks the current code, `/api/v1.2.3/` is each release and `/api/latest/` the

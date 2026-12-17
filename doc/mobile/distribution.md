@@ -24,10 +24,11 @@ GitHub Release exists, so a release that fails on the way never reaches a phone:
   `ios` until `APPLE_TEAM_ID` is. Releases go on without them. Once a platform is on, each build
   first checks that every secret and variable it needs is set, and names all that are missing
   (`.github/scripts/check-mobile-release-settings.sh`).
-- **To build a release again** — an upload that failed, or Android's first bundle — start *Mobile
-  release* from the Actions tab, choose the release's tag under *Use workflow from*, and the
-  platform, or both. It refuses a branch, and a tag that has no GitHub Release: only a release
-  went through `release.yml`'s checks, which refuse a tag off `main`.
+- **To build a release again** — an upload that failed, or Android's first bundle — start
+  *Release: Apps to TestFlight and Play* from the Actions tab, choose the release's tag under
+  *Use workflow from*, and the platform, or both. It refuses a branch, and a tag that has no
+  GitHub Release: only a release went through `release.yml`'s checks, which refuse a tag off
+  `main`.
 - **The prod app signs in with Google only**, and only once Google's client ids are set
   ([sign-in.md](sign-in.md)); until then it says sign-in is not configured.
 

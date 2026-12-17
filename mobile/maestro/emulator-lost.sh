@@ -5,13 +5,14 @@
 #
 #   emulator-lost.sh FILE [FILE ...]
 #
-# Mobile CI's emulator has now and then gone in the middle of a flow (#461): its process ended
+# mobile-ci.yml's emulator has now and then gone in the middle of a flow (#461): its process ended
 # without a word, adb first called the device offline and then no longer listed it, and the
 # emulator action could not even reach it to shut it down. A flow cannot run again on an emulator
-# that is gone, so run-on-emulator.sh stops there and leaves emulator-lost.txt behind, and Mobile CI
-# runs the whole share once more on a freshly booted emulator and a fresh stack -- not the flow
-# alone, which would start from a board the first run may already have changed. Maestro's driver
-# failing on an emulator that is still there is driver-failed.sh's, and is run again in place.
+# that is gone, so run-on-emulator.sh stops there and leaves emulator-lost.txt behind, and
+# mobile-ci.yml runs the whole share once more on a freshly booted emulator and a fresh stack -- not
+# the flow alone, which would start from a board the first run may already have changed. Maestro's
+# driver failing on an emulator that is still there is driver-failed.sh's, and is run again in
+# place.
 #
 # Only adb no longer listing the emulator counts, not its calling it offline: it does that for a
 # moment now and then (emulator-ready.sh), and a flow that failed by itself meanwhile would be run

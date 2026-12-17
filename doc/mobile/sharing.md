@@ -117,13 +117,13 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
   go.
 - `TaskFestApp.sharing.test.tsx`: when the form opens, when the copies go, and when the share is
   let go where the platform keeps it.
-- Mobile CI's `board` share (`mobile/maestro/share/`): text sent to the app as another app sends
-  it, and an image through the Files app's real share sheet, each added to the board.
-- Mobile CI's iOS build: the extension's name, its App Group, its rule evaluated against shares
-  of each kind, and both signed with the App Group as a release signs them
+- *CI: Mobile app*'s `board` share (`mobile/maestro/share/`): text sent to the app as another app
+  sends it, and an image through the Files app's real share sheet, each added to the board.
+- *CI: Mobile app*'s iOS build: the extension's name, its App Group, its rule evaluated against
+  shares of each kind, and both signed with the App Group as a release signs them
   (`.github/scripts/check-share-extension.py`, `check-share-activation.swift`,
   `sign-with-app-group.sh`).
-- Mobile CI's iOS share (`mobile/maestro/ios/`, #380): that signed build on an iPhone 18 Pro
+- *CI: Mobile app*'s iOS share (`mobile/maestro/ios/`, #380): that signed build on an iPhone 18 Pro
   simulator with the newest iOS on GitHub's `xcode-27` image (#658): the Safari flow taps by that
   screen, and the image's first iPhone, the iPhone Duo, puts Safari's buttons at the side. A photo
   shared from Photos and a page from Safari, each through the real share sheet, where *TaskFest Dev*

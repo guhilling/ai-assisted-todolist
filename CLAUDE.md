@@ -61,9 +61,9 @@ In this repository, stopping to ask applies especially to:
 - **A link to a private resource is followed by the plain text ` (private)`**: a private
   repository, the GitHub project, a console such as App Store Connect, Play Console or the AWS
   console. The project is open source, and outsiders cannot open those. `doc/README.md` says why.
-  Docs CI checks the links to GitHub repositories by asking GitHub, and flags a marker on a
-  public one; the consoles and the project are a list in `.github/scripts/check-private-links.py`,
-  to be extended when a new one is first linked.
+  *CI: Docs and consistency* checks the links to GitHub repositories by asking GitHub, and flags a
+  marker on a public one; the consoles and the project are a list in
+  `.github/scripts/check-private-links.py`, to be extended when a new one is first linked.
 - **A decision is recorded in `doc/decisions/`** with a status line under its heading (date,
   issues, `Accepted`); one that is revised is marked `Superseded · by …`, keeps a short summary
   and gets a new section, rather than being edited in place. `doc/decisions/index.md` says how, and
@@ -73,9 +73,10 @@ In this repository, stopping to ask applies especially to:
   OpenAPI 3.1 and derives `openapi.yaml` and the per-type JSON Schemas under `doc/api/schema/`;
   the frontend's wire types and response validators under `frontend/src/generated/` come from
   `npm run generate:api`; the Go backend's routes and wire types
-  (`serverless/internal/api/api.gen.go`) come from `go generate ./...` in `serverless/`. Contract
-  CI, Frontend CI and Serverless CI each regenerate their part and fail on any difference, so none
-  can go stale and nothing derived is hand-edited. A wire change starts at `openapi.json`.
+  (`serverless/internal/api/api.gen.go`) come from `go generate ./...` in `serverless/`.
+  *CI: API contract*, *CI: Website* and *CI: Go backend* each regenerate their part and fail on any
+  difference, so none can go stale and nothing derived is hand-edited. A wire change starts at
+  `openapi.json`.
 - Code-level documentation is Go doc comments and TSDoc in the code itself, saying what a type
   is *for*. The conventions are in `serverless/CLAUDE.md`, `frontend/CLAUDE.md` and
   `mobile/CLAUDE.md`.
@@ -100,8 +101,8 @@ In this repository, stopping to ask applies especially to:
   `main` stays `1.0.0-SNAPSHOT` permanently, and the frontend's `package.json` version is unused
   because the package is never published. `doc/releasing.md` has the whole procedure.
 - **A pre-release npm dependency is refused** by `npm run check:deps`
-  (`frontend/scripts/check-no-prerelease-deps.mjs`), which Frontend CI and Mobile CI run on every
-  pull request. Do not move either into a release-only path — the point is to fail when the
+  (`frontend/scripts/check-no-prerelease-deps.mjs`), which *CI: Website* and *CI: Mobile app* run on
+  every pull request. Do not move either into a release-only path — the point is to fail when the
   dependency is added.
 - Renovate's configuration is `.github/renovate.json`, which extends the shared preset from
   [conventions](https://github.com/guhilling/conventions) and adds this repository's own

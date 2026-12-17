@@ -1,9 +1,9 @@
-name: Contract CI
+name: "CI: API contract"
 
 # The API contract, doc/api/openapi.json, is the source the Go backend and the frontend are
 # generated from (#559). This keeps it honest: valid OpenAPI 3.1, its derived files current, and
-# nothing in it that breaks the oldest release still in use. Serverless CI and Frontend CI check
-# that their own generated code matches it.
+# nothing in it that breaks the oldest release still in use. serverless-ci.yml and frontend-ci.yml
+# check that their own generated code matches it.
 
 on:
   push:

@@ -1,4 +1,4 @@
-name: CodeQL
+name: "CI: CodeQL security scan"
 
 # Deliberately not path-filtered, unlike serverless-ci and frontend-ci. The README carries a
 # CodeQL badge, and a path-filtered workflow makes that badge report the last run that

@@ -1,4 +1,4 @@
-name: Live tests
+name: "Live: Tests on qa or prod"
 
 # Checks a deployed environment from the outside, through CloudFront, as a visitor would (#141).
 #
@@ -197,7 +197,9 @@ jobs:
         id: bundle
         env:
           GH_TOKEN: ${{ github.token }}
-          IN_RELEASE: ${{ github.workflow == 'Release' }}
+          # By the caller's file, not its name, which #806 changed and the next rename could:
+          # a called workflow's github context is its caller's, release.yml's in a release.
+          IN_RELEASE: ${{ contains(github.workflow_ref, '/.github/workflows/release.yml@') }}
         run: |
           set -euo pipefail
           # A version that is no release -- unreadable, or the SNAPSHOT a build from main reports, as
@@ -292,7 +294,8 @@ jobs:
       - name: Restore the emulator's setup
         env:
           GH_TOKEN: ${{ github.token }}
-        # The setup Mobile CI's flows run on (emulator-cache.yml, #302); booted from scratch without it.
+        # The setup mobile-ci.yml's flows run on (emulator-cache.yml, #302); booted from scratch
+        # without it.
         run: |
           (set -a && source mobile/maestro/emulator.env && env | grep '^EMULATOR_') >> "$GITHUB_ENV"
           bash mobile/maestro/emulator-cache.sh restore

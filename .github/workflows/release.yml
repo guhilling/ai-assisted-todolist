@@ -1,4 +1,4 @@
-name: Release
+name: "Release: Build, publish, deploy to qa"
 
 # The git tag is the only place a release version is written down. Nothing in package.json or
 # go.mod is edited by hand or by this workflow: the Go backend is told its version from the tag at
@@ -185,10 +185,10 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: serverless/go.mod
-          # Off, as in Serverless CI: caches are saved on main only (#308).
+          # Off, as in serverless-ci.yml: caches are saved on main only (#308).
           cache: false
 
-      # Serverless CI runs these on pull requests, but only when the Go backend or the contract
+      # serverless-ci.yml runs these on pull requests, but only when the Go backend or the contract
       # changes, and main requires no status check: so the tag's own commit is checked here before
       # anything is built from it, as the gate re-runs the frontend's suite (doc/releasing.md).
       - name: The generated code is current

@@ -11,7 +11,7 @@ cd e2e && npx playwright test
 
 In CI it runs on an amd64 runner (`e2e-serverless.yml`). Until #559 it also ran on arm64, against
 the Quarkus backend's stack, which is what showed the images working on Apple silicon (#249); the
-Lambda functions themselves are built for arm64 and tested by Serverless CI.
+Lambda functions themselves are built for arm64 and tested by *CI: Go backend*.
 
 Full setup is in [local-development.md](../local-development/index.md). Useful flags while
 debugging: `--headed`, `--debug`, and `npx playwright show-report` after a failure.

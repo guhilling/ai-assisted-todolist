@@ -1,4 +1,4 @@
-name: Mobile CI
+name: "CI: Mobile app"
 
 on:
   pull_request:
@@ -312,7 +312,7 @@ jobs:
           java-version: '25'
 
       - name: Build the Go backend's image
-        # With the toolchain go.mod names, which Serverless CI tests with too.
+        # With the toolchain go.mod names, which serverless-ci.yml tests with too.
         run: >
           docker build -t taskfest-serverless:e2e
           --build-arg GO_VERSION="$(sed -n 's/^go \([0-9.]*\).*/\1/p' serverless/go.mod)"

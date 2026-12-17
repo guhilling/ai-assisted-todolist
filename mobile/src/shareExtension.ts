@@ -11,8 +11,8 @@
  * a link or text that is not a file's, which every file from the Files app also is, so a text file
  * is not offered. Nor is a Word file, as on Android. Every item, not one: an app sharing several
  * things hands each as an item of its own. Apple's form for a rule that goes by type
- * (`NSExtensionActivationRule`); Mobile CI checks the one built into the extension against shares
- * of each kind (`.github/scripts/check-share-activation.swift`).
+ * (`NSExtensionActivationRule`); mobile-ci.yml checks the one built into the extension against
+ * shares of each kind (`.github/scripts/check-share-activation.swift`).
  */
 export const SHARE_ACTIVATION_RULE = `SUBQUERY (
   extensionItems, $extensionItem,

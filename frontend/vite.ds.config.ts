@@ -15,7 +15,7 @@ import { defineConfig } from 'vite'
  *
  * `cssFileName` pins that file's name. Vite would otherwise take it from the package name in
  * `package.json`, so renaming the package would silently move the stylesheet out from under
- * the `./styles.css` export, Frontend CI and `.design-sync/config.json`.
+ * the `./styles.css` export, frontend-ci.yml and `.design-sync/config.json`.
  */
 export default defineConfig({
   plugins: [react()],

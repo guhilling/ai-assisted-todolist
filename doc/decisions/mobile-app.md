@@ -515,7 +515,7 @@ the app may not have: it may not be running at all. Gunnar decided it is worth i
 **Cost.** The receiver uses expo-notifications' Kotlin classes (`ExpoSchedulingDelegate`,
 `DateTrigger`, `NotificationRequest`), which are not a public API and may change with an Expo SDK.
 The emulator's check in `run-on-emulator.sh`, which changes the zone and expects the alarms at the
-new 08:00 and 09:00, is what notices: it fails the first Mobile CI run after such a change.
+new 08:00 and 09:00, is what notices: it fails the first *CI: Mobile app* run after such a change.
 
 ## iOS's floating reminders are calendar triggers without a time zone
 
