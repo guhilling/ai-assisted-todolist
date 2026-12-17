@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 )
@@ -139,5 +140,33 @@ func TestACancelledCallerDoesNotFailTheRead(t *testing.T) {
 
 	if err != nil || got != "g-secret" {
 		t.Errorf("value %q, err %v", got, err)
+	}
+}
+
+// A value its user found broken is forgotten, and read afresh the next time.
+func TestAForgottenSecretIsReadAgain(t *testing.T) {
+	client := &stored{values: map[string]string{"arn:key": "broken"}}
+	_, deferred, _ := Defer([]string{"X_SECRET_ARN=arn:key"}, client)
+	secret := deferred["X_SECRET"]
+	_, _ = secret.Value(context.Background())
+
+	secret.Forget()
+	client.values["arn:key"] = "put right"
+	got, err := secret.Value(context.Background())
+
+	if err != nil || got != "put right" {
+		t.Errorf("value %q, err %v", got, err)
+	}
+}
+
+// The caller's deadline still bounds its wait, as the push function's start bounds its reads.
+func TestACallersDeadlineStillHolds(t *testing.T) {
+	client := &heeding{stored{values: map[string]string{"arn:google": "g-secret"}}}
+	_, deferred, _ := Defer([]string{"X_SECRET_ARN=arn:google"}, client)
+	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer cancel()
+
+	if _, err := deferred["X_SECRET"].Value(ctx); err == nil {
+		t.Error("read after the caller's deadline")
 	}
 }

@@ -43,7 +43,7 @@ func (p Provider) signingKey(ctx context.Context) (*ecdsa.PrivateKey, error) {
 }
 
 // deferredKey is a signing key kept in Secrets Manager (#801): read and parsed when a sign-in first
-// needs it, then kept. One that cannot be read or parsed is tried again the next time. A pointer,
+// needs it, then kept. One that cannot be read or parsed is read again the next time. A pointer,
 // so that the copies of a Provider share what was read.
 type deferredKey struct {
 	secret Secret
@@ -66,6 +66,8 @@ func (d *deferredKey) get(ctx context.Context) (*ecdsa.PrivateKey, error) {
 	}
 	key, err := parseSigningKey(pemKey, d.settings)
 	if err != nil {
+		// Read afresh next time: put right in Secrets Manager, it then signs without a new start.
+		d.secret.Forget()
 		return nil, err
 	}
 	d.key = key

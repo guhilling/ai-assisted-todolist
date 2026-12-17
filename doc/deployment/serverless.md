@@ -806,8 +806,9 @@ The plan it shows says what will change before anything happens.
   alias `live` to it. API Gateway, the stream and the schedules invoke `live`, never the
   unpublished code, so nothing serves a version before its alias moves.
 - **The API's new version is checked first.** It is invoked with a request as API Gateway sends one,
-  without CloudFront's header, which it must refuse with a 403: it has started, read its settings
-  and secrets, and handled a request. It does not prove the table is reached -- the function starts
+  without CloudFront's header, which it must refuse with a 403: it has started, read its settings,
+  and handled a request. It does not prove the client secrets can be read, which a sign-in reads
+  when it first needs them (#801), nor that the table is reached -- the function starts
   even when its first read of the table fails, so that a moment's trouble does not fail a cold
   start. A release that cannot reach it answers 500s, which the server-error alarm reports only at
   five in one five-minute period: at TaskFest's traffic it may stay quiet, so after a deploy the

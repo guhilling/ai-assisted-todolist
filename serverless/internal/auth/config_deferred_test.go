@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/go-jose/go-jose/v4"
 	"github.com/go-jose/go-jose/v4/jwt"
+
+	"github.com/guhilling/ai-assisted-todolist/serverless/internal/identity"
 )
 
 // kept is a Secret with a fixed answer that counts how often it was asked.
@@ -23,6 +26,8 @@ func (k *kept) Value(context.Context) (string, error) {
 	k.asked++
 	return k.value, k.err
 }
+
+func (k *kept) Forget() {}
 
 // deferring hands out the given Secrets by setting, and nil for every other setting.
 func deferring(secrets map[string]*kept) func(string) Secret {
@@ -221,5 +226,86 @@ func TestADeferredSigningKeyIsReadOnce(t *testing.T) {
 
 	if secret.asked != 1 {
 		t.Errorf("read %d times, want 1", secret.asked)
+	}
+}
+
+// appleServiceDeferring is appleService with Apple's signing key deferred to the Secret secret
+// gives for its fake Apple.
+func appleServiceDeferring(t *testing.T, secret func(*fakeApple) Secret) (*Service, *fakeApple,
+	*http.Request) {
+	t.Helper()
+	apple := newFakeApple(t)
+	p := apple.provider()
+	p.SigningKey = nil
+	p.deferredSigningKey = &deferredKey{secret: secret(apple), settings: "TASKFEST_OIDC_APPLE_"}
+	s, store := serviceFor(newFakeProvider(t), p)
+	now := time.Now()
+	token := AppSessionPrefix + "apple-session"
+	err := store.PutSession(context.Background(), hash(token), Session{
+		Identity: identity.Identity{Email: "person@example.com", Provider: "apple", Subject: "apple-subject"},
+		Created:  now, LastSeen: now, App: true,
+	}, now.Add(AppLifetime))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest("DELETE", "/api/account", nil)
+	r.Header.Set("Authorization", "Bearer "+token)
+	return s, apple, r
+}
+
+// With the key readable, the deferred key revokes as one among the settings does.
+func TestAnAppDeletionRevokesWithTheDeferredKey(t *testing.T) {
+	s, apple, r := appleServiceDeferring(t, func(a *fakeApple) Secret { return &kept{value: pemOf(t, a.key)} })
+	apple.codes["code-1"] = appleCode{client: "bundle-id", subject: "apple-subject"}
+
+	revocation, err := s.RevocationForDeletion(r, "code-1")
+	if err != nil || revocation == nil {
+		t.Fatalf("revocation %v, err %v; want one", revocation != nil, err)
+	}
+	if err := revocation(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(apple.revoked) != 1 {
+		t.Errorf("revoked %v; want the refresh token", apple.revoked)
+	}
+}
+
+// answering is a Secret that answers values one read after another, and counts Forget.
+type answering struct {
+	values  []string
+	forgets int
+}
+
+func (a *answering) Value(context.Context) (string, error) {
+	v := a.values[0]
+	a.values = a.values[1:]
+	return v, nil
+}
+
+func (a *answering) Forget() { a.forgets++ }
+
+// A key that was read but cannot sign is forgotten, so that once it is put right in Secrets
+// Manager the next sign-in reads it afresh rather than the broken text (CodeRabbit on #805).
+func TestADeferredKeyThatCannotSignIsForgotten(t *testing.T) {
+	secret := &answering{values: []string{"not a key", pemOf(t, p256(t))}}
+	c, err := LoadConfigDeferring(env(appleWithoutKey(t)), func(setting string) Secret {
+		if setting == "TASKFEST_OIDC_APPLE_WEB_SIGNING_KEY_SECRET" {
+			return secret
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := c.Providers[1]
+
+	if _, err := p.clientSecret(context.Background(), time.Now()); err == nil {
+		t.Fatal("a key that cannot sign signed")
+	}
+	if secret.forgets != 1 {
+		t.Errorf("forgotten %d times, want 1", secret.forgets)
+	}
+	if _, err := p.clientSecret(context.Background(), time.Now()); err != nil {
+		t.Errorf("the key put right does not sign: %v", err)
 	}
 }

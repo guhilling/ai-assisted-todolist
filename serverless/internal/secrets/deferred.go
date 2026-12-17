@@ -68,8 +68,12 @@ func (s *Secret) Value(ctx context.Context) (string, error) {
 		return *s.value, nil
 	}
 	// Not the caller's cancellation: a browser that gives up would fail the read for whoever waits
-	// next, and log a healthy secret as broken.
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), readTimeout)
+	// next, and log a healthy secret as broken. Its deadline still holds, the nearer of the two.
+	deadline := time.Now().Add(readTimeout)
+	if theirs, ok := ctx.Deadline(); ok && theirs.Before(deadline) {
+		deadline = theirs
+	}
+	ctx, cancel := context.WithDeadline(context.WithoutCancel(ctx), deadline)
 	defer cancel()
 	began := time.Now()
 	value, err := s.read(ctx)
@@ -81,6 +85,14 @@ func (s *Secret) Value(ctx context.Context) (string, error) {
 	slog.Info("secret read", "setting", s.setting, "readMs", took)
 	s.value = &value
 	return value, nil
+}
+
+// Forget drops the value read, for a user that found it broken, such as a key that cannot sign:
+// the next Value reads it afresh, so that a secret put right needs no new start.
+func (s *Secret) Forget() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.value = nil
 }
 
 // read asks Secrets Manager for the secret's text.

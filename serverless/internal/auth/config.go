@@ -77,6 +77,8 @@ type Provider struct {
 type Secret interface {
 	// Value is the setting's value, or why it could not be read.
 	Value(ctx context.Context) (string, error)
+	// Forget drops a value found broken, so that the next Value reads it afresh.
+	Forget()
 }
 
 // ResponseModeFormPost is the response mode of a provider that returns the browser by a form it
