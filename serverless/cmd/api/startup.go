@@ -2,44 +2,30 @@ package main
 
 import (
 	"log/slog"
-	"sync"
 	"time"
 )
 
-// startTimes collects what each step of a cold start took, for one line at its end (#801): Lambda's
-// initDurationMs says how long the start took, this line which step it waited for. Its steps may
-// end on other goroutines, as the DynamoDB connection's does.
+// startTimes is what each step of a cold start took (#801): Lambda's initDurationMs says how long
+// the start took, these which step it waited for.
 type startTimes struct {
-	now   func() time.Time
-	began time.Time
-	mu    sync.Mutex
-	steps []any
+	// config is loading the AWS configuration.
+	config time.Duration
+	// dynamodb is opening the DynamoDB connection, primed whether it was opened: a failure takes
+	// its time too, up to Prime's timeout, but is no connection time.
+	dynamodb time.Duration
+	primed   bool
+	// secrets is reading the client secrets from Secrets Manager, beside the DynamoDB connection,
+	// so each may slow the other a little on the function's share of a CPU.
+	secrets time.Duration
+	// total is from main's start to this line.
+	total time.Duration
 }
 
-// newStartTimes starts the clock, now being time.Now but in a test.
-func newStartTimes(now func() time.Time) *startTimes {
-	return &startTimes{now: now, began: now()}
-}
-
-// step starts timing a step and returns what ends it, which records it under field, such as
-// initSecretsMs.
-func (s *startTimes) step(field string) func() {
-	began := s.now()
-	return func() {
-		took := s.now().Sub(began)
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		s.steps = append(s.steps, field, milliseconds(took))
-	}
-}
-
-// log writes the line, "initialised", with each step that has ended and initTotalMs, the time
-// since newStartTimes. The Go runtime's own start, before main, is in initDurationMs only.
-func (s *startTimes) log(logger *slog.Logger) {
-	total := milliseconds(s.now().Sub(s.began))
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	logger.Info("initialised", append(s.steps, "initTotalMs", total)...)
+// logStart writes times as one line, "initialised", in milliseconds.
+func logStart(logger *slog.Logger, times startTimes) {
+	logger.Info("initialised", "initConfigMs", milliseconds(times.config),
+		"initDynamodbMs", milliseconds(times.dynamodb), "initDynamodbPrimed", times.primed,
+		"initSecretsMs", milliseconds(times.secrets), "initTotalMs", milliseconds(times.total))
 }
 
 // milliseconds is d in milliseconds with their fraction, as the REPORT line gives initDurationMs.

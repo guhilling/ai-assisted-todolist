@@ -162,14 +162,18 @@ names none; and a request whose `REPORT` line is not in yet, or was dropped with
 as neither. An init that timed out runs again inside the invocation, without `Init Duration`, so
 that request counts as warm.
 
-**What a cold start waits for** (#801): at the end of its start, the API function logs
-`initialised` with the milliseconds each step took: `initConfigMs`, the AWS configuration;
-`initDynamodbMs`, opening the DynamoDB connection; `initSecretsMs`, reading the client secrets from
-Secrets Manager, beside the DynamoDB step rather than after it; and `initTotalMs`, all of `main` up
-to serving. `initDurationMs` is that and the Go runtime's own start before it. No dashboard shows
-them yet; LogsQL does, for qa or prod:
+**What a cold start waits for** (#801): at the end of its start, the API function logs `initialised`
+with the milliseconds each step took: `initConfigMs`, the AWS configuration; `initDynamodbMs`,
+opening the DynamoDB connection, and `initDynamodbPrimed`, whether it opened, since a failure takes
+its time too; `initSecretsMs`, reading the client secrets from Secrets Manager; and `initTotalMs`,
+from the start of `main` to that line. The DynamoDB and secrets steps run at the same time, so each
+may slow the other a little on the function's share of a CPU. `initDurationMs` holds more than
+`initTotalMs`: the Go runtime's start before `main`, and the function's first call to Lambda after
+the line. A start that fails logs no such line; one whose secrets could not be read says how long it
+tried, with `initSecretsMs` on its error line. No dashboard shows them yet; LogsQL does, for qa or
+prod:
 ```text
-_time:7d project:taskfest env:qa source:api initialised
+_time:7d project:taskfest env:qa source:api initialised initDynamodbPrimed:true
   | stats quantile(0.5, initConfigMs), quantile(0.5, initDynamodbMs), quantile(0.5, initSecretsMs),
     quantile(0.5, initTotalMs)
 ```
