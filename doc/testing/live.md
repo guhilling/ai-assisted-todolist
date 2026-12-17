@@ -97,7 +97,7 @@ visible one is addressed — and the accounts. One scenario runs in qa only: bot
 
 The released qa app (`de.hilling.taskfest.qa`) on an Android emulator, signed in as
 `taskfest-test-one@example.com` through Cognito's login page in the system browser — the job
-`The app on qa`, after the signed-in scenarios. Two Maestro flows in `mobile/maestro/live/`, each
+`The app`, after the signed-in scenarios. Two Maestro flows in `mobile/maestro/live/`, each
 signing in first:
 
 | Flow | What it does | Would have caught |

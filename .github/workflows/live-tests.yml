@@ -226,7 +226,10 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
   app:
-    name: The app on ${{ inputs.environment }}
+    # A fixed name: GitHub fills in a name's expressions only for a job that starts, and this one
+    # is skipped whenever no app was built, which showed `${{ inputs.environment }}` as written. The
+    # caller's name above it says the environment.
+    name: The app
     # After the website's scenarios: both sign in as the same test accounts, and each clears them.
     # Run when those failed too -- the app's flows say something of their own -- but not while the
     # environment is down, nor without a released app.
