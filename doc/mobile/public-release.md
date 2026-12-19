@@ -220,7 +220,7 @@ screenshots, as on Play.
 | Privacy Policy URL | Required | The documentation site's privacy policy, as on Play |
 | Category | Primary, and an optional secondary one | Productivity, no secondary |
 | Copyright | Shown on the listing | "2026 Hilling IT GmbH" |
-| Content rights | Whether the app shows third-party content | No |
+| Content rights | Whether the app contains, shows or accesses third-party content, and if so, whether it has the rights | Yes, with the rights: the only such content is each person's own picture, loaded from Google or Gravatar, where they put it, and shown to them alone. Gunnar's to confirm |
 | Price and availability | Price tier, countries and regions | Free, everywhere but China mainland, where an app needs a government filing number (ICP) |
 | iPhone screenshots | 1 to 10, the 6.9-inch size: 1320 × 2868, 1290 × 2796 or 1260 × 2736 portrait; JPEG or PNG without alpha | The six shots of the Play listing, taken again in the iOS Simulator (Claude) |
 | iPad screenshots | The 13-inch size, 2064 × 2752 or 2048 × 2732, only for an app that runs on iPad | See *iPad* below |
