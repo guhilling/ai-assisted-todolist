@@ -1,10 +1,10 @@
 # Public store release
 
 What it takes to move the app from testers only ([distribution.md](distribution.md)) to the
-stores' public listings (#608): Android first, on Play's production track; iOS once Sign in with
-Apple (#281) is done. App Store Review Guideline 4.8 asks an app with Google's sign-in to offer a
-login service with privacy features beside it, limited data and a private email address among
-them, and Sign in with Apple is that service.
+stores' public listings (#608): Android first, on Play's production track; then iOS, since Sign
+in with Apple (#281) is done. App Store Review Guideline 4.8 asks an app with Google's sign-in to
+offer a login service with privacy features beside it, limited data and a private email address
+among them, and Sign in with Apple is that service.
 
 Only the prod app goes public, `de.hilling.taskfest`; the qa app stays with testers. Going public
 revises the decision
@@ -14,8 +14,8 @@ which the change that makes it public marks superseded, and `distribution.md` wi
 Going public in each store is Gunnar's decision, and so are the listing's texts and screenshots
 and the answers about data, which are statements of Hilling IT GmbH. This page lists what each
 store asks for. The answers below were proposed by Claude, from the privacy policy and the code.
-Gunnar confirmed them on 2026-11-22, those for push (#277) on 2026-12-02, and changed the target
-audience on 2026-12-14.
+Gunnar confirmed Play's on 2026-11-22, those for push (#277) on 2026-12-02, and changed the target
+audience on 2026-12-14. The App Store's are proposals still, for him to confirm.
 
 ## What has to come first
 
@@ -111,13 +111,17 @@ their data to be deleted (*Delete account*, in the app and on the website).
 Not declared: **approximate location**, because the IP address in the technical log
 is never turned into a place, which is what Play's location type asks about; and **app
 interactions**, because the app records nothing of what a person does in it beyond the requests
-in the technical log: no analytics tool, nor tracking of any kind. **Nothing is shared**: the
-Gravatar lookup by a hash of the address (privacy policy, *Profile pictures*) is made for the
-website's `GET /api/auth/me`, which the app never calls. Reminders are scheduled on the phone and
-never leave it. **Firebase Cloud Messaging is Google processing for the company**, under Firebase's
-data processing terms, so what goes through it is collected, not shared. Firebase's user agent,
-which its SDK sends with the installation ID (the app's version, the phone's model, brand and
-Android version), is not declared: Firebase says it is never linked to a user or device identifier
+in the technical log: no analytics tool, nor tracking of any kind. **Nothing is shared**, but for
+one case these answers, given before #731, did not foresee: since then the app calls
+`GET /api/auth/me` for the board's avatar too, and where the sign-in brings no picture, the backend
+looks for one at Gravatar by a hash of the address, and the phone loads it from there (privacy
+policy, *Profile pictures*). A Google sign-in brings a picture for nearly every account, so on
+Android this is rare. Whether it is declared as the email address shared with Gravatar is Gunnar's
+decision (#608). Reminders are scheduled on the phone and never leave it. **Firebase Cloud
+Messaging is Google processing for the company**, under Firebase's data processing terms, so what
+goes through it is collected, not shared. Firebase's user agent, which its SDK sends with the
+installation ID (the app's version, the phone's model, brand and Android version), is not declared:
+Firebase says it is never linked to a user or device identifier
 ([Firebase's disclosure for Play](https://firebase.google.com/docs/android/play-data-disclosure)).
 
 ## Play: Store listing
@@ -167,9 +171,156 @@ the app does not have
 ([Play's policy](https://support.google.com/googleplay/android-developer/answer/16558241)).
 The storage permissions are for Android 12 and older only (`maxSdkVersion` 32).
 
-## iOS, after Sign in with Apple
+## iOS: App Store
 
-App Store Connect asks for the same in its own form: the privacy nutrition labels (the data types
-above, in Apple's categories), a demo account for App Review, the privacy policy's address, and
-screenshots for the iPhone sizes it requires and for the 13-inch iPad, since the app supports
-tablets (`supportsTablet` in `mobile/app.config.ts`). This section is filled in once #281 is done.
+Sign in with Apple has been in the app since #281 and on prod since #642 (both 2026-11-29), so
+Guideline 4.8 is met, and the iOS app can follow Android. The answers below are Claude's
+proposals, from the privacy policy, the code and the Play answers above, for Gunnar to confirm or
+change.
+
+### What has to come first
+
+- **Sign in with Apple, and its revocation.** Done: deleting an account that signed in with Apple
+  revokes TaskFest at Apple (#635), which Guideline 5.1.1(v) asks of an app with Sign in with Apple
+  beside its in-app deletion.
+- **The SDK.** Apple takes uploads since 28 April 2026 only when built with Xcode 26 or later
+  against the iOS 26 SDK
+  ([upcoming requirements](https://developer.apple.com/support/upcoming-requirements/)). Every
+  release reaches TestFlight, which goes through the same upload, so the release build meets it.
+- **Export compliance** needs no answer: the app declares that it uses no non-exempt encryption
+  ([distribution.md](distribution.md)).
+- **The app's name.** The App Store record is called "TaskFest AI Demo", as the Play app was until
+  Gunnar renamed it on 2026-12-14 (#608). A name on the App Store belongs to one app only; whether
+  "TaskFest" is free shows when it is entered under *App Information*. Gunnar's decision.
+- **Not a demo, to App Review.** Guideline 2.2 says demos, betas and trial versions do not belong
+  on the App Store. "Demo" in the name, and the description's "non-commercial demonstration" with
+  "no promise that it is available", invite that reading, though the app is complete and free.
+  Claude's proposal: the name "TaskFest", and the description's note saying what TaskFest is
+  without the word, the terms keeping what they say about availability. Gunnar's decision.
+- **Trader status** under the EU's Digital Services Act: App Store Connect asks it once per account,
+  under *Business*, and without it the app is not distributed in the EU. Play's answer was trader
+  (#608, 2026-12-14); the same here, which shows the company's address, phone and email on the EU
+  listing.
+- **No Paid Apps agreement**: a free app needs only the Program License Agreement, which the
+  account holder accepts already for TestFlight.
+
+### App Store Connect: the listing
+
+*Apps → TaskFest → App Information* for the app, and the version's page (*iOS App → 1.x*) for
+the rest. English is the primary language and German a localization, each with its own texts and
+screenshots, as on Play.
+
+| Field | What App Store Connect takes | Proposal |
+| --- | --- | --- |
+| Name | 30 characters, unique on the App Store | "TaskFest", see above |
+| Subtitle | 30 characters, optional | "Tasks with dates and reminders"; German "Aufgaben, Termine, Erinnerung" |
+| Description | 4,000 characters | A copy of `full-description.txt` in a file of its own, with the sign-in sentence for iOS, "You sign in with your Google account or your Apple Account." / "Du meldest dich mit deinem Google-Konto oder deinem Apple Account an.", and the note without "demonstration" (above) |
+| Keywords | 100 characters, comma-separated, not repeating the name or the category | "to-do,todo,tasks,task list,reminder,due date,planner,checklist,organizer,deadline,time zone"; German "Aufgaben,To-do,Aufgabenliste,Erinnerung,Termin,Fälligkeit,Planer,Checkliste,Zeitzone" |
+| Support URL | Required: a page with a way to reach the developer | Gunnar's choice; the privacy policy's contact address on a page of its own would do |
+| Privacy Policy URL | Required | The documentation site's privacy policy, as on Play |
+| Category | Primary, and an optional secondary one | Productivity, no secondary |
+| Copyright | Shown on the listing | "2026 Hilling IT GmbH" |
+| Content rights | Whether the app contains, shows or accesses third-party content, and if so, whether it has the rights | Yes, with the rights: the only such content is each person's own picture, loaded from Google or Gravatar, where they put it, and shown to them alone. Gunnar's to confirm |
+| Price and availability | Price tier, countries and regions | Free, everywhere but China mainland, where an app needs a government filing number (ICP) |
+| iPhone screenshots | 1 to 10, the 6.9-inch size: 1320 × 2868, 1290 × 2796 or 1260 × 2736 portrait; JPEG or PNG without alpha | The six shots of the Play listing, taken again in the iOS Simulator (Claude) |
+| iPad screenshots | The 13-inch size, 2064 × 2752 or 2048 × 2732, only for an app that runs on iPad | See *iPad* below |
+
+Apple scales the largest iPhone size down for the smaller ones, so one size is enough
+([screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)).
+The Play screenshots show Android's status bar and system sheets, which is why they are taken again.
+
+### iPad
+
+The app supports tablets (`supportsTablet` in `mobile/app.config.ts`), so the listing needs 13-inch
+iPad screenshots, and App Review may test the app on an iPad. Turned off, the app still runs on an
+iPad, scaled up from its iPhone layout, and needs no iPad screenshots. **The choice has to be made
+before the first public release:** App Store Connect refuses a later build that supports fewer
+devices than the version already on the App Store, so iPad support could not be dropped afterwards.
+
+Claude's proposal: keep it, take the iPad screenshots with the iPhone ones, and switch it off before
+the submission only if the app does not look right on the 13-inch Simulator. Gunnar's decision.
+
+### App Privacy
+
+*App Privacy → Data Types*: what the app and its backend collect, in Apple's categories
+([app privacy details](https://developer.apple.com/app-store/app-privacy-details/)). Apple counts
+as collected what leaves the phone and is kept longer than it takes to answer the request, the
+backend included. Every type below is **linked to the user**, since it is kept with the account,
+and **none is used for tracking**: the app shows no ads and shares nothing with data brokers.
+
+| Data type | Purposes | Because |
+| --- | --- | --- |
+| Contact Info → Email Address | App Functionality | Every account is keyed by it; with Apple's *Hide My Email*, an address Apple forwards |
+| Contact Info → Name | App Functionality | Google sends it at sign-in, and it is kept with the session; Apple sends none |
+| Identifiers → User ID | App Functionality, Analytics | The account's identifier at Google or Apple; the usage statistics count distinct users by it (#781) |
+| User Content → Photos or Videos | App Functionality | Images attached to tasks |
+| User Content → Other User Content | App Functionality | The tasks themselves, and PDFs attached to them with every file's name |
+| Identifiers → Device ID | App Functionality | Once notifications are allowed: the installation identifier and APNs' push token the app registers |
+| Diagnostics → Other Diagnostic Data | App Functionality, Analytics | The technical log of each request, kept 90 days, and 30 at Hetzner, as on Play |
+| Other Data | App Functionality | The address of the profile picture Google sends, kept with the session |
+
+Not declared, as on Play: **location**, because the IP address in the technical log is never
+turned into a place; **usage data**, because the app records nothing of what a person does in it
+beyond the requests in the log. On iOS the app has no Firebase: its notifications go to APNs
+directly ([push.md](push.md)), so Firebase's installation ID, which Play's answers name, is not
+collected here.
+
+**Gravatar**, which Apple counts too, since it asks for what third parties collect: a sign-in with
+Apple never brings a picture, so for every such account the backend looks for one at Gravatar by a
+hash of the address, and the phone loads it from there, which gives Gravatar its IP address
+(privacy policy, *Profile pictures*). That is the email address again, for App Functionality, and
+no tracking: the picture is shown to its owner only. Gunnar's decision, with Play's (above).
+
+### Age rating
+
+The questionnaire under *App Information → Age Rating*
+([age ratings](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/)):
+**None** for every kind of content, and **No** to each capability: no unrestricted web access, no
+content shared between users, no messaging or chat, no social media features, no shared location,
+no advertising, no dating, no medical or wellness topics, no gambling, no contests. That gives the
+lowest rating, 4+. It is no statement about the audience: Play's *13 and over* stays the company's
+answer about who the app is for, and on the App Store, too, anyone can install it.
+
+### App Review
+
+*App Review Information* on the version's page: *Sign-in required* ticked, the **Google review
+account of the Play review** as user name and password, entered there only and nowhere else, as on
+Play. A reviewer may also use *Sign in with Apple* with an Apple Account of their own. The contact
+person is Gunnar, with a phone number App Review can call; the notes, in English:
+
+```text
+TaskFest signs in with Google or with Apple. The sign-in details above are a Google account made for review. It has no 2-step verification and works anywhere. You can also use "Sign in with Apple" with any Apple Account.
+
+1. Open the app and tap "Sign in with Google".
+2. Sign in with the account above in the sheet that opens.
+3. The board opens, with sample tasks. Every feature is available from there; nothing is paid for or locked.
+
+To add a task, tap "Add a task". To attach a file, tap a task and scroll down to "Choose a file". To sign out or to delete the account's data, tap the round avatar at the top right: the account's picture, or its initials. If you delete it, signing in again starts with an empty board; please add a task of your own then.
+```
+
+Play's review uses the same account, and the notes invite a reviewer to delete its data, so the
+sample tasks may be gone by the time App Review signs in.
+
+The version is released by hand after approval (*Manually release this version*), so the public
+release is a step of its own, as on Play.
+
+### Steps
+
+Claude's, in a pull request before the submission: the iOS screenshots, English and German, iPhone
+and iPad; the iOS description, in a file of its own; and the support page, should Gunnar choose
+one.
+
+Gunnar's:
+
+1. Decide: going public on iOS, the app's name and the description's note (Guideline 2.2), iPad
+   support, the support URL, Gravatar's declaration, and the answers on this page.
+2. Check the trader status under *Business* in App Store Connect.
+3. Enter *App Information*: name, subtitle, category, content rights, age rating, privacy policy
+   URL, and *App Privacy*, then *Publish* the privacy answers.
+4. Enter the version's page: screenshots, description, keywords, support URL, copyright, and *App
+   Review Information*; *Pricing and Availability*.
+5. Sign in to TaskFest with the review account and check the sample tasks are there; if a review
+   deleted them, add four or five again, as for Play.
+6. Choose the build: the prod build of the release that is to go public, from TestFlight. *Add for
+   Review*, then *Submit for Review*.
+7. Once approved, *Release this version*. Then the docs follow, as for Play.
