@@ -1,8 +1,0 @@
-appId: de.hilling.taskfest.dev
----
-- tapOn: ${ADD_TASK}
-- tapOn:
-    id: "task-description"
-- inputText: ${CALL}
-- hideKeyboard
-- tapOn: ${ADD_TIME}
