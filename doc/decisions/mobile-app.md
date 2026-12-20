@@ -738,13 +738,12 @@ gives it a layout of its own, more like the website's on a desktop, it shows its
 as wide as the screen.
 
 **Why.** It cannot be undone: once a version is on the App Store, App Store Connect refuses a
-build that supports fewer devices, so an iPad user would have to be dropped before the first
-release or never. The phone layout works on an iPad, if with much empty space, and screenshots
+build that supports fewer devices, so iPad support kept now stays for good. The phone layout works on an iPad, if with much empty space, and screenshots
 of it cost no more than the iPhone's.
 
-**Rejected: the phone app scaled up on an iPad** (`supportsTablet` off). No iPad screenshots, and
-App Review tests on an iPhone only, but an iPad shows the app enlarged, and it could not get a
-layout of its own later.
+**Rejected: the phone app scaled up on an iPad** (`supportsTablet` off). No iPad screenshots, but
+an iPad still runs the app, enlarged, and App Review may still try it there. iPad support and a
+layout of its own could be added later; it is taking them away again that cannot be done.
 
 **Cost.** App Review may try the app on an iPad, and the listing's iPad screenshots are taken
 again whenever the layout changes (#810).
