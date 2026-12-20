@@ -1,0 +1,6 @@
+appId: de.hilling.taskfest.dev
+---
+- tapOn: ${CANCEL}
+- extendedWaitUntil:
+    visible: ${CAKE}
+    timeout: 10000

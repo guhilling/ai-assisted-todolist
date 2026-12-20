@@ -1,0 +1,24 @@
+appId: de.hilling.taskfest.dev
+---
+- launchApp
+- extendedWaitUntil:
+    visible: ${CAKE}
+    timeout: 30000
+- runFlow:
+    when:
+      visible: ${GOT_IT}
+    commands:
+      - tapOn: ${GOT_IT}
+- runFlow:
+    when:
+      visible: ${TURN_ON}
+    commands:
+      - tapOn: ${TURN_ON}
+      - runFlow:
+          when:
+            visible: ${ALLOW}
+          commands:
+            - tapOn: ${ALLOW}
+- extendedWaitUntil:
+    visible: ${LAST}
+    timeout: 10000

@@ -1,0 +1,16 @@
+appId: de.hilling.taskfest.dev
+---
+- tapOn:
+    id: "zone-switch"
+- extendedWaitUntil:
+    visible: ${ZONE_NOW}
+    timeout: 10000
+- tapOn: ${ZONE_NOW}
+- tapOn:
+    id: "zone-search"
+- inputText: "tokyo"
+- hideKeyboard
+- tapOn: "Tokyo \\(Asia\\)"
+- extendedWaitUntil:
+    visible: "Tokyo \\(Asia\\)"
+    timeout: 10000

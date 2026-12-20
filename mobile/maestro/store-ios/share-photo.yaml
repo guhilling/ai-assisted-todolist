@@ -1,0 +1,14 @@
+appId: com.apple.mobileslideshow
+---
+- stopApp
+- pressKey: Home
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 8000
+- runFlow: answer-photos-greeting.yaml
+- tapOn: ${PHOTO}
+- waitForAnimationToEnd
+- runFlow: answer-photos-greeting.yaml
+- tapOn: "(Share|Teilen)"
+- waitForAnimationToEnd:
+    timeout: 5000
