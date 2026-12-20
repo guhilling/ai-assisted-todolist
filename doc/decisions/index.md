@@ -180,3 +180,4 @@ commit that first wrote each one down. CI checks every line and that this index 
 - [Exact alarms are offered once, after the reminders are on](mobile-app.md#exact-alarms-are-offered-once-after-the-reminders-are-on)
 - [The iOS share check retries every failure but a crash](mobile-app.md#the-ios-share-check-retries-every-failure-but-a-crash)
 - [The app's parts are handed the session](mobile-app.md#the-apps-parts-are-handed-the-session)
+- [The iOS app runs on iPads, in its phone layout for now](mobile-app.md#the-ios-app-runs-on-ipads-in-its-phone-layout-for-now)

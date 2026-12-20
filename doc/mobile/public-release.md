@@ -222,8 +222,8 @@ screenshots, as on Play.
 | Copyright | Shown on the listing | "2026 Hilling IT GmbH" |
 | Content rights | Whether the app contains, shows or accesses third-party content, and if so, whether it has the rights | Yes, with the rights: the only such content is each person's own picture, loaded from Google or Gravatar, where they put it, and shown to them alone. Gunnar's to confirm |
 | Price and availability | Price tier, countries and regions | Free, everywhere but China mainland, where an app needs a government filing number (ICP) |
-| iPhone screenshots | 1 to 10, the 6.9-inch size: 1320 × 2868, 1290 × 2796 or 1260 × 2736 portrait; JPEG or PNG without alpha | `mobile/assets/store/<en, de>/ios/iphone-1-board.png` to `iphone-6-dark.png`, in this order: the Play listing's six, taken again on iOS (below) |
-| iPad screenshots | The 13-inch size, 2064 × 2752 or 2048 × 2732, only for an app that runs on iPad | `mobile/assets/store/<en, de>/ios/ipad-1-board.png` to `ipad-6-dark.png`, the same six |
+| iPhone screenshots | 1 to 10, the 6.9-inch size: 1320 × 2868, 1290 × 2796 or 1260 × 2736 portrait; JPEG or PNG without alpha | `mobile/assets/store/<en, de>/ios/iphone-1-board.png` to `iphone-5-dark.png`, in this order: the Play listing's six but the share, taken again on iOS (below) |
+| iPad screenshots | The 13-inch size, 2064 × 2752 or 2048 × 2732, only for an app that runs on iPad | `mobile/assets/store/<en, de>/ios/ipad-1-board.png` to `ipad-5-dark.png`, the same five |
 
 Apple scales the largest iPhone size down for the smaller ones, so one size is enough
 ([screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)).
@@ -231,18 +231,22 @@ The Play screenshots show Android's status bar and system sheets, which is why t
 
 They were taken on 2026-12-20 in the iOS Simulator, on an iPhone 17 Pro Max and a 13-inch iPad Pro
 (M5), iOS 27.2, against the end-to-end stack in Podman on a Mac: GitHub's macOS runners have no
-container runtime for it. The app is the dev build, named as in production. Its scripts were
-thrown away afterwards, their last commit c587119, where `prepare.sh` says what they need:
+container runtime for it. The app is the dev build, named as in production, and each language had
+its region too (`AppleLocale` `en_GB` or `de_DE`), so that a date reads "Sun 20 Dec" in English.
+Their scripts were thrown away afterwards, their last commit c587119 (#813), which a squash merge
+leaves off `main`: `git fetch origin pull/813/head` brings it back. Its `prepare.sh` says what
+they need, but for the region:
 `docker-compose` as Podman's provider, an exception in the build's App Transport Security for the
 stack's `s3.localhost` file links, and the iPad set to Full-Screen Apps so that no window grip
 shows. Where they differ from Play's:
 
 - **The reminder** is a real one on the lock screen, at the clock's own time, rather than the
   08:00 summary: the Simulator's clock is the Mac's. Apple's own wallpaper stays, undimmed.
-- **The share** is iOS's share sheet over Photos, TaskFest among its apps, for the cake's picture,
-  not the form it opens: in the Simulator the extension keeps the file in the App Group and opens
-  the app, but the app never picks the share up, so the form cannot be shown there. A phone with
-  the TestFlight build is where to see whether that is the Simulator's or the app's.
+- **The share is left out.** In the Simulator the extension keeps the file in the App Group and
+  opens the app, but the app never picks the share up (#814), so the form it opens cannot be
+  shown. What can be is iOS's share sheet over Photos, TaskFest among its apps: Apple's screen,
+  with no part of TaskFest's but its icon, which Guideline 2.3.3's "the app in use" speaks
+  against, and some of its words stayed English in German.
 - **The status bar** reads 10:00 on the iPhone; the iPad's shows its date too, and the Simulator
   names the wrong weekday for an override, so it keeps the real time there.
 - **The reminders are JPEG**, their wallpaper's gradients being 5 MB as PNG; the rest are PNG,
@@ -330,8 +334,8 @@ the support page, should Gunnar choose one. The screenshots are taken (above).
 
 Gunnar's:
 
-1. Decide: going public on iOS, the app's name and the description's note (Guideline 2.2), iPad
-   support, the support URL, Gravatar's declaration, and the answers on this page.
+1. Decide: going public on iOS, the app's name and the description's note (Guideline 2.2), the
+   support URL, Gravatar's declaration, and the answers on this page.
 2. Check the trader status under *Business* in App Store Connect.
 3. Enter *App Information*: name, subtitle, category, content rights, age rating, privacy policy
    URL, and *App Privacy*, then *Publish* the privacy answers.

@@ -727,3 +727,24 @@ read.
 
 **Cost.** Every part takes the session as an argument, and `TaskFestApp` still names everything a
 sign-out clears, so a new part adds itself there.
+
+## The iOS app runs on iPads, in its phone layout for now
+
+*Accepted · 2026-12-20 · #608, #813*
+
+**Decision** (Gunnar). The App Store listing keeps the iPad: the app is built with
+`supportsTablet`, and the listing has 13-inch iPad screenshots beside the iPhone's. Until #810
+gives it a layout of its own, more like the website's on a desktop, it shows its phone layout,
+as wide as the screen.
+
+**Why.** It cannot be undone: once a version is on the App Store, App Store Connect refuses a
+build that supports fewer devices, so an iPad user would have to be dropped before the first
+release or never. The phone layout works on an iPad, if with much empty space, and screenshots
+of it cost no more than the iPhone's.
+
+**Rejected: the phone app scaled up on an iPad** (`supportsTablet` off). No iPad screenshots, and
+App Review tests on an iPhone only, but an iPad shows the app enlarged, and it could not get a
+layout of its own later.
+
+**Cost.** App Review may try the app on an iPad, and the listing's iPad screenshots are taken
+again whenever the layout changes (#810).
