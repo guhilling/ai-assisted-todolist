@@ -19,7 +19,7 @@ RUN npm run build
 # Hummingbird project publishes the same image as registry.access.redhat.com/hi/, but without the
 # login service a pull there depends on (#765). The digest pins one build, since Red Hat rebuilds
 # about once a day under the same tag; Renovate moves both.
-FROM quay.io/hummingbird/httpd:2.4.72@sha256:174f65de4ee43361a5558f6b0b20458090dc276b09d1917f140da3f1092acb9f
+FROM quay.io/hummingbird/httpd:2.4.72@sha256:ffb369792a14f187ea7ef62d53f703ead82d20e75a86c616e1e3b5106740f768
 COPY docker/httpd.conf /etc/httpd/conf.d/taskfest.conf
 # Where httpd.conf proxies /api/ to: the Go backend's plain HTTP server, as the end-to-end stack
 # runs it, unless a stack names another.
