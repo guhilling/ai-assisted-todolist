@@ -132,8 +132,15 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
   a scene of its own, Maestro reads its elements' places relative to it, and a tap by name landed
   above the sheet, which Safari took for a cancel (#395). No stack runs on the macOS runner, so it
   ends at the sign-in: whether the photo was kept is not checked there, and the way on to the board
-  is the Android flows'. Its screenshots, Maestro's debug output, the simulator's log for the share
-  and any crash report of TaskFest's are the `maestro-output-ios` artifact.
+  is the Android flows'. Nor could it be taken on to the form on a simulator (#814): taking the App
+  Store's screenshots against the local stack (#813), a photo from Photos and a page from Safari
+  reached the App Group and opened the app, but the board stayed and no form opened, with the app
+  running or started afresh, while on an iPhone the TestFlight build opens it with a photo. That
+  build differed in more than the device: the dev variant, with its own bundle id and App Group,
+  signed ad hoc with an App Group no provisioning profile backs, and an App Transport Security
+  exception for the stack. Which of these keeps the share from the app was not followed further. Its
+  screenshots, Maestro's debug output, the simulator's log for the share and any crash report of
+  TaskFest's are the `maestro-output-ios` artifact.
 - How that check copes with the simulator (#699): the simulator stumbles now and then, before any
   of TaskFest's code, and in a new way each month -- Maestro's driver starting too slowly or going
   away, Photos never finishing preparing the photo, Safari's share sheet staying blank, Maestro's
@@ -166,11 +173,3 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
 - Still tried by hand, on TestFlight: text shared on an iPhone, and a share taken on to the board
   signed in. A photo shared from Photos opens the form with it, also when the app was closed
   before (Gunnar, 2026-12-22, #814).
-- **The simulator does not hand a share over to a signed-in app** (#814): taking the App Store's
-  screenshots against the local stack (#813), a photo from Photos and a page from Safari reached
-  the App Group and opened the app, but the board stayed and no form opened, with the app running
-  or started afresh. The app was signed ad hoc there, with an App Group no provisioning profile
-  backs, which is what sets it apart from the TestFlight build; why that keeps the share from the
-  app was not followed further, since the iPhone shows the app's part works. So the iOS flows
-  above cannot be taken on to the form on a simulator, and no screenshot of the iOS listing shows
-  it.
