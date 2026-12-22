@@ -171,9 +171,11 @@ full description: Play has no field of its own for them.
 The description's closing note no longer calls TaskFest a "demonstration" or says there is "no
 promise that it is available" (Gunnar, 2026-12-22): it calls it a free, non-commercial project,
 built with the help of AI, and leaves what it promises to the terms, which are unchanged. The App
-Store's Guideline 2.2 asked for that (below), and both stores' texts say the same. On Play the new
-note takes effect once Gunnar enters it in both languages under *Main store listing* and Google
-has reviewed the change: the first of his steps for iOS below.
+Store's Guideline 2.2 asked for that (below), and both stores' texts say the same. They speak of a
+*device* rather than a phone, since the App Store's is the iPad's listing too (Gunnar, 2026-12-22);
+Play's short description keeps its phone. On Play the new texts take effect once Gunnar enters them
+in both languages under *Main store listing* and Google has reviewed the change: the first of his
+steps for iOS below.
 
 ## Permissions on the listing
 
@@ -351,7 +353,7 @@ release is a step of its own, as on Play.
 Claude's are done: the screenshots (#813) and the iOS description, in a file of its own. The
 support URL is hilling.it's, so TaskFest has no support page of its own.
 
-Gunnar's, after entering the description's new note on Play too, in English and German, and
+Gunnar's, after entering the description's new text on Play too, in English and German, and
 sending that change for review (above):
 
 1. Decide: going public on iOS, the app's name and the description's note (Guideline 2.2), the
