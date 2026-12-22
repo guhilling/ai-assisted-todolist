@@ -171,5 +171,5 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
   later if it must: the reminders' requests take turns, so it cannot undo the next session's. The
   simulator's log has `usernotificationsd` too, should it come again.
 - Still tried by hand, on TestFlight: text shared on an iPhone, and a share taken on to the board
-  signed in. A photo shared from Photos and a page from Safari each open the form with it, also when
-  the app was closed before (Gunnar, 2026-12-22, #814).
+  signed in. A photo shared from Photos opens the form with it, also when the app was closed before,
+  and a page from Safari opens it with its link (Gunnar, 2026-12-22, #814).
