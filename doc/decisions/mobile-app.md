@@ -732,7 +732,7 @@ again whenever the layout changes (#810).
 
 ## The prod app is public on Google Play; qa stays with testers
 
-*Superseded · 2026-12-22 · #608 · by [The prod app is public on both stores; qa stays with testers](#the-prod-app-is-public-on-both-stores-qa-stays-with-testers)*
+*Superseded · 2026-12-22 · #608 · by [The prod app goes public on both stores; qa stays with testers](#the-prod-app-goes-public-on-both-stores-qa-stays-with-testers)*
 
 The prod app went public on Google Play, as TaskFest, offered by Hilling IT GmbH as a trader; every
 release still went to the testers first and reached the public only by Gunnar's promotion and
@@ -772,14 +772,14 @@ tried by hand on the internal track before a build with R8 is promoted to produc
 fails only in a release build, and only where the flows do not reach: that is what the try by hand
 is for.
 
-## The prod app is public on both stores; qa stays with testers
+## The prod app goes public on both stores; qa stays with testers
 
 *Accepted · 2026-12-22 · #608*
 
-**Decision** (Gunnar, #608). The prod app, `de.hilling.taskfest`, is public on Google Play and on
-the App Store, as **TaskFest**, offered by Hilling IT GmbH as a trader. On Play it is since Google's
-review of v1.9.2; on the App Store it follows once App Review approves it and Gunnar releases the
-version by hand ([public-release.md](../mobile/public-release.md#ios-app-store)). Every final
+**Decision** (Gunnar, #608). The prod app, `de.hilling.taskfest`, goes public on Google Play and on
+the App Store, as **TaskFest**, offered by Hilling IT GmbH as a trader. On Play it is public since
+Google's review of v1.9.2; on the App Store it will be once App Review approves it and Gunnar
+releases the version by hand ([public-release.md](../mobile/public-release.md#ios-app-store)). Every final
 release still goes to Play's internal testing and to TestFlight first, as before, and a build
 reaches the public only when Gunnar promotes it to Play's production track, or submits it on App
 Store Connect, and the store reviews it

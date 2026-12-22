@@ -13,7 +13,7 @@ How a later release goes public is in
 what the App Store asks is below.
 
 Only the prod app goes public, `de.hilling.taskfest`; the qa app stays with testers
-([The prod app is public on both stores; qa stays with testers](../decisions/mobile-app.md#the-prod-app-is-public-on-both-stores-qa-stays-with-testers)).
+([The prod app goes public on both stores; qa stays with testers](../decisions/mobile-app.md#the-prod-app-goes-public-on-both-stores-qa-stays-with-testers)).
 
 Going public in each store is Gunnar's decision, and so are the listing's texts and screenshots and
 the answers about data, which are statements of Hilling IT GmbH. This page lists what each store
@@ -334,7 +334,7 @@ TaskFest signs in with Google or with Apple. The sign-in details above are a Goo
 
 1. Open the app and tap "Sign in with Google".
 2. Sign in with the account above in the sheet that opens.
-3. The board opens, with sample tasks; with an account of your own, it opens empty. Every feature is available from there; nothing is paid for or locked.
+3. The board opens, with sample tasks; with an account of your own that is new to TaskFest, it opens empty. Every feature is available from there; nothing is paid for or locked.
 
 To add a task, tap "Add a task". To attach a file, tap a task and scroll down to "Choose a file". To sign out or to delete the account's data, tap the round avatar at the top right: the account's picture, or its initials. If you delete it, signing in again starts with an empty board; please add a task of your own then.
 ```

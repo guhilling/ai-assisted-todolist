@@ -183,4 +183,4 @@ commit that first wrote each one down. CI checks every line and that this index 
 - [The iOS app runs on iPads, in its phone layout for now](mobile-app.md#the-ios-app-runs-on-ipads-in-its-phone-layout-for-now)
 - [The prod app is public on Google Play; qa stays with testers](mobile-app.md#the-prod-app-is-public-on-google-play-qa-stays-with-testers)
 - [Android's release builds are shrunk and obfuscated by R8](mobile-app.md#androids-release-builds-are-shrunk-and-obfuscated-by-r8)
-- [The prod app is public on both stores; qa stays with testers](mobile-app.md#the-prod-app-is-public-on-both-stores-qa-stays-with-testers)
+- [The prod app goes public on both stores; qa stays with testers](mobile-app.md#the-prod-app-goes-public-on-both-stores-qa-stays-with-testers)
