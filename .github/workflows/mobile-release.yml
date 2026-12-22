@@ -189,15 +189,11 @@ jobs:
             -Pandroid.injected.signing.key.password="$UPLOAD_KEY_PASSWORD"
           rm "$RUNNER_TEMP/upload.jks"
       - name: Keep the bundle
-        # For the app's first upload, which a person makes in Play Console, with R8's mapping file
-        # for a crash report of this build (#819).
+        # For the app's first upload, which a person makes in Play Console.
         uses: actions/upload-artifact@v7
         with:
           name: taskfest-${{ matrix.variant }}-${{ needs.numbers.outputs.version }}-aab
-          path: |
-            mobile/android/app/build/outputs/bundle/release/app-release.aab
-            mobile/android/app/build/outputs/mapping/release/mapping.txt
-          if-no-files-found: error
+          path: mobile/android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
       - name: Sign in to Google Cloud
         id: google
@@ -214,7 +210,6 @@ jobs:
           python3 .github/scripts/play-upload.py
           --package ${{ matrix.package }}
           --bundle mobile/android/app/build/outputs/bundle/release/app-release.aab
-          --mapping mobile/android/app/build/outputs/mapping/release/mapping.txt
           --release-name ${{ needs.numbers.outputs.version }}
 
   ios:

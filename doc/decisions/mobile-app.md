@@ -766,22 +766,29 @@ Gunnar's.
 
 **Decision.** `expo-build-properties` sets `android.enableMinifyInReleaseBuilds` to `true`, so R8
 shrinks, optimises and obfuscates the code of every Android release build, and
-`mobile/src/appConfig.test.ts` checks it (Gunnar, #819). Its mapping file goes to Google Play with
-each bundle, in the same edit (`.github/scripts/play-upload.py`), and stays with the bundle as the
-release run's artifact. Resources are not shrunk (`enableShrinkResourcesInReleaseBuilds`): Play
-does not ask for it, and React Native reaches some resources by name.
+`mobile/src/appConfig.test.ts` checks it (Gunnar, #819). Its mapping file needs no step of its own:
+Android's Gradle plugin puts it into the bundle, as
+`BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`, and Google Play reads it from
+there. Resources are not shrunk
+(`enableShrinkResourcesInReleaseBuilds`): Play does not ask for it, and React Native reaches some
+resources by name.
 
 **Why.** Once the app was public, Play Console flagged its code optimisation, obfuscation at 1 %
 against a threshold of 25 %, below which it "may impact your visibility and publishing
-capabilities on Google Play", and warned that no deobfuscation file came with the bundle. Without
-the mapping file, a crash report from an obfuscated build names no code.
+capabilities on Google Play", and warned that no deobfuscation file came with the bundle, as none
+could without R8.
 
-**How it is caught when a module needs a keep rule.** *CI: Mobile app* runs its Android Maestro
-flows on a release APK, so R8 has processed what they run, and keeps that APK's mapping file to
-read a crash's stack trace. Their stack signs in through Keycloak, though, not Google, and sends
-no push, so Google's sign-in through Nitro and Firebase Messaging are tried by hand on the internal
-track before a build with R8 is promoted to production.
+**How a missing keep rule is caught.** *CI: Mobile app* runs its Android Maestro flows on a
+release APK, so R8 has processed what they run; with R8 turned on, every flow passed without a
+rule of the app's own, the native modules bringing theirs. The flows sign in through Keycloak,
+though, not Google, and send no push, so Google's sign-in through Nitro and Firebase Messaging are
+tried by hand on the internal track before a build with R8 is promoted to production.
+
+**Rejected:**
+- *Uploading the mapping file through Play's API besides* (`deobfuscationFiles`), and keeping it
+  as an artifact of the release run and of CI: the bundle already carries it, and a class R8
+  removed fails under its own name, which a reflective lookup still has.
 
 **Cost.** A class a native module reaches by reflection, and that ships no keep rule of its own,
 fails only in a release build, and only where the flows do not reach: that is what the try by hand
-is for. A crash in a release build needs the mapping file to be read.
+is for.

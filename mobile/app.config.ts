@@ -99,7 +99,7 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
         // Only the dev build talks plain HTTP, to the end-to-end stack on localhost. R8 shrinks and
         // obfuscates every release build, as Google Play asks of a public app (#819); CI's Maestro
         // flows run on such a build, so a class a native module needs and R8 removes shows there.
-        // Its mapping file goes to Play with each bundle (mobile-release.yml).
+        // Its mapping file travels inside the bundle, where Google Play reads it.
         {
           android: { enableMinifyInReleaseBuilds: true, ...(dev ? { usesCleartextTraffic: true } : {}) },
           ios: {},
