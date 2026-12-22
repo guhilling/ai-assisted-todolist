@@ -164,4 +164,13 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
   later if it must: the reminders' requests take turns, so it cannot undo the next session's. The
   simulator's log has `usernotificationsd` too, should it come again.
 - Still tried by hand, on TestFlight: text shared on an iPhone, and a share taken on to the board
-  signed in.
+  signed in. A photo shared from Photos opens the form with it, also when the app was closed
+  before (Gunnar, 2026-12-22, #814).
+- **The simulator does not hand a share over to a signed-in app** (#814): taking the App Store's
+  screenshots against the local stack (#813), a photo from Photos and a page from Safari reached
+  the App Group and opened the app, but the board stayed and no form opened, with the app running
+  or started afresh. The app was signed ad hoc there, with an App Group no provisioning profile
+  backs, which is what sets it apart from the TestFlight build; why that keeps the share from the
+  app was not followed further, since the iPhone shows the app's part works. So the iOS flows
+  above cannot be taken on to the form on a simulator, and no screenshot of the iOS listing shows
+  it.
