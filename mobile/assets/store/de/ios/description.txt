@@ -28,7 +28,7 @@ Privat
 
 TaskFest spricht Deutsch und Englisch und folgt dem hellen oder dunklen Design deines Telefons. Du meldest dich mit deinem Google-Konto oder deinem Apple Account an.
 
-Bitte beachte: TaskFest ist ein kostenloses, nichtkommerzielles Projekt der Hilling IT GmbH, mit Hilfe von KI gebaut, und der Quellcode ist offen. Bewahre nichts darin auf, worauf du nicht verzichten kannst, und gib bitte nichts Vertrauliches ein: Was TaskFest zusagt und was nicht, steht in den Nutzungsbedingungen. Ein Konto fasst bis zu 500 Aufgaben und fünf Dateien von je höchstens 10 MB.
+Bitte beachte: TaskFest ist ein kostenloses, nichtkommerzielles Projekt der Hilling IT GmbH, mit Hilfe von KI gebaut, und der Quellcode ist offen. Was TaskFest zusagt und was nicht, steht in den Nutzungsbedingungen: Bewahre nichts darin auf, worauf du nicht verzichten kannst, und gib bitte nichts Vertrauliches ein. Ein Konto fasst bis zu 500 Aufgaben und fünf Dateien von je höchstens 10 MB.
 
 Datenschutzerklärung: https://taskfest-docs.cloud.hilling.de/doc/datenschutz.html
 Nutzungsbedingungen: https://taskfest-docs.cloud.hilling.de/doc/nutzungsbedingungen.html

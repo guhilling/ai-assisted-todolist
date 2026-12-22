@@ -28,7 +28,7 @@ Private
 
 TaskFest speaks English and German, and follows your phone's light or dark theme. You sign in with your Google account or your Apple Account.
 
-Please note: TaskFest is a free, non-commercial project of Hilling IT GmbH, built with the help of AI, and it is open source. Keep nothing in it that you cannot do without, and please enter nothing sensitive: the terms of service say what TaskFest promises and what it does not. An account holds up to 500 tasks and five files of up to 10 MB each.
+Please note: TaskFest is a free, non-commercial project of Hilling IT GmbH, built with the help of AI, and it is open source. Its terms of service say what it promises and what it does not: keep nothing in it that you cannot do without, and please enter nothing sensitive. An account holds up to 500 tasks and five files of up to 10 MB each.
 
 Privacy policy: https://taskfest-docs.cloud.hilling.de/doc/privacy.html
 Terms of service: https://taskfest-docs.cloud.hilling.de/doc/terms.html

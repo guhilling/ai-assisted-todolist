@@ -13,7 +13,7 @@ How a later release goes public is in
 what the App Store asks is below.
 
 Only the prod app goes public, `de.hilling.taskfest`; the qa app stays with testers
-([The prod app is public on Google Play; qa stays with testers](../decisions/mobile-app.md#the-prod-app-is-public-on-google-play-qa-stays-with-testers)).
+([The prod app is public on both stores; qa stays with testers](../decisions/mobile-app.md#the-prod-app-is-public-on-both-stores-qa-stays-with-testers)).
 
 Going public in each store is Gunnar's decision, and so are the listing's texts and screenshots and
 the answers about data, which are statements of Hilling IT GmbH. This page lists what each store
@@ -49,7 +49,7 @@ production release
 | Privacy policy | A public web page, in the listing and in the app | The documentation site's privacy policy, which the app's Account sheet links already ([account.md](account.md)) |
 | Ads | Whether the app shows ads | No |
 | Advertising ID | Whether the app uses it; asked of every app targeting API 33 or later | No |
-| App access | How a reviewer gets past the sign-in | A Google account of the company's own, for review only, its address and password entered in Play Console only, never in the repository (see below) |
+| Sign-in details (*App access* before) | How a reviewer gets past the sign-in | A Google account of the company's own, for review only, its address and password entered in Play Console only, never in the repository (see below) |
 | Target audience | The age groups the app is for | 13 and over: a group under 13 would bring Play's Families policy, and a task list is not made for children. Play warns that some countries count 13 to 15 as children too, and leaves their law to the developer: see below. It is no age gate: anyone can still install the app |
 | Appeal to children | Whether the app could appeal to children by accident | No: a task list in plain colours, with no games or characters. The mark's panda is the one thing a reviewer could read otherwise |
 | Content rating | The rating questionnaire | No violence, no gambling, nothing shared between users, no location shared: the lowest rating in every region |
@@ -171,7 +171,9 @@ full description: Play has no field of its own for them.
 The description's closing note no longer calls TaskFest a "demonstration" or says there is "no
 promise that it is available" (Gunnar, 2026-12-22): it calls it a free, non-commercial project,
 built with the help of AI, and leaves what it promises to the terms, which are unchanged. The App
-Store's Guideline 2.2 asked for that (below), and both stores' texts say the same.
+Store's Guideline 2.2 asked for that (below), and both stores' texts say the same. On Play the new
+note takes effect once Gunnar enters it in both languages under *Main store listing* and Google
+has reviewed the change: the first of his steps for iOS below.
 
 ## Permissions on the listing
 
@@ -332,7 +334,7 @@ TaskFest signs in with Google or with Apple. The sign-in details above are a Goo
 
 1. Open the app and tap "Sign in with Google".
 2. Sign in with the account above in the sheet that opens.
-3. The board opens, with sample tasks. Every feature is available from there; nothing is paid for or locked.
+3. The board opens, with sample tasks; with an account of your own, it opens empty. Every feature is available from there; nothing is paid for or locked.
 
 To add a task, tap "Add a task". To attach a file, tap a task and scroll down to "Choose a file". To sign out or to delete the account's data, tap the round avatar at the top right: the account's picture, or its initials. If you delete it, signing in again starts with an empty board; please add a task of your own then.
 ```
@@ -349,7 +351,8 @@ release is a step of its own, as on Play.
 Claude's are done: the screenshots (#813) and the iOS description, in a file of its own. The
 support URL is hilling.it's, so TaskFest has no support page of its own.
 
-Gunnar's:
+Gunnar's, after entering the description's new note on Play too, in English and German, and
+sending that change for review (above):
 
 1. Decide: going public on iOS, the app's name and the description's note (Guideline 2.2), the
    support URL, and the answers on this page. Done (2026-12-21 and 22).

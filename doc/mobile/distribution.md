@@ -5,7 +5,7 @@ Every final release puts the app on testers' phones (#276): the qa and prod buil
 prod app is also **public on Google Play**, as TaskFest (#608): a build gets there when Gunnar
 promotes it from internal testing ([below](#to-the-public-on-google-play)). The qa app stays with
 testers, and so does iOS, until the App Store
-([decisions/mobile-app.md](../decisions/mobile-app.md#the-prod-app-is-public-on-google-play-qa-stays-with-testers),
+([decisions/mobile-app.md](../decisions/mobile-app.md#the-prod-app-is-public-on-both-stores-qa-stays-with-testers),
 [public-release.md](public-release.md)). `.github/workflows/mobile-release.yml` does the uploads;
 this page says what it does, how a build goes public, and what a person sets up once.
 
