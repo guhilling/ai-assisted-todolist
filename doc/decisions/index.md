@@ -181,3 +181,4 @@ commit that first wrote each one down. CI checks every line and that this index 
 - [The iOS share check retries every failure but a crash](mobile-app.md#the-ios-share-check-retries-every-failure-but-a-crash)
 - [The app's parts are handed the session](mobile-app.md#the-apps-parts-are-handed-the-session)
 - [The iOS app runs on iPads, in its phone layout for now](mobile-app.md#the-ios-app-runs-on-ipads-in-its-phone-layout-for-now)
+- [The prod app is public on Google Play; qa stays with testers](mobile-app.md#the-prod-app-is-public-on-google-play-qa-stays-with-testers)

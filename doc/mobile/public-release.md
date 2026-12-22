@@ -1,15 +1,19 @@
 # Public store release
 
-What it takes to move the app from testers only ([distribution.md](distribution.md)) to the
-stores' public listings (#608): Android first, on Play's production track; then iOS, since Sign
-in with Apple (#281) is done. App Store Review Guideline 4.8 asks an app with Google's sign-in to
-offer a login service with privacy features beside it, limited data and a private email address
-among them, and Sign in with Apple is that service.
+What it took to move the app from testers only to the stores' public listings (#608): Android
+first, on Play's production track; then iOS, since Sign in with Apple (#281) is done. App Store
+Review Guideline 4.8 asks an app with Google's sign-in to offer a login service with privacy
+features beside it, limited data and a private email address among them, and Sign in with Apple
+is that service.
 
-Only the prod app goes public, `de.hilling.taskfest`; the qa app stays with testers. Going public
-revises the decision
-[Testers only, one app per environment](../decisions/mobile-app.md#testers-only-one-app-per-environment),
-which the change that makes it public marks superseded, and `distribution.md` with it.
+**Android is public** since Google's review of the production release, v1.9.2, which Gunnar sent
+on 2026-12-14: [TaskFest on Google Play](https://play.google.com/store/apps/details?id=de.hilling.taskfest).
+How a later release goes public is in
+[distribution.md](distribution.md#to-the-public-on-google-play). **iOS** is still on TestFlight;
+what the App Store asks is below.
+
+Only the prod app goes public, `de.hilling.taskfest`; the qa app stays with testers
+([The prod app is public on Google Play; qa stays with testers](../decisions/mobile-app.md#the-prod-app-is-public-on-google-play-qa-stays-with-testers)).
 
 Going public in each store is Gunnar's decision, and so are the listing's texts and screenshots
 and the answers about data, which are statements of Hilling IT GmbH. This page lists what each
@@ -98,7 +102,7 @@ their data to be deleted (*Delete account*, in the app and on the website).
 
 | Data type | Collected / shared | Required | Purposes | Because |
 | --- | --- | --- | --- | --- |
-| Personal info → Email address | Collected | Required | App functionality, account management | Every account is keyed by it |
+| Personal info → Email address | Collected and shared | Required | Collected: app functionality, account management; shared: app functionality | Every account is keyed by it; shared with Gravatar as a hash, where the sign-in brings no picture (below) |
 | Personal info → Name | Collected | Required | Account management | Google sends it at sign-in, and it is kept with the session; the app does not show it |
 | Personal info → User IDs | Collected | Required | Account management, analytics | The account's identifier at Google or Apple, kept with the session; the usage statistics count distinct users by it, from the sign-in's log line (#781) |
 | Personal info → Other info | Collected | Required | Account management | The address of the profile picture Google sends, kept with the session; the app does not show it |
@@ -108,21 +112,21 @@ their data to be deleted (*Delete account*, in the app and on the website).
 | Device or other IDs | Collected | Optional | App functionality | Once notifications are allowed: the installation identifier and push token the app registers, and the Firebase installation ID that Firebase Cloud Messaging creates and sends when the app asks for the token; never before (`mobile/src/firebaseAutoStart.ts`) |
 | App info and performance → Diagnostics | Collected | Required | App functionality, analytics, fraud prevention and security | The technical log of each request, kept 90 days, and 30 at Hetzner: for running the app securely and finding the cause of errors, which Play counts as analytics |
 
-Not declared: **approximate location**, because the IP address in the technical log
-is never turned into a place, which is what Play's location type asks about; and **app
-interactions**, because the app records nothing of what a person does in it beyond the requests
-in the technical log: no analytics tool, nor tracking of any kind. **Nothing is shared**, but for
-one case these answers, given before #731, did not foresee: since then the app calls
-`GET /api/auth/me` for the board's avatar too, and where the sign-in brings no picture, the backend
-looks for one at Gravatar by a hash of the address, and the phone loads it from there (privacy
-policy, *Profile pictures*). A Google sign-in brings a picture for nearly every account, so on
-Android this is rare. Whether it is declared as the email address shared with Gravatar is Gunnar's
-decision (#608). Reminders are scheduled on the phone and never leave it. **Firebase Cloud
+Not declared: **approximate location**, because the IP address in the technical log is never turned
+into a place, which is what Play's location type asks about; and **app interactions**, because the
+app records nothing of what a person does in it beyond the requests in the technical log: no
+analytics tool, nor tracking of any kind. **Shared is only the email address, with Gravatar**, a
+case the answers given before #731 did not foresee: since then the app calls `GET /api/auth/me` for
+the board's avatar too, and where the sign-in brings no picture, the backend looks for one at
+Gravatar by a hash of the address, and the phone loads it from there (privacy policy, *Profile
+pictures*). A Google sign-in brings a picture for nearly every account, so on Android this is rare.
+Gunnar decided to declare it (2026-12-21, #608), as in the table, for app functionality; on the App
+Store the same, below. Reminders are scheduled on the phone and never leave it. **Firebase Cloud
 Messaging is Google processing for the company**, under Firebase's data processing terms, so what
 goes through it is collected, not shared. Firebase's user agent, which its SDK sends with the
 installation ID (the app's version, the phone's model, brand and Android version), is not declared:
-Firebase says it is never linked to a user or device identifier
-([Firebase's disclosure for Play](https://firebase.google.com/docs/android/play-data-disclosure)).
+Firebase says it is never linked to a user or device identifier ([Firebase's disclosure for
+Play](https://firebase.google.com/docs/android/play-data-disclosure)).
 
 ## Play: Store listing
 
@@ -190,8 +194,8 @@ change.
 - **Export compliance** needs no answer: the app declares that it uses no non-exempt encryption
   ([distribution.md](distribution.md)).
 - **The app's name.** The App Store record is called "TaskFest AI Demo", as the Play app was until
-  Gunnar renamed it on 2026-12-14 (#608). A name on the App Store belongs to one app only; whether
-  "TaskFest" is free shows when it is entered under *App Information*. Gunnar's decision.
+  Gunnar renamed it in December 2026 (#608). A name on the App Store belongs to one app only;
+  whether "TaskFest" is free shows when it is entered under *App Information*. Gunnar's decision.
 - **Not a demo, to App Review.** Guideline 2.2 says demos, betas and trial versions do not belong
   on the App Store. "Demo" in the name, and the description's "non-commercial demonstration" with
   "no promise that it is available", invite that reading, though the app is complete and free.
