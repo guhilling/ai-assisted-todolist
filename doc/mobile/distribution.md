@@ -1,10 +1,13 @@
-# Distribution to testers
+# Distribution: testers, and the public on Play
 
 Every final release puts the app on testers' phones (#276): the qa and prod builds, signed, go to
-**TestFlight's internal testers** on iOS and **Google Play's internal testing** on Android. Testers
-only, no public store release ([decisions/mobile-app.md](../decisions/mobile-app.md)).
-`.github/workflows/mobile-release.yml` does it; this page says what it does, and what a person sets
-up once.
+**TestFlight's internal testers** on iOS and **Google Play's internal testing** on Android. The
+prod app is also **public on Google Play**, as TaskFest (#608): a build gets there when Gunnar
+promotes it from internal testing ([below](#to-the-public-on-google-play)). The qa app stays with
+testers, and so does iOS, until the App Store
+([decisions/mobile-app.md](../decisions/mobile-app.md#the-prod-app-is-public-on-google-play-qa-stays-with-testers),
+[public-release.md](public-release.md)). `.github/workflows/mobile-release.yml` does the uploads;
+this page says what it does, how a build goes public, and what a person sets up once.
 
 ## What a release does
 
@@ -211,6 +214,27 @@ registered for apps outside Play, is not needed: Play registers its own apps.
 Play takes only draft releases. The upload then leaves the build as a draft on the internal track
 and warns; roll it out in Play Console by hand, and finish the setup tasks so the next one goes out
 by itself.
+
+## To the public on Google Play
+
+A release reaches Play's internal testing by itself, once Gunnar approves the `app-stores` gate,
+and the public only by hand. The upload never goes to production itself: the service account may
+release to testing tracks only (*Google Play*, step 3 above), so a public release stays a step of
+Gunnar's. Once a build has been tried on internal testing:
+
+1. Play Console → TaskFest → *Test and release → Testing → Internal testing*, the *Releases* tab.
+2. The release to go public, *Promote release → Production*.
+3. On the release's page the build is taken over as it is. The release notes are typed in here,
+   in English and German: Play shows them as *What's new*, and the upload leaves the internal
+   release without any. The rollout stays at 100 %.
+4. *Next*, check the summary, *Save*.
+5. *Publishing overview → Send changes for review*. With managed publishing on, *Publish* once it
+   is approved.
+
+Google reviews each promotion, usually within hours to a day, as it does a change of the listing.
+Its texts, screenshots and the answers about data are in [public-release.md](public-release.md),
+and change in Play Console, under *Grow users → Store presence → Store listings* and *Policy and
+programs → App content*.
 
 ## What only a real release shows
 

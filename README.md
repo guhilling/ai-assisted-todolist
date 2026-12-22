@@ -28,7 +28,8 @@ against qa, recorded: each signed-in scenario on the website, and each of the ap
 It is deliberately small. A signed-in user keeps a board of tasks and attaches files to them.
 The website and the apps show the same board, and the apps add a reminder on the day a task is
 due, a board that stays readable offline, and a way to turn what another app shares into a task.
-It runs on AWS, and the apps reach testers through TestFlight and Play's internal testing.
+It runs on AWS, the Android app is public on Google Play, and both apps reach testers through
+TestFlight and Play's internal testing.
 
 "Small" is relative, though: the project holds about 42,000 lines of code, a little under half of
 them tests, and about 6,900 lines of documentation (November 2026). Neither counts blank lines,
@@ -131,7 +132,7 @@ Code-level documentation lives in the code, as Go doc comments and TSDoc. The co
 
 - `serverless/` — the Go backend: the API and four background functions, on AWS Lambda
 - `frontend/` — React + TypeScript SPA, attached to every release as a build
-- `mobile/` — the iOS and Android app, one Expo codebase, released to TestFlight and Play's internal testing
+- `mobile/` — the iOS and Android app, one Expo codebase, released to TestFlight and Play's internal testing, and on Google Play to the public
 - `e2e/` — Playwright browser tests driving the whole stack through a real sign-in
 - `keycloak/` — realm export with the local test accounts, for the end-to-end stack
 - `deployment/` — everything that deploys the app: `docker/` for the Compose stack,

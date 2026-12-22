@@ -78,7 +78,7 @@ An installed app is weeks older than the backend it talks to, so it is built to 
   marked on the board, not refused: the task stays open and is ordered as the least important.
 
 The version is `TASKFEST_VERSION`, which `app.config.ts` makes the app's version. The release
-build sets it from the tag, and the build number beside it ([Distribution to testers](distribution.md));
+build sets it from the tag, and the build number beside it ([Distribution](distribution.md));
 every other build is `0.0.0`, which no minimum version locks out. It is a bare `major.minor.patch`,
 since that is all an iOS app's version may be, and the backend logs nothing else as an `app`;
 `src/release.ts` refuses anything else.

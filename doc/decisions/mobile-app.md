@@ -320,22 +320,15 @@ built against, before any is out: an app shipped later in 1.x can rely on it fro
 
 ## Testers only, one app per environment
 
-*Accepted · 2026-10-10 · #269*
+*Superseded · 2026-10-10 · #269 · by [The prod app is public on Google Play; qa stays with testers](#the-prod-app-is-public-on-google-play-qa-stays-with-testers)*
 
-**Decision.** The app reaches phones through TestFlight and Google Play internal testing, not
-the public stores. There are three variants, installable side by side:
-- **`de.hilling.taskfest`**, against prod;
-- `de.hilling.taskfest.qa`, against qa;
-- `de.hilling.taskfest.dev`, against the local stack.
-
-**Why.** The aim is the experience of building and shipping an app, not public distribution. The
-build that goes to testers is the same signed release build a store takes, so a public release
-would be a decision, not a project.
-
-**Developer accounts: organization, for both.** Apple and Google accounts are opened for
-**Hilling IT GmbH**, which has a D-U-N-S number, so the stores name the company as the seller
-(Gunnar, #264, 10 October 2026). An organization account on Google Play is also exempt from the
-closed test of 12 testers for 14 days that a personal one needs before a public release.
+The app reached phones through TestFlight and Google Play internal testing only, not the public
+stores: `de.hilling.taskfest` against prod and `de.hilling.taskfest.qa` against qa, installable side
+by side, and beside them `de.hilling.taskfest.dev`, a local build against the local stack that no
+tester got. The aim was the experience of building and shipping an app; since the build for testers
+is the one a store takes, a public release would be a decision, not a project. Gunnar took it in
+#608. Its paragraph on the developer accounts, Hilling IT GmbH's for both (#264), still holds and
+moved to the new decision.
 
 
 ## Uploads with the plain tools: cloud signing on iOS, no stored Google key
@@ -747,3 +740,33 @@ layout of its own could be added later; it is taking them away again that cannot
 
 **Cost.** App Review may try the app on an iPad, and the listing's iPad screenshots are taken
 again whenever the layout changes (#810).
+
+## The prod app is public on Google Play; qa stays with testers
+
+*Accepted · 2026-12-22 · #608*
+
+**Decision** (Gunnar, #608). The prod app, `de.hilling.taskfest`, is on Google Play's production
+track for anyone, as **TaskFest**, offered by Hilling IT GmbH as a trader. Every final release
+still goes to Play's internal testing and to TestFlight first, as before, and a build reaches the
+public only when Gunnar promotes it to production in Play Console, which Google reviews again
+([distribution.md](../mobile/distribution.md#to-the-public-on-google-play)). The qa and dev
+variant stays with testers, installable beside the prod app as before, and dev remains a build
+for the local stack. On iOS the prod app stays
+on TestFlight until Gunnar decides on the App Store
+([public-release.md](../mobile/public-release.md#ios-app-store)).
+
+**Developer accounts: organization, for both.** Apple and Google accounts are opened for
+**Hilling IT GmbH**, which has a D-U-N-S number, so the stores name the company as the seller
+(Gunnar, #264, 10 October 2026). An organization account on Google Play is also exempt from the
+closed test of 12 testers for 14 days that a personal one needs before a public release.
+
+**Why.** Gunnar wanted at least one of the apps in a public store (2026-11-15). Android went first
+because it was ready first: the organization account needed no closed test, while the App Store
+wanted Sign in with Apple beside Google's sign-in (Guideline 4.8), which came with #281 and #642 on
+2026-11-29. iOS now waits only for Gunnar's decisions on its listing (#608).
+
+**Cost.** The listing's statements are the company's and are kept true: the data safety form, the
+content rating's questionnaire (IARC asks for it again when the app's content changes) and the
+texts, in English and German, with their screenshots. A release is public only after a promotion
+and Google's review of it, so the public app lags the website and the testers by a step of
+Gunnar's.

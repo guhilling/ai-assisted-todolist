@@ -17,7 +17,7 @@ The deployable components, the apps, and one external dependency:
 | Component | What it is | Where it lives |
 | --- | --- | --- |
 | Frontend | React 19 + TypeScript single-page app, served as static files: from S3 through CloudFront in AWS, by Apache httpd locally | `frontend/` |
-| Mobile apps | iOS and Android, one Expo (React Native, TypeScript) codebase; released to TestFlight and Play's internal testing, not deployed | `mobile/` |
+| Mobile apps | iOS and Android, one Expo (React Native, TypeScript) codebase; released to TestFlight and Play's internal testing, and on Google Play to the public; not deployed | `mobile/` |
 | Backend | Go on AWS Lambda behind API Gateway's HTTP API, also the OIDC client | `serverless/` |
 | Database | One DynamoDB table; DynamoDB Local in the tests and the end-to-end stack | — |
 | Identity provider | Google, and Apple in prod; a Keycloak container in development and tests | `keycloak/` |
