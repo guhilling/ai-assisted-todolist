@@ -15,12 +15,12 @@ what the App Store asks is below.
 Only the prod app goes public, `de.hilling.taskfest`; the qa app stays with testers
 ([The prod app is public on Google Play; qa stays with testers](../decisions/mobile-app.md#the-prod-app-is-public-on-google-play-qa-stays-with-testers)).
 
-Going public in each store is Gunnar's decision, and so are the listing's texts and screenshots
-and the answers about data, which are statements of Hilling IT GmbH. This page lists what each
-store asks for. The answers below were proposed by Claude, from the privacy policy and the code.
-Gunnar confirmed Play's on 2026-11-22, those for push (#277) on 2026-12-02, and changed the target
-audience on 2026-12-14, and declared the email address as shared with Gravatar on 2026-12-21.
-The App Store's are proposals still, for him to confirm.
+Going public in each store is Gunnar's decision, and so are the listing's texts and screenshots and
+the answers about data, which are statements of Hilling IT GmbH. This page lists what each store
+asks for. The answers below were proposed by Claude, from the privacy policy and the code. Gunnar
+confirmed Play's on 2026-11-22, those for push (#277) on 2026-12-02, and changed the target audience
+on 2026-12-14, and decided on 2026-12-21 to declare the email address as shared with Gravatar. The
+App Store's are proposals still, for him to confirm.
 
 ## What has to come first
 
@@ -295,10 +295,10 @@ collected here.
 
 **Gravatar**, which Apple counts too, since it asks for what third parties collect: a sign-in with
 Apple never brings a picture, so for every such account the backend looks for one at Gravatar by a
-hash of the address, and the phone loads it from there, which gives Gravatar its IP address
-(privacy policy, *Profile pictures*). That is the email address again, for App Functionality, and
-no tracking: the picture is shown to its owner only. Declared, as on Play (Gunnar, 2026-12-21,
-#608).
+hash of the address, and the phone loads it from there, which gives Gravatar its IP address (privacy
+policy, *Profile pictures*). That is the email address again, for App Functionality, and no
+tracking: the picture is shown to its owner only. To be declared, as on Play (Gunnar's decision,
+2026-12-21, #608).
 
 ### Age rating
 

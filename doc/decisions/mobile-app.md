@@ -323,12 +323,12 @@ built against, before any is out: an app shipped later in 1.x can rely on it fro
 *Superseded · 2026-10-10 · #269 · by [The prod app is public on Google Play; qa stays with testers](#the-prod-app-is-public-on-google-play-qa-stays-with-testers)*
 
 The app reached phones through TestFlight and Google Play internal testing only, not the public
-stores, in three variants installable side by side: `de.hilling.taskfest` against prod,
-`de.hilling.taskfest.qa` against qa, `de.hilling.taskfest.dev` against the local stack. The aim was
-the experience of building and shipping an app; since the build for testers is the one a store
-takes, a public release would be a decision, not a project. Gunnar took it in #608. Its paragraph
-on the developer accounts, Hilling IT GmbH's for both (#264), still holds and moved to the new
-decision.
+stores: `de.hilling.taskfest` against prod and `de.hilling.taskfest.qa` against qa, installable side
+by side, and beside them `de.hilling.taskfest.dev`, a local build against the local stack that no
+tester got. The aim was the experience of building and shipping an app; since the build for testers
+is the one a store takes, a public release would be a decision, not a project. Gunnar took it in
+#608. Its paragraph on the developer accounts, Hilling IT GmbH's for both (#264), still holds and
+moved to the new decision.
 
 
 ## Uploads with the plain tools: cloud signing on iOS, no stored Google key
