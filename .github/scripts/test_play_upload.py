@@ -95,6 +95,37 @@ class UploadTest(unittest.TestCase):
         self.assertEqual(len(api.calls), 4)
 
 
+class MappingTest(unittest.TestCase):
+    """R8's mapping file goes with the bundle, so Play's crash reports name the code (#819)."""
+
+    def test_is_uploaded_for_the_bundles_version_code_before_the_release(self):
+        api = FakePlay({"id": "e1"}, {"versionCode": 57}, {}, {}, {})
+        play.upload(api, PACKAGE, b"bundle", "1.4.0", mapping=b"mapping")
+        self.assertEqual(api.calls[2], (
+            "POST", f"{UPLOAD}/e1/apks/57/deobfuscationFiles/proguard?uploadType=media", b"mapping",
+            "application/octet-stream"))
+        self.assertEqual(api.calls[3][:2], ("PUT", f"{EDITS}/e1/tracks/internal"))
+
+    def test_goes_again_with_a_draft_in_its_new_edit(self):
+        draft_only = play.ApiError(400, "Only releases with status draft may be created on draft app.")
+        api = FakePlay({"id": "e1"}, {"versionCode": 57}, {}, {}, draft_only,
+                       {"id": "e2"}, {"versionCode": 57}, {}, {}, {})
+        play.upload(api, PACKAGE, b"bundle", "1.4.0", mapping=b"mapping")
+        self.assertEqual(api.calls[7][:3], (
+            "POST", f"{UPLOAD}/e2/apks/57/deobfuscationFiles/proguard?uploadType=media", b"mapping"))
+
+    def test_is_read_from_its_file_by_the_run(self):
+        with tempfile.TemporaryDirectory() as folder:
+            bundle, mapping = pathlib.Path(folder, "app.aab"), pathlib.Path(folder, "mapping.txt")
+            bundle.write_bytes(b"bundle")
+            mapping.write_bytes(b"mapping")
+            api = FakePlay({"id": "e1"}, {"versionCode": 57}, {}, {}, {})
+            with contextlib.redirect_stdout(io.StringIO()):
+                status = play.run(api, PACKAGE, bundle, "1.4.0", mapping)
+        self.assertEqual(status, 0)
+        self.assertEqual(api.calls[2][2], b"mapping")
+
+
 class MainTest(unittest.TestCase):
     """The first upload is a person's step, expected once per app: a warning, not a failed release."""
 

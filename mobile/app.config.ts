@@ -96,11 +96,12 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
       ],
       [
         'expo-build-properties',
-        // Only the dev build talks plain HTTP, to the end-to-end stack on localhost. R8 stays off,
-        // as it was up to Expo SDK 57: SDK 58's template turns it on for release builds, and
-        // whether every native module survives it is a change of its own (#673).
+        // Only the dev build talks plain HTTP, to the end-to-end stack on localhost. R8 shrinks and
+        // obfuscates every release build, as Google Play asks of a public app (#819); CI's Maestro
+        // flows run on such a build, so a class a native module needs and R8 removes shows there.
+        // Its mapping file goes to Play with each bundle (mobile-release.yml).
         {
-          android: { enableMinifyInReleaseBuilds: false, ...(dev ? { usesCleartextTraffic: true } : {}) },
+          android: { enableMinifyInReleaseBuilds: true, ...(dev ? { usesCleartextTraffic: true } : {}) },
           ios: {},
         },
       ],

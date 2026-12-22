@@ -93,7 +93,9 @@ jobs:
         id: apk
         uses: actions/cache@v6
         with:
-          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          path: |
+            mobile/android/app/build/outputs/apk/release/app-release.apk
+            mobile/android/app/build/outputs/mapping/release/mapping.txt
           key: ${{ steps.apk-key.outputs.key }}
       - uses: actions/setup-node@v7
         if: steps.apk.outputs.cache-hit != 'true'
@@ -138,6 +140,15 @@ jobs:
         with:
           name: taskfest-dev-apk
           path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 7
+      - name: Keep R8's mapping file
+        # To read a crash's stack trace from the emulator, which R8 has obfuscated (#819):
+        # retrace from Android's command-line tools, with this file.
+        uses: actions/upload-artifact@v7
+        with:
+          name: taskfest-dev-apk-mapping
+          path: mobile/android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
           retention-days: 7
 
   ios:

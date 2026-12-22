@@ -5,11 +5,12 @@ Uploads one Android App Bundle to Google Play and releases it to the internal te
 Run by mobile-release.yml, once per variant, after the signed bundle is built:
 
     python3 .github/scripts/play-upload.py --package de.hilling.taskfest.qa \\
-        --bundle app-release.aab --release-name 1.4.0
+        --bundle app-release.aab --mapping mapping.txt --release-name 1.4.0
 
-One edit of the app, as Play's publishing API wants it: open the edit, upload the bundle, put
-it on the internal track as the only release there, commit. Two refusals have a known cause and
-get a sentence instead of an error code:
+One edit of the app, as Play's publishing API wants it: open the edit, upload the bundle and R8's
+mapping file for it (#819), put it on the internal track as the only release there, commit. The
+mapping file is what lets Play name the code in a crash report of an obfuscated build. Two refusals
+have a known cause and get a sentence instead of an error code:
 
 - **Play has never had a build of the app.** The API cannot make an app's first upload; that one
   is made by hand in Play Console (doc/mobile/distribution.md), and every later one works. It is
@@ -85,19 +86,21 @@ def _message(text):
         return text
 
 
-def upload(api, package, bundle, release_name):
-    """Uploads the bundle and releases it on the internal track, as a draft if Play takes no more."""
+def upload(api, package, bundle, release_name, mapping=None):
+    """Uploads the bundle, and its mapping file if there is one, and releases it on the internal
+    track, as a draft if Play takes no more."""
     try:
-        return _release(api, package, bundle, release_name, "completed")
+        return _release(api, package, bundle, release_name, "completed", mapping)
     except ApiError as error:
         if error.status != 400 or DRAFT_ONLY not in error.message:
             raise
     # A new edit: the refused one may be gone, if it was the commit Play refused.
-    return _release(api, package, bundle, release_name, "draft")
+    return _release(api, package, bundle, release_name, "draft", mapping)
 
 
-def _release(api, package, bundle, release_name, status):
-    """One edit: open it, upload the bundle, make it the internal track's release, commit."""
+def _release(api, package, bundle, release_name, status, mapping):
+    """One edit: open it, upload the bundle and its mapping file, make it the internal track's
+    release, commit."""
     edits = f"{API}/{package}/edits"
     try:
         edit = api.request("POST", edits)["id"]
@@ -111,6 +114,10 @@ def _release(api, package, bundle, release_name, status):
     uploaded = api.request("POST", f"{UPLOAD_API}/{package}/edits/{edit}/bundles?uploadType=media",
                            bundle, "application/octet-stream")
     version_code = int(uploaded["versionCode"])
+    if mapping is not None:
+        # Play files a bundle's mapping under "apks" too.
+        api.request("POST", f"{UPLOAD_API}/{package}/edits/{edit}/apks/{version_code}"
+                    "/deobfuscationFiles/proguard?uploadType=media", mapping, "application/octet-stream")
     api.request("PUT", f"{edits}/{edit}/tracks/{TRACK}", {
         "track": TRACK,
         "releases": [{"name": release_name, "versionCodes": [str(version_code)], "status": status}],
@@ -128,10 +135,11 @@ def summary(package, release_name, result):
             "there by hand, and finish the app's setup tasks so the next release goes out by itself.")
 
 
-def run(api, package, bundle_path, release_name):
+def run(api, package, bundle_path, release_name, mapping_path=None):
     """Uploads and reports; the exit status. The first upload, a person's step, only warns."""
     try:
-        result = upload(api, package, bundle_path.read_bytes(), release_name)
+        result = upload(api, package, bundle_path.read_bytes(), release_name,
+                        mapping_path.read_bytes() if mapping_path else None)
     except FirstUploadByHand as error:
         line = str(error)
         print(f"::warning::{line}")
@@ -159,9 +167,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--package", required=True)
     parser.add_argument("--bundle", required=True, type=pathlib.Path)
+    parser.add_argument("--mapping", type=pathlib.Path, help="R8's mapping file for the bundle")
     parser.add_argument("--release-name", required=True)
     args = parser.parse_args()
-    return run(Play(os.environ["GOOGLE_ACCESS_TOKEN"]), args.package, args.bundle, args.release_name)
+    return run(Play(os.environ["GOOGLE_ACCESS_TOKEN"]), args.package, args.bundle, args.release_name,
+               args.mapping)
 
 
 if __name__ == "__main__":
