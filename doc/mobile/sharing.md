@@ -135,12 +135,12 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
   is the Android flows'. Nor could it be taken on to the form on a simulator (#814): taking the App
   Store's screenshots against the local stack (#813), a photo from Photos and a page from Safari
   reached the App Group and opened the app, but the board stayed and no form opened, with the app
-  running or started afresh, while on an iPhone the TestFlight build opens it with either. That
-  build differed in more than the device: the dev variant, with its own bundle id and App Group,
-  signed ad hoc with an App Group no provisioning profile backs, and an App Transport Security
-  exception for the stack. Which of these keeps the share from the app was not followed further. Its
-  screenshots, Maestro's debug output, the simulator's log for the share and any crash report of
-  TaskFest's are the `maestro-output-ios` artifact.
+  running or started afresh, while on an iPhone the TestFlight build opens it with either. The
+  simulator's build differed in more than the device: the dev variant, with its own bundle id and
+  App Group, signed ad hoc with an App Group no provisioning profile backs, and an App Transport
+  Security exception for the stack. Why no form opened there, and whether any of these is the
+  reason, was not followed further. Its screenshots, Maestro's debug output, the simulator's log for
+  the share and any crash report of TaskFest's are the `maestro-output-ios` artifact.
 - How that check copes with the simulator (#699): the simulator stumbles now and then, before any
   of TaskFest's code, and in a new way each month -- Maestro's driver starting too slowly or going
   away, Photos never finishing preparing the photo, Safari's share sheet staying blank, Maestro's
