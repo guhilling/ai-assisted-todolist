@@ -13,14 +13,14 @@ How a later release goes public is in
 what the App Store asks is below.
 
 Only the prod app goes public, `de.hilling.taskfest`; the qa app stays with testers
-([The prod app is public on Google Play; qa stays with testers](../decisions/mobile-app.md#the-prod-app-is-public-on-google-play-qa-stays-with-testers)).
+([The prod app goes public on both stores; qa stays with testers](../decisions/mobile-app.md#the-prod-app-goes-public-on-both-stores-qa-stays-with-testers)).
 
 Going public in each store is Gunnar's decision, and so are the listing's texts and screenshots and
 the answers about data, which are statements of Hilling IT GmbH. This page lists what each store
 asks for. The answers below were proposed by Claude, from the privacy policy and the code. Gunnar
 confirmed Play's on 2026-11-22, those for push (#277) on 2026-12-02, and changed the target audience
-on 2026-12-14, and decided on 2026-12-21 to declare the email address as shared with Gravatar. The
-App Store's are proposals still, for him to confirm.
+on 2026-12-14, and decided on 2026-12-21 to declare the email address as shared with Gravatar. On
+2026-12-22 he confirmed the App Store's and decided that the app goes public on iOS too.
 
 ## What has to come first
 
@@ -49,7 +49,7 @@ production release
 | Privacy policy | A public web page, in the listing and in the app | The documentation site's privacy policy, which the app's Account sheet links already ([account.md](account.md)) |
 | Ads | Whether the app shows ads | No |
 | Advertising ID | Whether the app uses it; asked of every app targeting API 33 or later | No |
-| App access | How a reviewer gets past the sign-in | A Google account of the company's own, for review only, its address and password entered in Play Console only, never in the repository (see below) |
+| Sign-in details (*App access* before) | How a reviewer gets past the sign-in | A Google account of the company's own, for review only, its address and password entered in Play Console only, never in the repository (see below) |
 | Target audience | The age groups the app is for | 13 and over: a group under 13 would bring Play's Families policy, and a task list is not made for children. Play warns that some countries count 13 to 15 as children too, and leaves their law to the developer: see below. It is no age gate: anyone can still install the app |
 | Appeal to children | Whether the app could appeal to children by accident | No: a task list in plain colours, with no games or characters. The mark's panda is the one thing a reviewer could read otherwise |
 | Content rating | The rating questionnaire | No violence, no gambling, nothing shared between users, no location shared: the lowest rating in every region |
@@ -72,8 +72,12 @@ So the review account has no 2-step verification, and its password does not expi
 website is open to everyone (#607), it need not be one of the Google console's test users.
 
 Google may still challenge a sign-in from a device or place it does not know, and the help pages
-we read name no way to turn that off. Should a review fail because of it, the sign-in details can
-be changed in Play Console and the app sent for review again
+we read name no way to turn that off. It did, during the review of 1.9.4's promotion (2026-12-22):
+Google blocked sign-ins with the account's right password and sent security alerts to its recovery
+address, most likely the reviewers'. Since any Google account can sign in, the sign-in details
+therefore end with "Any Google account can sign in. If Google blocks the one provided, please use
+your own.", so that a blocked review account does not stop a review. Should a review fail anyway,
+the sign-in details can be changed in Play Console and the app sent for review again
 ([prepare your app for review](https://support.google.com/googleplay/android-developer/answer/9859455)).
 
 Gunnar's steps, before the app is submitted for production:
@@ -82,7 +86,7 @@ Gunnar's steps, before the app is submitted for production:
 2. Sign in to TaskFest on prod with it once, and add a few sample tasks for the reviewer to see.
 3. Sign in with it on another device too, to see whether Google challenges it.
 4. Enter its address and password, with instructions in English, in Play Console under *App content
-   → App access* (*Sign-in details* in Google's newer help), and nowhere else.
+   → Sign-in details* (*App access* before), and nowhere else, with the sentence above.
 5. Keep it working after the release: a changed password goes into Play Console too.
 
 The account deletion policy asks for both ways because the app lets a person create an account:
@@ -164,6 +168,15 @@ reads 8:00, the reminder having come late.
 Both listings link the terms of service ([terms.md](../terms.md)) beside the privacy policy, in the
 full description: Play has no field of its own for them.
 
+The description's closing note no longer calls TaskFest a "demonstration" or says there is "no
+promise that it is available" (Gunnar, 2026-12-22): it calls it a free, non-commercial project,
+built with the help of AI, and leaves what it promises to the terms, which are unchanged. The App
+Store's Guideline 2.2 asked for that (below), and both stores' texts say the same. They speak of a
+*device* rather than a phone, since the App Store's is the iPad's listing too (Gunnar, 2026-12-22);
+Play's short description keeps its phone. On Play the new texts take effect once Gunnar enters them
+in both languages under *Main store listing* and Google has reviewed the change: the first of his
+steps for iOS below.
+
 ## Permissions on the listing
 
 `SYSTEM_ALERT_WINDOW` comes with Expo's template, and the listing would show it as drawing over
@@ -179,9 +192,9 @@ The storage permissions are for Android 12 and older only (`maxSdkVersion` 32).
 ## iOS: App Store
 
 Sign in with Apple has been in the app since #281 and on prod since #642 (both 2026-11-29), so
-Guideline 4.8 is met, and the iOS app can follow Android. The answers below are Claude's
-proposals, from the privacy policy, the code and the Play answers above, for Gunnar to confirm or
-change.
+Guideline 4.8 is met, and the iOS app can follow Android. The answers below were Claude's
+proposals, from the privacy policy, the code and the Play answers above; Gunnar confirmed them and
+decided to go public on iOS on 2026-12-22.
 
 ### What has to come first
 
@@ -195,13 +208,14 @@ change.
 - **Export compliance** needs no answer: the app declares that it uses no non-exempt encryption
   ([distribution.md](distribution.md)).
 - **The app's name.** The App Store record is called "TaskFest AI Demo", as the Play app was until
-  Gunnar renamed it in December 2026 (#608). A name on the App Store belongs to one app only;
-  whether "TaskFest" is free shows when it is entered under *App Information*. Gunnar's decision.
+  Gunnar renamed it in December 2026 (#608). It becomes "TaskFest" (Gunnar, 2026-12-21). A name on
+  the App Store belongs to one app only; whether "TaskFest" is free shows when it is entered under
+  *App Information*.
 - **Not a demo, to App Review.** Guideline 2.2 says demos, betas and trial versions do not belong
   on the App Store. "Demo" in the name, and the description's "non-commercial demonstration" with
   "no promise that it is available", invite that reading, though the app is complete and free.
-  Claude's proposal: the name "TaskFest", and the description's note saying what TaskFest is
-  without the word, the terms keeping what they say about availability. Gunnar's decision.
+  So the name is "TaskFest", and the description's note says what TaskFest is without the word,
+  on Play too, the terms keeping what they say about availability (Gunnar, 2026-12-21 and 22).
 - **Trader status** under the EU's Digital Services Act: App Store Connect asks it once per account,
   under *Business*, and without it the app is not distributed in the EU. Play's answer was trader
   (#608, 2026-12-14); the same here, which shows the company's address, phone and email on the EU
@@ -215,17 +229,17 @@ change.
 the rest. English is the primary language and German a localization, each with its own texts and
 screenshots, as on Play.
 
-| Field | What App Store Connect takes | Proposal |
+| Field | What App Store Connect takes | Answer |
 | --- | --- | --- |
 | Name | 30 characters, unique on the App Store | "TaskFest", see above |
 | Subtitle | 30 characters, optional | "Tasks with dates and reminders"; German "Aufgaben, Termine, Erinnerung" |
-| Description | 4,000 characters | A copy of `full-description.txt` in a file of its own, with the sign-in sentence for iOS, "You sign in with your Google account or your Apple Account." / "Du meldest dich mit deinem Google-Konto oder deinem Apple Account an.", and the note without "demonstration" (above) |
+| Description | 4,000 characters | `mobile/assets/store/<en, de>/ios/description.txt`: Play's `full-description.txt` with the sign-in sentence for iOS, "You sign in with your Google account or your Apple Account." / "Du meldest dich mit deinem Google-Konto oder deinem Apple Account an." A change to one changes the other |
 | Keywords | 100 characters, comma-separated, not repeating the name or the category | "to-do,todo,tasks,task list,reminder,due date,planner,checklist,organizer,deadline,time zone"; German "Aufgaben,To-do,Aufgabenliste,Erinnerung,Termin,Fälligkeit,Planer,Checkliste,Zeitzone" |
-| Support URL | Required: a page with a way to reach the developer | Gunnar's choice; the privacy policy's contact address on a page of its own would do |
+| Support URL | Required: a page with a way to reach the developer | hilling.it's contact page, with the address and a form: <https://www.hilling.it/en/kontakt/>; German <https://www.hilling.it/kontakt/> (Gunnar, 2026-12-21) |
 | Privacy Policy URL | Required | The documentation site's privacy policy, as on Play |
 | Category | Primary, and an optional secondary one | Productivity, no secondary |
 | Copyright | Shown on the listing | "2026 Hilling IT GmbH" |
-| Content rights | Whether the app contains, shows or accesses third-party content, and if so, whether it has the rights | Yes, with the rights: the only such content is each person's own picture, loaded from Google or Gravatar, where they put it, and shown to them alone. Gunnar's to confirm |
+| Content rights | Whether the app contains, shows or accesses third-party content, and if so, whether it has the rights | Yes, with the rights: the only such content is each person's own picture, loaded from Google or Gravatar, where they put it, and shown to them alone |
 | Price and availability | Price tier, countries and regions | Free, everywhere but China mainland, where an app needs a government filing number (ICP) |
 | iPhone screenshots | 1 to 10, the 6.9-inch size: 1320 × 2868, 1290 × 2796 or 1260 × 2736 portrait; JPEG or PNG without alpha | `mobile/assets/store/<en, de>/ios/iphone-1-board.png` to `iphone-5-dark.png`, in this order: the Play listing's six but the share, taken again on iOS (below) |
 | iPad screenshots | The 13-inch size, 2064 × 2752 or 2048 × 2732, only for an app that runs on iPad | `mobile/assets/store/<en, de>/ios/ipad-1-board.png` to `ipad-5-dark.png`, the same five |
@@ -318,30 +332,32 @@ Play. A reviewer may also use *Sign in with Apple* with an Apple Account of thei
 person is Gunnar, with a phone number App Review can call; the notes, in English:
 
 ```text
-TaskFest signs in with Google or with Apple. The sign-in details above are a Google account made for review. It has no 2-step verification and works anywhere. You can also use "Sign in with Apple" with any Apple Account.
+TaskFest signs in with Google or with Apple. The sign-in details above are a Google account made for review. It has no 2-step verification. Any Google account can sign in, so if Google blocks the one provided, please use your own. You can also use "Sign in with Apple" with any Apple Account.
 
 1. Open the app and tap "Sign in with Google".
 2. Sign in with the account above in the sheet that opens.
-3. The board opens, with sample tasks. Every feature is available from there; nothing is paid for or locked.
+3. The board opens, with sample tasks; with an account of your own that is new to TaskFest, it opens empty. Every feature is available from there; nothing is paid for or locked.
 
 To add a task, tap "Add a task". To attach a file, tap a task and scroll down to "Choose a file". To sign out or to delete the account's data, tap the round avatar at the top right: the account's picture, or its initials. If you delete it, signing in again starts with an empty board; please add a task of your own then.
 ```
 
 Play's review uses the same account, and the notes invite a reviewer to delete its data, so the
-sample tasks may be gone by the time App Review signs in.
+sample tasks may be gone by the time App Review signs in. Google may block the account's sign-in
+from App Review's devices as it did Play's (above), hence the way around it in the notes.
 
 The version is released by hand after approval (*Manually release this version*), so the public
 release is a step of its own, as on Play.
 
 ### Steps
 
-Claude's, in a pull request before the submission: the iOS description, in a file of its own, and
-the support page, should Gunnar choose one. The screenshots are taken (above).
+Claude's are done: the screenshots (#813) and the iOS description, in a file of its own. The
+support URL is hilling.it's, so TaskFest has no support page of its own.
 
-Gunnar's:
+Gunnar's, after entering the description's new text on Play too, in English and German, and
+sending that change for review (above):
 
 1. Decide: going public on iOS, the app's name and the description's note (Guideline 2.2), the
-   support URL, and the answers on this page.
+   support URL, and the answers on this page. Done (2026-12-21 and 22).
 2. Check the trader status under *Business* in App Store Connect.
 3. Enter *App Information*: name, subtitle, category, content rights, age rating, privacy policy
    URL, and *App Privacy*, then *Publish* the privacy answers.

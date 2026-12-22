@@ -732,33 +732,12 @@ again whenever the layout changes (#810).
 
 ## The prod app is public on Google Play; qa stays with testers
 
-*Accepted · 2026-12-22 · #608*
+*Superseded · 2026-12-22 · #608 · by [The prod app goes public on both stores; qa stays with testers](#the-prod-app-goes-public-on-both-stores-qa-stays-with-testers)*
 
-**Decision** (Gunnar, #608). The prod app, `de.hilling.taskfest`, is on Google Play's production
-track for anyone, as **TaskFest**, offered by Hilling IT GmbH as a trader. Every final release
-still goes to Play's internal testing and to TestFlight first, as before, and a build reaches the
-public only when Gunnar promotes it to production in Play Console, which Google reviews again
-([distribution.md](../mobile/distribution.md#to-the-public-on-google-play)). The qa and dev
-variant stays with testers, installable beside the prod app as before, and dev remains a build
-for the local stack. On iOS the prod app stays
-on TestFlight until Gunnar decides on the App Store
-([public-release.md](../mobile/public-release.md#ios-app-store)).
-
-**Developer accounts: organization, for both.** Apple and Google accounts are opened for
-**Hilling IT GmbH**, which has a D-U-N-S number, so the stores name the company as the seller
-(Gunnar, #264, 10 October 2026). An organization account on Google Play is also exempt from the
-closed test of 12 testers for 14 days that a personal one needs before a public release.
-
-**Why.** Gunnar wanted at least one of the apps in a public store (2026-11-15). Android went first
-because it was ready first: the organization account needed no closed test, while the App Store
-wanted Sign in with Apple beside Google's sign-in (Guideline 4.8), which came with #281 and #642 on
-2026-11-29. iOS now waits only for Gunnar's decisions on its listing (#608).
-
-**Cost.** The listing's statements are the company's and are kept true: the data safety form, the
-content rating's questionnaire (IARC asks for it again when the app's content changes) and the
-texts, in English and German, with their screenshots. A release is public only after a promotion
-and Google's review of it, so the public app lags the website and the testers by a step of
-Gunnar's.
+The prod app went public on Google Play, as TaskFest, offered by Hilling IT GmbH as a trader; every
+release still went to the testers first and reached the public only by Gunnar's promotion and
+Google's review. qa and dev stayed with testers, and on iOS the prod app stayed on TestFlight until
+Gunnar decided on the App Store, which he did the same day.
 
 ## Android's release builds are shrunk and obfuscated by R8
 
@@ -792,3 +771,36 @@ tried by hand on the internal track before a build with R8 is promoted to produc
 **Cost.** A class a native module reaches by reflection, and that ships no keep rule of its own,
 fails only in a release build, and only where the flows do not reach: that is what the try by hand
 is for.
+
+## The prod app goes public on both stores; qa stays with testers
+
+*Accepted · 2026-12-22 · #608*
+
+**Decision** (Gunnar, #608). The prod app, `de.hilling.taskfest`, goes public on Google Play and on
+the App Store, as **TaskFest**, offered by Hilling IT GmbH as a trader. On Play it is public since
+Google's review of v1.9.2; on the App Store it will be once App Review approves it and Gunnar
+releases the version by hand ([public-release.md](../mobile/public-release.md#ios-app-store)). Every final
+release still goes to Play's internal testing and to TestFlight first, as before, and a build
+reaches the public only when Gunnar promotes it to Play's production track, or submits it on App
+Store Connect, and the store reviews it
+([distribution.md](../mobile/distribution.md#to-the-public-on-google-play)). The qa variant stays
+with testers, installable beside the prod app as before, and dev remains a build for the local
+stack, which no tester gets.
+
+**Developer accounts: organization, for both.** Apple and Google accounts are opened for
+**Hilling IT GmbH**, which has a D-U-N-S number, so the stores name the company as the seller
+(Gunnar, #264, 10 October 2026). An organization account on Google Play is also exempt from the
+closed test of 12 testers for 14 days that a personal one needs before a public release.
+
+**Why.** Gunnar wanted at least one of the apps in a public store (2026-11-15). Android went first
+because it was ready first: the organization account needed no closed test, while the App Store
+wanted Sign in with Apple beside Google's sign-in (Guideline 4.8), which came with #281 and #642 on
+2026-11-29. With the App Store's answers settled, Gunnar decided on 2026-12-22 that iOS follows.
+To App Review the app is no demo (Guideline 2.2): its name is "TaskFest", and both stores'
+descriptions call it a free, non-commercial project rather than a demonstration.
+
+**Cost.** The listings' statements are the company's and are kept true on both stores: Play's data
+safety form and Apple's privacy labels, the content ratings' questionnaires (IARC asks again when
+the app's content changes), and the texts, in English and German, with their screenshots. A
+release is public only after a store's review of it, so the public apps lag the website and the
+testers by a step of Gunnar's, on each store.

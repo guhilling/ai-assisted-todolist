@@ -1,0 +1,35 @@
+TaskFest ist deine eigene, kleine Aufgabenliste. Schreib auf, was zu tun ist, bis wann und wie wichtig es ist, und sieh, was als Nächstes kommt: heute, morgen, diese Woche und später.
+
+Planen
+• Ein Fälligkeitsdatum mit einem Tippen, oder ein beliebiger Tag aus dem Kalender
+• Eine Uhrzeit, wenn eine Aufgabe eine hat
+• Eine Zeitzone, für den Anruf, der um 18:00 Uhr in Tokio ist, wo immer du gerade bist
+• Wichtigkeit auf einen Blick, und überfällige Termine in Rot
+
+Anhängen
+• Fotos, Bilder und PDFs, bis zu zwei pro Aufgabe
+• Vorschaubilder in der Liste, auch ohne Verbindung
+
+Erinnern
+• Eine Erinnerung gegen 8:00 Uhr an Tagen, an denen Aufgaben fällig sind, und eine zur Uhrzeit einer Aufgabe
+• Eine Erinnerung sagt, wie viele Aufgaben fällig sind, nie welche: Dein Sperrbildschirm verrät nichts
+• Eine Aufgabe, die du auf der Website oder einem anderen deiner Geräte änderst, kommt als Benachrichtigung, die sie nennt; Erinnerungen sagen weiterhin nur, wie viele
+• Erinnerungen plant dein Gerät selbst, niemand schickt sie dir
+
+Sammeln
+• Teile einen Link, einen Text, ein Foto oder ein PDF aus einer anderen App und beginne damit eine Aufgabe
+• Dieselbe Liste auf deinem Gerät und unter taskfest.cloud.hilling.de
+• Die zuletzt geladene Liste bleibt auch ohne Verbindung lesbar
+
+Privat
+• Niemand außer dir kann deine Aufgaben in der App sehen
+• Keine Werbung, kein Tracking, keine Analysewerkzeuge in der App
+• Dein Konto löschst du jederzeit in der App, mit seinen Aufgaben und Dateien
+
+TaskFest spricht Deutsch und Englisch und folgt dem hellen oder dunklen Design deines Geräts. Du meldest dich mit deinem Google-Konto oder deinem Apple Account an.
+
+Bitte beachte: TaskFest ist ein kostenloses, nichtkommerzielles Projekt der Hilling IT GmbH, mit Hilfe von KI gebaut, und der Quellcode ist offen. Was TaskFest zusagt und was nicht, steht in den Nutzungsbedingungen: Bewahre nichts darin auf, worauf du nicht verzichten kannst, und gib bitte nichts Vertrauliches ein. Ein Konto fasst bis zu 500 Aufgaben und fünf Dateien von je höchstens 10 MB.
+
+Datenschutzerklärung: https://taskfest-docs.cloud.hilling.de/doc/datenschutz.html
+Nutzungsbedingungen: https://taskfest-docs.cloud.hilling.de/doc/nutzungsbedingungen.html
+Quellcode: https://github.com/guhilling/ai-assisted-todolist
