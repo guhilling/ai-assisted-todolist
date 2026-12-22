@@ -243,10 +243,10 @@ shows. Where they differ from Play's:
 - **The reminder** is a real one on the lock screen, at the clock's own time, rather than the
   08:00 summary: the Simulator's clock is the Mac's. Apple's own wallpaper stays, undimmed.
 - **The share is left out.** In the Simulator the extension keeps the file in the App Group and
-  opens the app, but the app never picks the share up (#814), so the form it opens cannot be
-  shown. What can be is iOS's share sheet over Photos, TaskFest among its apps: Apple's screen,
-  with no part of TaskFest's but its icon, which Guideline 2.3.3's "the app in use" speaks
-  against, and some of its words stayed English in German.
+  opens the app, but the app never picks the share up there, unlike on an iPhone (#814), so the
+  form it opens cannot be shown. What can be is iOS's share sheet over Photos, TaskFest among its
+  apps: Apple's screen, with no part of TaskFest's but its icon, which Guideline 2.3.3's "the app
+  in use" speaks against, and some of its words stayed English in German.
 - **The status bar** reads 10:00 on the iPhone; the iPad's shows its date too, and the Simulator
   names the wrong weekday for an override, so it keeps the real time there.
 - **The reminders are JPEG**, their wallpaper's gradients being 5 MB as PNG; the rest are PNG,
