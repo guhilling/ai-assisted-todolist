@@ -17,7 +17,7 @@ GitHub Release exists, so a release that fails on the way never reaches a phone:
 | Job | What it does |
 | --- | --- |
 | `numbers` | Refuses a tag without a GitHub Release; the version from the tag (`1.4.0`), and the build number: minutes since 2026-01-01 UTC |
-| `android` (qa, prod) | `expo prebuild`, a bundle signed with the upload key, kept as the run's artifact for 30 days, then uploaded to Play's internal track by `.github/scripts/play-upload.py` |
+| `android` (qa, prod) | `expo prebuild`, a bundle shrunk and obfuscated by R8, with R8's mapping file inside it for Play's crash reports (#819), signed with the upload key, kept as the run's artifact for 30 days, then uploaded to Play's internal track by `.github/scripts/play-upload.py` |
 | `ios` (qa, prod) | `expo prebuild`, an unsigned archive signed ad hoc with the App Group, then `xcodebuild -exportArchive`, which signs with Apple's cloud-managed distribution certificate: once to an `.ipa` that must still carry the App Group, then again to upload to App Store Connect |
 
 - **The build number counts minutes, not runs.** Each store wants it to rise with every upload,

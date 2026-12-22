@@ -18,11 +18,11 @@ describe('the app’s Android permissions', () => {
 })
 
 describe('the app’s Android release build', () => {
-  it('is not minified, as up to Expo SDK 57, whose template had R8 off (#673)', () => {
+  it('is shrunk and obfuscated by R8, as Google Play asks of a public app (#819)', () => {
     const plugins = appConfig({ config: {} } as ConfigContext).plugins ?? []
     const buildProperties = plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-build-properties')
 
-    expect(buildProperties?.[1]).toMatchObject({ android: { enableMinifyInReleaseBuilds: false } })
+    expect(buildProperties?.[1]).toMatchObject({ android: { enableMinifyInReleaseBuilds: true } })
   })
 })
 

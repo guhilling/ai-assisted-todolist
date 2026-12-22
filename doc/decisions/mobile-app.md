@@ -607,23 +607,12 @@ schedules every reminder again.
 
 ## Android's release builds stay without R8
 
-*Accepted · 2026-11-23 · #673*
+*Superseded · 2026-11-23 · #673 · by [Android's release builds are shrunk and obfuscated by R8](#androids-release-builds-are-shrunk-and-obfuscated-by-r8)*
 
-**Decision.** `expo-build-properties` sets `android.enableMinifyInReleaseBuilds` to `false`, as it
-was up to Expo SDK 57. SDK 58's template turns R8 on for release builds, which shrinks and
-obfuscates the code. `mobile/src/appConfig.test.ts` checks it. Claude's decision, as part of the
-SDK 58 update.
-
-**Why.** The update should change nothing the app does. A native module that reaches its classes
-by reflection, Google's sign-in or Nitro, may fail only in a release build with R8, and only on a
-path Maestro does not cover: a crash the stores' users would find first.
-
-**Rejected:**
-- *R8 on with the update*: two changes in one, and a failure of the second would look like one of
-  the first.
-
-**Cost.** The APK stays as large as before, and its code readable to whoever unpacks it, which it
-was already. Turning R8 on is a change of its own, with keep rules where a module needs them.
+`expo-build-properties` kept `android.enableMinifyInReleaseBuilds` off through the SDK 58 update,
+whose template turned R8 on, so that the update changed nothing the app does: a native module that
+reaches its classes by reflection may fail only in a release build with R8. Turning it on was to be
+a change of its own, which #819 made once Google Play asked for it.
 
 
 ## Exact alarms are offered once, after the reminders are on
@@ -770,3 +759,36 @@ content rating's questionnaire (IARC asks for it again when the app's content ch
 texts, in English and German, with their screenshots. A release is public only after a promotion
 and Google's review of it, so the public app lags the website and the testers by a step of
 Gunnar's.
+
+## Android's release builds are shrunk and obfuscated by R8
+
+*Accepted · 2026-12-22 · #819*
+
+**Decision.** `expo-build-properties` sets `android.enableMinifyInReleaseBuilds` to `true`, so R8
+shrinks, optimises and obfuscates the code of every Android release build, and
+`mobile/src/appConfig.test.ts` checks it (Gunnar, #819). Its mapping file needs no step of its own:
+Android's Gradle plugin puts it into the bundle, as
+`BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`, and Google Play reads it from
+there. Resources are not shrunk
+(`enableShrinkResourcesInReleaseBuilds`): Play does not ask for it, and React Native reaches some
+resources by name.
+
+**Why.** Once the app was public, Play Console flagged its code optimisation, obfuscation at 1 %
+against a threshold of 25 %, below which it "may impact your visibility and publishing
+capabilities on Google Play", and warned that no deobfuscation file came with the bundle, as none
+could without R8.
+
+**How a missing keep rule is caught.** *CI: Mobile app* runs its Android Maestro flows on a
+release APK, so R8 has processed what they run; with R8 turned on, every flow passed without a
+rule of the app's own, the native modules bringing theirs. The flows sign in through Keycloak,
+though, not Google, and send no push, so Google's sign-in through Nitro and Firebase Messaging are
+tried by hand on the internal track before a build with R8 is promoted to production.
+
+**Rejected:**
+- *Uploading the mapping file through Play's API besides* (`deobfuscationFiles`), and keeping it
+  as an artifact of the release run and of CI: the bundle already carries it, and a class R8
+  removed fails under its own name, which a reflective lookup still has.
+
+**Cost.** A class a native module reaches by reflection, and that ships no keep rule of its own,
+fails only in a release build, and only where the flows do not reach: that is what the try by hand
+is for.
