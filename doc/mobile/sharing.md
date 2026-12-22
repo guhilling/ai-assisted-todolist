@@ -135,7 +135,7 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
   is the Android flows'. Nor could it be taken on to the form on a simulator (#814): taking the App
   Store's screenshots against the local stack (#813), a photo from Photos and a page from Safari
   reached the App Group and opened the app, but the board stayed and no form opened, with the app
-  running or started afresh, while on an iPhone the TestFlight build opens it with a photo. That
+  running or started afresh, while on an iPhone the TestFlight build opens it with either. That
   build differed in more than the device: the dev variant, with its own bundle id and App Group,
   signed ad hoc with an App Group no provisioning profile backs, and an App Transport Security
   exception for the stack. Which of these keeps the share from the app was not followed further. Its
@@ -171,5 +171,5 @@ go when the share's form is closed, with their folders (`releaseShared` in `Main
   later if it must: the reminders' requests take turns, so it cannot undo the next session's. The
   simulator's log has `usernotificationsd` too, should it come again.
 - Still tried by hand, on TestFlight: text shared on an iPhone, and a share taken on to the board
-  signed in. A photo shared from Photos opens the form with it, also when the app was closed
-  before (Gunnar, 2026-12-22, #814).
+  signed in. A photo shared from Photos and a page from Safari each open the form with it, also when
+  the app was closed before (Gunnar, 2026-12-22, #814).
