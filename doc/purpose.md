@@ -79,5 +79,6 @@ due. Where there is no GitHub CLI, it says nothing; where the CLI fails, one lin
 
 No user registration, no password handling, no roles or permissions beyond ownership, and no
 multi-tenancy. It runs on AWS, in a `qa` and a `prod` environment
-([deployment](deployment/index.md)), and the apps reach testers through TestFlight and Play's
-internal testing ([distribution](mobile/distribution.md)), not the stores' public listings.
+([deployment](deployment/index.md)). The apps reach testers through TestFlight and Play's
+internal testing, and the Android app is public on Google Play too
+([distribution](mobile/distribution.md)); the App Store is still to come.

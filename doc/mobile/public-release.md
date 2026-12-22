@@ -1,10 +1,10 @@
 # Public store release
 
-What it took to move the app from testers only to the stores' public listings (#608): Android
-first, on Play's production track; then iOS, since Sign in with Apple (#281) is done. App Store
-Review Guideline 4.8 asks an app with Google's sign-in to offer a login service with privacy
-features beside it, limited data and a private email address among them, and Sign in with Apple
-is that service.
+What it takes to move the app from testers only to the stores' public listings (#608): Android
+first, on Play's production track, which is done; then iOS, since Sign in with Apple (#281) is done.
+App Store Review Guideline 4.8 asks an app with Google's sign-in to offer a login service with
+privacy features beside it, limited data and a private email address among them, and Sign in with
+Apple is that service.
 
 **Android is public** since Google's review of the production release, v1.9.2, which Gunnar sent
 on 2026-12-14: [TaskFest on Google Play](https://play.google.com/store/apps/details?id=de.hilling.taskfest).
@@ -19,7 +19,8 @@ Going public in each store is Gunnar's decision, and so are the listing's texts 
 and the answers about data, which are statements of Hilling IT GmbH. This page lists what each
 store asks for. The answers below were proposed by Claude, from the privacy policy and the code.
 Gunnar confirmed Play's on 2026-11-22, those for push (#277) on 2026-12-02, and changed the target
-audience on 2026-12-14. The App Store's are proposals still, for him to confirm.
+audience on 2026-12-14, and declared the email address as shared with Gravatar on 2026-12-21.
+The App Store's are proposals still, for him to confirm.
 
 ## What has to come first
 
@@ -296,7 +297,8 @@ collected here.
 Apple never brings a picture, so for every such account the backend looks for one at Gravatar by a
 hash of the address, and the phone loads it from there, which gives Gravatar its IP address
 (privacy policy, *Profile pictures*). That is the email address again, for App Functionality, and
-no tracking: the picture is shown to its owner only. Gunnar's decision, with Play's (above).
+no tracking: the picture is shown to its owner only. Declared, as on Play (Gunnar, 2026-12-21,
+#608).
 
 ### Age rating
 
@@ -339,7 +341,7 @@ the support page, should Gunnar choose one. The screenshots are taken (above).
 Gunnar's:
 
 1. Decide: going public on iOS, the app's name and the description's note (Guideline 2.2), the
-   support URL, Gravatar's declaration, and the answers on this page.
+   support URL, and the answers on this page.
 2. Check the trader status under *Business* in App Store Connect.
 3. Enter *App Information*: name, subtitle, category, content rights, age rating, privacy policy
    URL, and *App Privacy*, then *Publish* the privacy answers.

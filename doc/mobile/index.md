@@ -23,5 +23,5 @@ A change to a task on one device reaches the user's others as a push, in the qa 
 - [Due-day reminders](reminders.md) — the 08:00 reminder, and asking for its permission
 - [Push](push.md) — changes from the user's other devices: registering, the shared offer, a push
   arriving or tapped
-- [Distribution to testers](distribution.md) — what a release uploads, and the accounts and keys behind it
+- [Distribution: testers, and the public on Play](distribution.md) — what a release uploads, how a build goes public on Play, and the accounts and keys behind it
 - [Public store release](public-release.md) — what Play and the App Store ask before the app is public, with the answers

@@ -224,8 +224,9 @@ Gunnar's. Once a build has been tried on internal testing:
 
 1. Play Console → TaskFest → *Test and release → Testing → Internal testing*, the *Releases* tab.
 2. The release to go public, *Promote release → Production*.
-3. On the release's page the build is taken over as it is. The release notes are what Play shows
-   as *What's new*, in English and German; the rollout stays at 100 %.
+3. On the release's page the build is taken over as it is. The release notes are typed in here,
+   in English and German: Play shows them as *What's new*, and the upload leaves the internal
+   release without any. The rollout stays at 100 %.
 4. *Next*, check the summary, *Save*.
 5. *Publishing overview → Send changes for review*. With managed publishing on, *Publish* once it
    is approved.
