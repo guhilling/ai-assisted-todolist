@@ -959,6 +959,19 @@ def build_landing(site: pathlib.Path, versions: list[tuple[str, str]]) -> None:
         f'<span>{html.escape(text)}</span></a>'
         for name, href, text in cards
     )
+    # The apps themselves, before every way into how they are made: as wide as the cards together,
+    # on the mint of the logo's tile. iOS joins once the App Store has the app (#608).
+    apps = [
+        ("On the web", "https://taskfest.cloud.hilling.de/"),
+        ("Android app on Google Play", "https://play.google.com/store/apps/details?id=de.hilling.taskfest"),
+    ]
+    apps_html = (
+        '<div class="card card--apps"><strong>Use TaskFest</strong>'
+        "<span>The task list itself, free, in English and German.</span>"
+        '<p class="card__links">'
+        + "".join(f'<a href="{href}">{html.escape(name)}</a>' for name, href in apps)
+        + "</p></div>"
+    )
     # The one page here Gunnar writes himself, rather than with Claude (#643), and the person
     # behind the project, beside what the project is (#646).
     author = (
@@ -979,6 +992,7 @@ def build_landing(site: pathlib.Path, versions: list[tuple[str, str]]) -> None:
       {author}
     </div>
     <div class="cards">
+      {apps_html}
       {card_html}
     </div>
     <div class="prose">

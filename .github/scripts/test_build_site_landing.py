@@ -31,6 +31,21 @@ class LandingTest(unittest.TestCase):
         self.assertRegex(author.group(2), r'<img src="doc/images/gunnar-hilling.jpg" alt="Gunnar Hilling"')
         self.assertIn("<span>My contribution</span>", author.group(2))
 
+    def test_leads_to_the_apps_above_the_other_ways_in(self):
+        cards = self.landing[self.landing.index('<div class="cards">'):]
+        apps = re.search(r'<div class="card card--apps">(.*?)</div>', cards, re.DOTALL)
+        self.assertIsNotNone(apps)
+        self.assertLess(cards.index('class="card card--apps"'), cards.index('<a class="card'))
+        links = re.findall(r'<a [^>]*href="([^"]*)"', apps.group(1))
+        self.assertEqual(["https://taskfest.cloud.hilling.de/",
+                          "https://play.google.com/store/apps/details?id=de.hilling.taskfest"], links)
+
+    def test_opens_the_apps_in_a_new_tab_as_any_other_site(self):
+        apps = re.search(r'<div class="card card--apps">(.*?)</div>', self.landing, re.DOTALL).group(1)
+        for link in re.findall(r'<a [^>]*>', apps):
+            self.assertIn('class="external"', link)
+            self.assertIn('target="_blank"', link)
+
     def test_puts_the_photo_after_the_project_not_inside_it(self):
         hero = self.landing[self.landing.index('<div class="hero">'):self.landing.index('<div class="cards">')]
         self.assertRegex(hero, r'(?s)<div class="hero__project">.*?<h1>.*?</div>\s*<a class="hero__author"')

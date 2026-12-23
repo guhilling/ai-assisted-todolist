@@ -19,6 +19,12 @@
   --accent-soft: #f2f2f2; /* surface */
   /* colours:light:end */
   --shadow: 0 1px 2px rgb(16 24 32 / 6%), 0 8px 24px rgb(16 24 32 / 5%);
+  /* The logo's tile (doc/images/generate.py, MINT), behind the apps' card in both themes, as the
+     tile stays mint on a dark page; so the card keeps the light theme's text on it. */
+  --mint: #e9f5e1;
+  --on-mint: #000000;
+  --on-mint-muted: #656565;
+  --on-mint-accent: #0067a6;
   --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
     sans-serif;
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
@@ -334,6 +340,17 @@ pre code { padding: 0; background: none; border: 0; white-space: pre; }
 .card.external strong::after { content: "\202F\2197"; content: "\202F\2197" / ""; font-size: 0.8em; }
 .card strong { display: block; font-size: 1.02rem; margin-bottom: 0.2rem; }
 .card span { color: var(--muted); font-size: 0.92rem; line-height: 1.5; display: block; }
+/* The apps (#608): a card as wide as the row beneath it, with a link per app rather than being one
+   link itself. */
+.card--apps {
+  grid-column: 1 / -1;
+  background: var(--mint);
+  color: var(--on-mint);
+}
+.card--apps:hover { border-color: var(--border); transform: none; box-shadow: none; }
+.card--apps span { color: var(--on-mint-muted); }
+.card__links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; margin: 0.6rem 0 0; }
+.card__links a { color: var(--on-mint-accent); font-weight: 600; }
 
 /* ---------- the API version list ---------- */
 
