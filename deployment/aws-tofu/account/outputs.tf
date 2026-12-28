@@ -9,6 +9,6 @@ output "monitoring_user_name" {
 }
 
 output "maintainer_role_arn" {
-  description = "The role to apply the environments with: the `role_arn` of the profile env.sh is given."
+  description = "The role to apply the environments with: the `role_arn` of the profile taskfest-maintainer."
   value       = aws_iam_role.maintainer.arn
 }

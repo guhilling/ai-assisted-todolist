@@ -124,7 +124,8 @@ Google provider can only trust a role that exists:
    restriction *Topic Specific*, the environment's bundle id (`de.hilling.taskfest`,
    `de.hilling.taskfest.qa`). Download the `.p8` file, once, and note its key id; the team id is
    under *Membership details*. Both go into `push_notifications` as `apns_key_id` and
-   `apns_team_id`, with `ios_offered = false`; applied (`env.sh up <env>`), they create the secret
+   `apns_team_id`, with `ios_offered = false`; applied
+   ([infrastructure.md](infrastructure.md#applying)), they create the secret
    `taskfest-<env>-apns-key`, empty (about $0.40 a month).
 2. **The key put in by hand**, never through the repository or state:
 

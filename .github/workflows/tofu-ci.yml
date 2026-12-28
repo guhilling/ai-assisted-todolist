@@ -75,11 +75,6 @@ jobs:
         # built-in runner, so there is nothing to install.
         run: node --test modules/environment/spa-routing.test.mjs
 
-      - name: Lint the shell script
-        # shellcheck ships on the GitHub-hosted Ubuntu images. env.sh is the one place here where
-        # a quoting mistake would be discovered by applying the wrong thing.
-        run: shellcheck env.sh
-
       - name: Validate every root
         # Every directory that is applied on its own: the two environments, and `account/` for
         # the things there is one of per AWS account.

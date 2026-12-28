@@ -4,8 +4,8 @@
 the database, the load balancer and the Fargate service, existed only while an environment's
 `running` switch was on, and `env.sh up` and `down` created and destroyed them. They are gone
 from the infrastructure, and with them the switch and both commands: the Go backend bills per
-request and is always there ([serverless.md](serverless.md)). `env.sh up <env>` applies an
-environment's configuration ([infrastructure.md](infrastructure.md#applying)).
+request and is always there ([serverless.md](serverless.md)). What is left is
+applying an environment's configuration ([infrastructure.md](infrastructure.md#applying)).
 
 The container architecture is the alternative, kept in the tag `pre-serverless`, which is the way
 back;

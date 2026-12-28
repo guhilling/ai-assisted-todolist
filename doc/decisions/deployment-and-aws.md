@@ -791,6 +791,10 @@ window, would cost more than its few users signing in once more and adding their
 Revised in part on 2026-11-15 (#557): Gunnar deleted the final RDS snapshots the same day, so the
 way back through the tag starts with an empty database.
 
+Revised in part on 2026-12-29 (#829): `env.sh` is gone too. What was left of it, credentials after an
+MFA code and then plan, question and apply, is `aws configure export-credentials` and a plain
+`tofu apply`, which Gunnar types as one private command shared by his projects.
+
 **Decision.** With both environments on the Go backend, everything only the container
 architecture needed is removed from OpenTofu: from each environment the RDS instance, its subnet
 group and the one-off tasks, the ECS cluster, service, task definitions, roles and log group with
