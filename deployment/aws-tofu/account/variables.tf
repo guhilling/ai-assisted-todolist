@@ -28,3 +28,22 @@ variable "docs_hostname" {
   type        = string
   default     = "taskfest-docs.cloud.hilling.de"
 }
+
+variable "environments" {
+  description = <<-EOT
+    The environments and the name each answers on, which the maintainer role may request a
+    certificate and change DNS records for. The name is `hostname` in that environment's
+    terraform.tfvars.
+  EOT
+  type        = map(string)
+  default = {
+    qa   = "taskfest-qa.cloud.hilling.de"
+    prod = "taskfest.cloud.hilling.de"
+  }
+}
+
+variable "maintainer_user" {
+  description = "The IAM user who may assume the maintainer role, with MFA."
+  type        = string
+  default     = "gunnar"
+}

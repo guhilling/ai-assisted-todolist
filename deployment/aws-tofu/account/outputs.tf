@@ -7,3 +7,8 @@ output "monitoring_user_name" {
   description = "The read-only user. Its access key, if one is wanted, is created by hand."
   value       = aws_iam_user.monitoring.name
 }
+
+output "maintainer_role_arn" {
+  description = "The role to apply the environments with: the `role_arn` of the profile env.sh is given."
+  value       = aws_iam_role.maintainer.arn
+}

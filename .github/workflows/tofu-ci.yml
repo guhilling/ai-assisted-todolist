@@ -46,6 +46,11 @@ jobs:
         # is what stops it quietly becoming a second codebase.
         run: python3 check-environments-match.py
 
+      - name: Check the roles against their permissions boundary
+        # An action given to a role but missing from account/boundary.tf applies without a word and
+        # is refused at run time, so this is the only place it would be noticed in time.
+        run: python3 check-boundary.py
+
       - name: Scan for misconfigurations
         # Trivy reads the .tf files and fails on any finding, at every severity: a finding is
         # either fixed or suppressed inline with `#trivy:ignore:<ID>` and a comment saying why, so

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 470"
-     width="1020" height="470" role="img" aria-label="Two identities, in order of how much they may do. A human IAM admin creates and changes everything by an apply: the table, the buckets, the functions, the HTTP API, the distribution, IAM, the certificate and the DNS records. Below the line, the only unattended identity is the deploy role, assumed from GitHub Actions through OIDC, which may deploy the Go backend's code and the site bucket and cannot create, change or delete any infrastructure. Separately, the function roles are what the Go backend's functions run as rather than an identity anyone assumes. A read-only user exists for looking at things."
+     width="1020" height="470" role="img" aria-label="Two identities, in order of how much they may do. The maintainer role, which gunnar assumes with MFA, creates and changes TaskFest's infrastructure by an apply: the table, the buckets, the functions, the HTTP API, the distribution, the roles within their permissions boundary, the certificate and the DNS records; the account itself is the IAM admin's. Below the line, the only unattended identity is the deploy role, assumed from GitHub Actions through OIDC, which may deploy the Go backend's code and the site bucket and cannot create, change or delete any infrastructure. Separately, the function roles are what the Go backend's functions run as rather than an identity anyone assumes. A read-only user exists for looking at things."
      font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7"
@@ -13,13 +13,13 @@
   </defs>
   <rect width="1020" height="470" fill="#ffffff"/>
   <rect x="40" y="40" width="250" height="90" rx="10" fill="#f2f2f2" stroke="#000000" stroke-width="1.5"/>
-  <text x="165.0" y="71.0" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">gunnar</text>
-  <text x="165.0" y="90.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">IAM admin user · MFA</text>
-  <text x="165.0" y="109.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">not the account root user</text>
+  <text x="165.0" y="71.0" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">taskfest-maintainer</text>
+  <text x="165.0" y="90.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">a role gunnar assumes · MFA</text>
+  <text x="165.0" y="109.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">the account itself: as IAM admin</text>
   <rect x="470" y="40" width="510" height="90" rx="10" fill="#f2f2f2" stroke="#000000" stroke-width="1.5"/>
-  <text x="725.0" y="71.0" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">Everything, by an apply</text>
+  <text x="725.0" y="71.0" text-anchor="middle" font-size="13" font-weight="600" fill="#000000">TaskFest's infrastructure, by an apply</text>
   <text x="725.0" y="90.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">table · buckets · functions · HTTP API · distribution</text>
-  <text x="725.0" y="109.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">IAM · ACM certificate · Route 53 records</text>
+  <text x="725.0" y="109.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#000000">roles within a boundary · certificate · DNS records</text>
   <polyline points="290,85.0 470,85.0" fill="none" stroke="#656565" stroke-width="1.6" marker-end="url(#arrow)"/>
   <text x="380" y="75.0" text-anchor="middle" font-size="11.5" fill="#000000">creates · changes</text>
   <line x1="30" y1="160" x2="990" y2="160" stroke="#0067a6" stroke-width="1.6" stroke-dasharray="6 5"/>

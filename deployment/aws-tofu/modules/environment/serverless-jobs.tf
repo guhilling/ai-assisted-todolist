@@ -60,8 +60,9 @@ resource "aws_cloudwatch_log_group" "job" {
 resource "aws_iam_role" "job" {
   for_each = local.jobs
 
-  name               = each.value.name
-  assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
+  name                 = each.value.name
+  assume_role_policy   = data.aws_iam_policy_document.lambda_assume.json
+  permissions_boundary = local.permissions_boundary
 
   tags = { Name = each.value.name }
 }
@@ -282,8 +283,9 @@ data "aws_iam_policy_document" "scheduler_assume" {
 }
 
 resource "aws_iam_role" "scheduler" {
-  name               = local.scheduler_role
-  assume_role_policy = data.aws_iam_policy_document.scheduler_assume.json
+  name                 = local.scheduler_role
+  assume_role_policy   = data.aws_iam_policy_document.scheduler_assume.json
+  permissions_boundary = local.permissions_boundary
 
   tags = { Name = local.scheduler_role }
 }

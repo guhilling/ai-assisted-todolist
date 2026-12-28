@@ -14,7 +14,7 @@
 #
 # **The app client's secret is in OpenTofu state**, unlike Google's: Cognito generates it, so the
 # client resource holds it whatever is done. Accepted (D4 on #141): the state bucket is encrypted
-# and only administrators read it, and the secret signs nobody in without an account's password.
+# and only administrators and the maintainer role read it, and the secret signs nobody in without an account's password.
 # The function gets it in its settings (serverless.tf).
 
 locals {
@@ -210,9 +210,10 @@ data "aws_iam_policy_document" "live_test_trust" {
 resource "aws_iam_role" "live_test" {
   count = local.test_sign_in
 
-  name               = "${local.name}-live-test"
-  description        = "Sets the ${var.environment} test accounts' passwords for a live-test run. Nothing else."
-  assume_role_policy = data.aws_iam_policy_document.live_test_trust[0].json
+  name                 = "${local.name}-live-test"
+  description          = "Sets the ${var.environment} test accounts' passwords for a live-test run. Nothing else."
+  assume_role_policy   = data.aws_iam_policy_document.live_test_trust[0].json
+  permissions_boundary = local.permissions_boundary
 
   tags = { Name = "${local.name}-live-test" }
 }

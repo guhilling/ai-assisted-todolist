@@ -32,8 +32,10 @@ account/                 the things there is one of per AWS account
 `account/` is a root with resources written directly in it, which the environment roots are
 forbidden from having. The rule exists to stop qa and prod drifting, and does not apply where
 there is exactly one of the thing: a module instantiated twice would have both environments
-fighting over one GitHub OIDC provider. **Apply `account/` first** — the environments look the
-OIDC provider up by URL and cannot plan until it exists.
+fighting over one GitHub OIDC provider. It holds the provider, the read-only user, the role the
+environments are applied with (`maintainer.tf`) and the ceiling on what the environments' own roles
+can do (`boundary.tf`). **Apply `account/` first** — the environments look the OIDC provider up by
+URL and cannot plan until it exists, and their roles carry the boundary.
 
 The environment roots are **byte-identical apart from `terraform.tfvars`**, and
 `check-environments-match.py` fails the build when they are not. That is the whole design: prod is
@@ -99,8 +101,10 @@ aws s3api put-public-access-block \
 
 ## Running it
 
-**Apply is a human's job.** There is deliberately no credential that can run it — see *Who may
-deploy* below — so it is run with an administrator's profile, through `env.sh`.
+**Apply is a human's job.** Nothing unattended holds a credential that can run it — see *Who may
+deploy* below. A person runs it through `env.sh`: `account/` with an administrator's profile, an
+environment with the maintainer role's, `taskfest-maintainer`, which needs an MFA code and manages
+TaskFest's resources only (*The maintainer role* below).
 
 Once, first, and again whenever `account/` changes:
 
@@ -111,8 +115,8 @@ TASKFEST_ACCOUNT_AWS_PROFILE=<your admin profile> ./deployment/aws-tofu/env.sh a
 Then an environment, before the first apply `serverless/build.sh` so the functions can be created:
 
 ```sh
-TASKFEST_QA_AWS_PROFILE=<your admin profile> ./deployment/aws-tofu/env.sh up qa
-TASKFEST_PROD_AWS_PROFILE=<your admin profile> ./deployment/aws-tofu/env.sh up prod
+TASKFEST_QA_AWS_PROFILE=taskfest-maintainer ./deployment/aws-tofu/env.sh up qa
+TASKFEST_PROD_AWS_PROFILE=taskfest-maintainer ./deployment/aws-tofu/env.sh up prod
 ```
 
 `env.sh` resolves the profile through the AWS CLI -- which asks for the MFA code OpenTofu cannot
@@ -137,8 +141,8 @@ shell's startup file (`~/.zshrc`) if you keep a global `AWS_PROFILE` for other w
 over:
 
 ```sh
-export TASKFEST_QA_AWS_PROFILE=my-admin
-export TASKFEST_PROD_AWS_PROFILE=my-admin
+export TASKFEST_QA_AWS_PROFILE=taskfest-maintainer
+export TASKFEST_PROD_AWS_PROFILE=taskfest-maintainer
 export TASKFEST_ACCOUNT_AWS_PROFILE=my-admin
 ```
 
@@ -155,7 +159,7 @@ of the session — and passes OpenTofu the temporary credentials that come back.
 profile name and says that MFA will not work. By hand:
 
 ```sh
-eval "$(aws configure export-credentials --profile <your admin profile> --format env)"
+eval "$(aws configure export-credentials --profile taskfest-maintainer --format env)"
 tofu -chdir=environments/qa apply
 ```
 
@@ -167,6 +171,39 @@ simulator tells the two apart:
 `aws iam simulate-principal-policy --policy-source-arn <role arn> --action-names <action>
 --resource-arns <resource arn>` — `allowed` means wait and run again, `implicitDeny` that the
 policy really lacks it.
+
+## The maintainer role
+
+`taskfest-maintainer` (`account/maintainer.tf`) is what the environments are applied with, so that
+an ordinary change needs no administrator. A person assumes it with MFA, for up to twelve hours; the
+profile in `~/.aws/config`, its `role_arn` from `tofu -chdir=account output -raw maintainer_role_arn`:
+
+```ini
+[profile taskfest-maintainer]
+role_arn         = arn:aws:iam::<account>:role/taskfest-maintainer
+source_profile   = <your IAM user's profile>
+mfa_serial       = arn:aws:iam::<account>:mfa/<your device>
+duration_seconds = 43200
+region           = eu-central-1
+```
+
+It manages what is named `taskfest-qa-*` or `taskfest-prod-*`, or tagged `project = taskfest` where
+AWS generates the name. **What it cannot do, and an administrator does:**
+
+- apply `account/`, so change its own rights, the boundary or the read-only user;
+- delete a table or the attachments bucket, restore a table, or import one into state;
+- put a value into a secret or a parameter, or read a secret's;
+- change or delete an origin access control, which has neither a name nor a tag to go by.
+
+**A role's new permission goes into two places.** Each role in the module carries its environment's
+permissions boundary, `taskfest-<env>-boundary`, and can do only what its policy *and* the boundary
+allow. An action new to the module's policies therefore goes into `account/boundary.tf` too, and
+`account/` is applied before the environment. `check-boundary.py` fails the build on one forgotten:
+nothing else would, since the apply succeeds and the function is refused later.
+
+**A new kind of resource may need a new permission** for the maintainer role itself. The apply then
+stops with an `AccessDenied` naming the action: add it to `account/maintainer.tf`, apply `account/`
+and run the environment again.
 
 ## Who may deploy
 
@@ -216,6 +253,7 @@ before opening a pull request:
 cd deployment/aws-tofu
 tofu fmt -recursive -check -diff
 python3 check-environments-match.py
+python3 check-boundary.py
 trivy config --skip-check-update --exit-code 1 --tf-vars trivy.tfvars .
 node --test modules/environment/spa-routing.test.mjs
 shellcheck env.sh

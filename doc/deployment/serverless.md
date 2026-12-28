@@ -784,12 +784,12 @@ The functions are created from `serverless/dist/<command>.zip`, which `serverles
 with Go where it is installed and the official Go image through podman or docker where it is not.
 OpenTofu uploads the code only when it creates a function; a release deploys its own (#555).
 
-Applying it needs the administrator ([infrastructure.md](infrastructure.md#applying)). From the
+Applying it needs the maintainer role ([infrastructure.md](infrastructure.md#applying)). From the
 repository root on `main`:
 
 ```sh
 serverless/build.sh
-(cd deployment/aws-tofu && TASKFEST_QA_AWS_PROFILE=<admin profile> ./env.sh up qa)
+(cd deployment/aws-tofu && TASKFEST_QA_AWS_PROFILE=taskfest-maintainer ./env.sh up qa)
 ```
 
 The plan it shows says what will change before anything happens.
@@ -839,12 +839,12 @@ The plan it shows says what will change before anything happens.
 unpublished code. The first deploy pins the alias on a published version of it before uploading
 anything, so the upload does not serve the new code before its check. Code that changes what the
 functions may touch goes out with the release after the apply that changes their roles, or by hand
-before it, with the administrator, as #578's did:
+before it, with the maintainer role, as #578's did with the administrator:
 
 ```sh
 for env in qa prod; do
   for c in api streams orphans replay logship push; do
-    AWS_PROFILE=<admin profile> aws lambda update-function-code --region eu-central-1 \
+    AWS_PROFILE=taskfest-maintainer aws lambda update-function-code --region eu-central-1 \
       --function-name "taskfest-$env-$c" --zip-file "fileb://serverless/dist/$c.zip" >/dev/null
   done
 done

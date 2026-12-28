@@ -47,10 +47,10 @@ account's ([cost.md](cost.md#now)).
 
 ## Applying
 
-Every apply is a person's, with an administrator's profile; no credential in CI can apply
-([access.md](access.md)). `env.sh` does the ceremony: it resolves the profile through the AWS CLI,
-which can ask for the MFA code OpenTofu cannot, shows the plan, and applies the saved plan once
-confirmed.
+Every apply is a person's: an environment's with the `taskfest-maintainer` role, the account root's
+with an administrator's profile; no credential in CI can apply ([access.md](access.md)). `env.sh`
+does the ceremony: it resolves the profile through the AWS CLI, which can ask for the MFA code
+OpenTofu cannot, shows the plan, and applies the saved plan once confirmed.
 
 ```sh
 deployment/aws-tofu/env.sh account       # the account-wide root, first

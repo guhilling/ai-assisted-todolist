@@ -414,11 +414,11 @@ def identities(p: Palette) -> str:
 
     parts = [
         box(left_x, rows[0], left_w, box_h,
-            ["gunnar", "IAM admin user \u00b7 MFA", "not the account root user"], p),
+            ["taskfest-maintainer", "a role gunnar assumes \u00b7 MFA", "the account itself: as IAM admin"], p),
         box(right_x, rows[0], right_w, box_h,
-            ["Everything, by an apply",
+            ["TaskFest's infrastructure, by an apply",
              "table \u00b7 buckets \u00b7 functions \u00b7 HTTP API \u00b7 distribution",
-             "IAM \u00b7 ACM certificate \u00b7 Route 53 records"], p),
+             "roles within a boundary \u00b7 certificate \u00b7 DNS records"], p),
         arrow([(left_x + left_w, rows[0] + box_h / 2), (right_x, rows[0] + box_h / 2)], p),
         label(380, rows[0] + box_h / 2 - 10, "creates \u00b7 changes", p),
 
@@ -449,9 +449,10 @@ def identities(p: Palette) -> str:
              "each may make only the calls its function makes"], p),
     ]
     aria = (
-        "Two identities, in order of how much they may do. A human IAM admin creates and changes "
-        "everything by an apply: the table, the buckets, the functions, the HTTP API, the "
-        "distribution, IAM, the certificate and the DNS records. Below the line, the only "
+        "Two identities, in order of how much they may do. The maintainer role, which gunnar assumes "
+        "with MFA, creates and changes TaskFest's infrastructure by an apply: the table, the "
+        "buckets, the functions, the HTTP API, the distribution, the roles within their permissions "
+        "boundary, the certificate and the DNS records; the account itself is the IAM admin's. Below the line, the only "
         "unattended identity is the deploy role, assumed from GitHub Actions through OIDC, which "
         "may deploy the Go backend's code and the site bucket and cannot create, change or delete "
         "any infrastructure. Separately, the function roles are what the Go backend's functions "
