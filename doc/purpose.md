@@ -49,8 +49,8 @@ of the `conventions` Claude Code plugin from the conventions repository, and the
 
 `.claude/settings.json` turns the plugin on, pinned to a tag of conventions that Renovate
 moves. Its SessionStart hook puts the shared rules into the context of every local session; its
-`plan-only.py` hook refuses `tofu` commands that would change infrastructure, and asks first
-before `env.sh up`, `down` or `account`. The documentation site shows the same `rules.md`, at
+`plan-only.py` hook refuses commands that would change infrastructure, through `tofu` or through
+Gunnar's private command around it. The documentation site shows the same `rules.md`, at
 the same tag, as *Shared rules* next to the `CLAUDE.md` files (#471): `build-site.py` fetches
 it while building, so a reader's browser makes no request to GitHub, and a Renovate bump of the
 pin is all it takes to change the page.

@@ -189,7 +189,7 @@ _time:7d project:taskfest env:qa source:api initialised initDynamodbPrimed:true
    ```
 3. `monitoring_endpoint = "https://monitoring.cloud.hilling.de"` in the environment's
    `terraform.tfvars`, and the privacy texts naming Hetzner for it, in one pull request; then
-   `env.sh up <env>` with the maintainer role, since the apply adds permissions and filters. Without
+   an apply ([infrastructure.md](infrastructure.md#applying)), which adds permissions and filters. Without
    the parameter the plan stops at the data source, before anything changes.
 4. **A redeploy of the release that runs**, with `deploy-serverless.yml`: the apply sets logship's
    settings, which reach what serves only as a newly published version

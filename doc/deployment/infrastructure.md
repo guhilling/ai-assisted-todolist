@@ -48,20 +48,14 @@ account's ([cost.md](cost.md#now)).
 ## Applying
 
 Every apply is a person's: an environment's with the `taskfest-maintainer` role, the account root's
-with an administrator's profile; no credential in CI can apply ([access.md](access.md)). `env.sh`
-does the ceremony: it resolves the profile through the AWS CLI, which can ask for the MFA code
-OpenTofu cannot, shows the plan, and applies the saved plan once confirmed.
+with an administrator's profile; no credential in CI can apply ([access.md](access.md)). The account
+root comes first, then qa, then prod.
 
-```sh
-deployment/aws-tofu/env.sh account       # the account-wide root, first
-deployment/aws-tofu/env.sh up qa      # an environment
-deployment/aws-tofu/env.sh up prod
-```
-
-The profile is named in `TASKFEST_<ENV>_AWS_PROFILE` (`TASKFEST_QA_AWS_PROFILE`,
-`TASKFEST_ACCOUNT_AWS_PROFILE`, …) or else `AWS_PROFILE`; there is no default. `up`, `down`,
-`status`, `migrate` and `db-bootstrap` were the container architecture's, and stop with a note now
-([teardown.md](teardown.md)).
+It is a plain `tofu apply`, which shows the plan, asks, and applies what it showed. Only the
+credentials take a step of their own, because the AWS CLI can ask for the MFA code and OpenTofu
+cannot;
+[the infrastructure's README](https://github.com/guhilling/ai-assisted-todolist/blob/main/deployment/aws-tofu/README.md#running-it)
+has the commands.
 
 
 ## Resource inventory

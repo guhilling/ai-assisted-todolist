@@ -102,66 +102,34 @@ aws s3api put-public-access-block \
 ## Running it
 
 **Apply is a human's job.** Nothing unattended holds a credential that can run it — see *Who may
-deploy* below. A person runs it through `env.sh`: `account/` with an administrator's profile, an
-environment with the maintainer role's, `taskfest-maintainer`, which needs an MFA code and manages
-TaskFest's resources only (*The maintainer role* below).
+deploy* below. A person applies `account/` with an administrator's profile, and an environment with
+the maintainer role's, `taskfest-maintainer`, which needs an MFA code and manages TaskFest's
+resources only (*The maintainer role* below).
 
-Once, first, and again whenever `account/` changes:
-
-```sh
-TASKFEST_ACCOUNT_AWS_PROFILE=<your admin profile> ./deployment/aws-tofu/env.sh account
-```
-
-Then an environment, before the first apply `serverless/build.sh` so the functions can be created:
+`account/` comes first, and again whenever it changes. Before an environment's first apply,
+`serverless/build.sh` makes the code its functions are created with. For qa, from the repository
+root:
 
 ```sh
-TASKFEST_QA_AWS_PROFILE=taskfest-maintainer ./deployment/aws-tofu/env.sh up qa
-TASKFEST_PROD_AWS_PROFILE=taskfest-maintainer ./deployment/aws-tofu/env.sh up prod
+(
+  eval "$(aws configure export-credentials --profile taskfest-maintainer --format env)"
+  unset AWS_PROFILE
+  tofu -chdir=deployment/aws-tofu/environments/qa init
+  tofu -chdir=deployment/aws-tofu/environments/qa apply
+)
 ```
 
-`env.sh` resolves the profile through the AWS CLI -- which asks for the MFA code OpenTofu cannot
-ask for itself -- shows the plan, and applies the **saved plan file** once you confirm, so what is
-applied is exactly what was displayed. `--yes` skips the prompt. A plain `tofu apply` with a profile
-that assumes an MFA-protected role fails with *"assume role with MFA enabled, but
-AssumeRoleTokenProvider session option not set"*. The state key differs per environment, so the
-two never see each other.
+`apply` shows the plan, asks, and applies exactly what it showed; `plan` only shows it. prod is the
+same with `environments/prod`, the account root with `account` and the administrator's profile.
 
-**`up`, `down`, `status`, `migrate` and `db-bootstrap` are gone**, with the container architecture
-they were for (#557). Each stops with a note pointing at `up`, rather than doing something
-else under a name people have in their fingers.
+**OpenTofu cannot ask for the MFA code**: given such a profile's name, it fails with *"assume role
+with MFA enabled, but AssumeRoleTokenProvider session option not set"*. The AWS CLI can, and keeps the
+session for as long as the role allows, so it resolves the profile and OpenTofu gets the temporary
+credentials. That needs AWS CLI 2.13 or newer. The parentheses keep the credentials out of the rest of
+the shell, so that the next command does not run with them.
 
-**Which profile it uses**, in this order:
-
-1. `TASKFEST_<ENV>_AWS_PROFILE` for the root named — `TASKFEST_QA_AWS_PROFILE`,
-   `TASKFEST_PROD_AWS_PROFILE` or `TASKFEST_ACCOUNT_AWS_PROFILE` — if set;
-2. `AWS_PROFILE`, if set.
-
-There is no default. The per-root variables are optional and each person's own; set them in your
-shell's startup file (`~/.zshrc`) if you keep a global `AWS_PROFILE` for other work, which they win
-over:
-
-```sh
-export TASKFEST_QA_AWS_PROFILE=taskfest-maintainer
-export TASKFEST_PROD_AWS_PROFILE=taskfest-maintainer
-export TASKFEST_ACCOUNT_AWS_PROFILE=my-admin
-```
-
-**A profile that assumes no role is refused** — one with neither a `role_arn` nor an SSO role, which
-is an IAM user's own credentials, and failed with a bare 403 on the state bucket — and so is a
-lifecycle role's, `taskfest-<env>-lifecycle`, whose roles went with the containers. `env.sh` stops
-before anything runs and says which profile, from which variable, and what to use instead.
-`.github/scripts/test_env_sh.py` pins the order and the refusals.
-
-**OpenTofu cannot prompt for the MFA code**, so `env.sh` does not hand it the profile name: it
-asks the AWS CLI to resolve the profile — the CLI *can* prompt, and caches the answer for the life
-of the session — and passes OpenTofu the temporary credentials that come back. This needs AWS CLI
-2.13 or newer for `aws configure export-credentials`; on an older one the script falls back to the
-profile name and says that MFA will not work. By hand:
-
-```sh
-eval "$(aws configure export-credentials --profile taskfest-maintainer --format env)"
-tofu -chdir=environments/qa apply
-```
+Gunnar has a private command that does the same for all his projects, and is what he types:
+`infra ai-assisted-todolist qa apply`. Until 2026-12-29 a script here did, `env.sh`.
 
 **IAM changes take a while to reach every region.** AWS applies a policy change *eventually*: in
 one region it is in effect at once, in another it can take seconds to minutes. After an apply that
@@ -256,7 +224,6 @@ python3 check-environments-match.py
 python3 check-boundary.py
 trivy config --skip-check-update --exit-code 1 --tf-vars trivy.tfvars .
 node --test modules/environment/spa-routing.test.mjs
-shellcheck env.sh
 for r in environments/*/ account/; do tofu -chdir="$r" init -backend=false && tofu -chdir="$r" validate; done
 ```
 

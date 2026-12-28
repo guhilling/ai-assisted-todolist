@@ -37,7 +37,7 @@ The identities, one job each:
 | Identity | May do | Used by |
 | --- | --- | --- |
 | `gunnar` (IAM admin user) | anything: the account root's apply, values of secrets, restores | a person, with MFA. **Not the account root user**, which has no access keys and is used for nothing |
-| `taskfest-maintainer` (role) | apply qa and prod, through `env.sh` ([infrastructure.md](infrastructure.md#applying)): TaskFest's resources only, no data deleted, no secret read, its own rights out of reach | `gunnar`, with MFA, for up to twelve hours |
+| `taskfest-maintainer` (role) | apply qa and prod ([infrastructure.md](infrastructure.md#applying)): TaskFest's resources only, no data deleted, no secret read, its own rights out of reach | `gunnar`, with MFA, for up to twelve hours |
 | `taskfest-qa-deploy` (role) | redeploy the qa application; **no infrastructure** | GitHub Actions, unattended |
 | `taskfest-prod-deploy` (role) | redeploy the prod application; **no infrastructure** | GitHub Actions, **only from the `prod` environment**, which requires approval |
 | `taskfest-qa-live-test` (role) | set the qa test accounts' passwords for a live-test run | GitHub Actions, only from the `qa-live-test` environment |

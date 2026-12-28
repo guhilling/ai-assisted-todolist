@@ -572,8 +572,8 @@ administrator, with its profile.
    aws dynamodb describe-table --profile <admin profile> --region eu-central-1 \
      --table-name <table>-restored-<date> --query Table.DeletionProtectionEnabled
    ```
-   and then `env.sh up <env>`, naming the administrator's profile for it, as
-   `TASKFEST_<ENV>_AWS_PROFILE=<admin profile>` ([infrastructure.md](infrastructure.md#applying)).
+   and then apply the environment, with the administrator's profile here
+   ([infrastructure.md](infrastructure.md#applying)).
    The change of `table_name` reaches `main` just before, in a pull request; until this step has
    run, an apply of `main` would try to replace the old table and fail on its deletion protection.
 4. **Redeploy the release that runs**, with `deploy-serverless.yml` and its tag: the apply changed
@@ -784,15 +784,9 @@ The functions are created from `serverless/dist/<command>.zip`, which `serverles
 with Go where it is installed and the official Go image through podman or docker where it is not.
 OpenTofu uploads the code only when it creates a function; a release deploys its own (#555).
 
-Applying it needs the maintainer role ([infrastructure.md](infrastructure.md#applying)). From the
-repository root on `main`:
-
-```sh
-serverless/build.sh
-(cd deployment/aws-tofu && TASKFEST_QA_AWS_PROFILE=taskfest-maintainer ./env.sh up qa)
-```
-
-The plan it shows says what will change before anything happens.
+Applying it needs the maintainer role ([infrastructure.md](infrastructure.md#applying)), on `main`,
+and `serverless/build.sh` run before it. The plan it shows says what will change before anything
+happens.
 
 ### Deploying a release
 

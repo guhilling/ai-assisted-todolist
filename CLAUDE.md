@@ -98,8 +98,8 @@ In this repository, stopping to ask applies especially to:
   scoped to redeploying the application. What can run `tofu apply` on an environment is the
   `taskfest-maintainer` role, which only Gunnar can assume, with MFA; nothing unattended can.
   `doc/decisions/deployment-and-aws.md` explains why. The plugin's `plan-only.py` hook refuses
-  `tofu` commands that would change infrastructure or its state, and asks first before `env.sh up`,
-  `down` or `account`.
+  commands that would change infrastructure or its state, through `tofu` or through `infra`, Gunnar's
+  private command around it.
 - **Never hand-edit a version.** A release is a git tag (`v1.2.3`); the release build gives
   it to the Go backend (`TASKFEST_VERSION` in `serverless/build.sh`) and to the frontend build.
   `main` stays `1.0.0-SNAPSHOT` permanently, and the frontend's `package.json` version is unused
