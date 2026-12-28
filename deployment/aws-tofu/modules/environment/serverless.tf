@@ -110,8 +110,9 @@ data "aws_iam_policy_document" "lambda_assume" {
 }
 
 resource "aws_iam_role" "api_function" {
-  name               = local.api_function
-  assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
+  name                 = local.api_function
+  assume_role_policy   = data.aws_iam_policy_document.lambda_assume.json
+  permissions_boundary = local.permissions_boundary
 
   tags = { Name = local.api_function }
 }

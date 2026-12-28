@@ -7,10 +7,9 @@
 # The scope is deliberately "redeploy the application", not "manage the environment": put a
 # release's frontend into the site bucket and a release's code into the Go backend's functions.
 # The table, the buckets, the distribution and every IAM role are created by a human with their
-# own privileges, and this role cannot touch any of them. That split is not a matter of degree: a
-# role that could run `tofu apply` would need create and delete on everything this module
-# manages, which is administrator for the environment under a different name. Not creating such
-# a credential at all is stronger than trying to constrain one.
+# own privileges (the maintainer role, account/maintainer.tf), and this role cannot touch any of
+# them. A role that can run `tofu apply` needs create and delete on nearly everything this module
+# manages: that one takes a person and their MFA code, and nothing unattended can assume it.
 
 # Created by the account root, which must be applied first.
 data "aws_iam_openid_connect_provider" "github" {
@@ -53,9 +52,10 @@ data "aws_iam_policy_document" "deploy_trust" {
 }
 
 resource "aws_iam_role" "deploy" {
-  name               = "${local.name}-deploy"
-  description        = "Redeploys the ${var.environment} application from GitHub Actions. Cannot change infrastructure."
-  assume_role_policy = data.aws_iam_policy_document.deploy_trust.json
+  name                 = "${local.name}-deploy"
+  description          = "Redeploys the ${var.environment} application from GitHub Actions. Cannot change infrastructure."
+  assume_role_policy   = data.aws_iam_policy_document.deploy_trust.json
+  permissions_boundary = local.permissions_boundary
 
   tags = { Name = "${local.name}-deploy" }
 }

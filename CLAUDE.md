@@ -91,11 +91,15 @@ In this repository, stopping to ask applies especially to:
 - `deployment/aws-tofu/account/` is the exception, and is a root with resources in it: it holds
   what there is one of per AWS account, such as the GitHub OIDC provider. **Apply it before
   either environment** — they look the OIDC provider up by URL and cannot plan until it exists.
+- **Every IAM role in the module carries `permissions_boundary = local.permissions_boundary`, and an
+  action new to a role's policy goes into `account/boundary.tf` too.** Forgotten, it applies and is
+  refused at run time; `deployment/aws-tofu/check-boundary.py` fails CI on it.
 - **Infrastructure is applied by a human, never by CI.** The deploy identities are OIDC roles
-  scoped to redeploying the application; there is deliberately no credential anywhere that can
-  run `tofu apply`. `doc/decisions/deployment-and-aws.md` explains why that is a guarantee
-  rather than a policy. The plugin's `plan-only.py` hook refuses `tofu` commands that would
-  change infrastructure or its state, and asks first before `env.sh up`, `down` or `account`.
+  scoped to redeploying the application. What can run `tofu apply` on an environment is the
+  `taskfest-maintainer` role, which only Gunnar can assume, with MFA; nothing unattended can.
+  `doc/decisions/deployment-and-aws.md` explains why. The plugin's `plan-only.py` hook refuses
+  `tofu` commands that would change infrastructure or its state, and asks first before `env.sh up`,
+  `down` or `account`.
 - **Never hand-edit a version.** A release is a git tag (`v1.2.3`); the release build gives
   it to the Go backend (`TASKFEST_VERSION` in `serverless/build.sh`) and to the frontend build.
   `main` stays `1.0.0-SNAPSHOT` permanently, and the frontend's `package.json` version is unused

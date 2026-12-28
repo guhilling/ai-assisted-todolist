@@ -10,4 +10,9 @@ locals {
   name    = "${var.project}-${var.environment}"
   account = data.aws_caller_identity.current.account_id
   region  = data.aws_region.current.region
+
+  # The most any role here can do, whatever its policy says: made by the account root, and what lets
+  # the maintainer role manage these roles (account/boundary.tf). Every role carries it, and an
+  # action new to a role's policy is added there first; check-boundary.py checks both.
+  permissions_boundary = "arn:aws:iam::${local.account}:policy/${local.name}-boundary"
 }

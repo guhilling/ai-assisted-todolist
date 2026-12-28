@@ -6,8 +6,9 @@
 # a module instantiated twice is what would actually be wrong: both environments would fight
 # over the same GitHub OIDC provider.
 #
-# Apply this before either environment. The environments look the OIDC provider up by URL, so
-# they cannot be applied until it exists.
+# Apply this before either environment, as an administrator. The environments look the OIDC provider
+# up by URL and give their roles the boundary from boundary.tf, so they cannot be applied until both
+# exist. The role they are applied with is in maintainer.tf.
 
 terraform {
   required_version = ">= 1.10"

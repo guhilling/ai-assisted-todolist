@@ -52,6 +52,11 @@ Go backend's functions and the site bucket only, for an hour a session; the ECS,
 `iam:PassRole` grants below, and their two limits, went with it
 ([below](#the-container-architecture-is-removed-from-the-infrastructure)).
 
+Revised in part on 2026-12-28 (#827): there is a role that can apply an environment now, for a person
+with MFA only
+([below](#the-environments-are-applied-with-a-maintainer-role-not-as-an-administrator)). What this
+section decides for GitHub Actions stands.
+
 Revised in part: `RunTask` cannot be pinned to the environment's network, a limit added to the two
 below, and `env.sh` and `deploy-backend.py` pass over a task revision without this environment's own
 execution role (#429).
@@ -817,3 +822,38 @@ destroy, and is emptied by hand first.
 **Cost.** About $0.10 a month less per environment for the up-time reminder, and Inspector's
 rescans; nothing else billed while the environments were down. The price is the way back: a
 `git checkout` of the tag and an apply of its infrastructure, not a variable.
+
+## The environments are applied with a maintainer role, not as an administrator
+
+*Accepted · 2026-12-28 · #827*
+
+**Decision** (Gunnar: that TaskFest gets a maintainer role, as his other projects in the account
+have; the shape is Claude's). `taskfest-maintainer`, in the account root, applies qa and prod. Only
+Gunnar's user can assume it, with MFA, for up to twelve hours. It manages what is named
+`taskfest-<env>-*`, or tagged `project = taskfest` where AWS generates the name. The account root,
+the values of secrets, and restoring or deleting a table stay an administrator's.
+
+**Why, when this page said there was no useful way to limit such a credential.** That compared it with
+having none at all, and there always was one: every apply ran as administrator of an account that
+other projects share, with their mail records and their sites. Compared with that, the role is a
+limit worth having. What the earlier decision guarantees is untouched: nothing unattended can apply.
+
+**Why permissions boundaries.** The environments create IAM roles, one per function, so whoever
+applies them has to be allowed to, and whoever may write a role's policy may write
+`Action: *` into it, hand the role to a function and be an administrator. So every role carries its
+environment's boundary, which caps what it can do whatever its policy says, and the maintainer role
+may create or change a role only while it does. The boundaries are in the account root, out of the
+role's reach. *Rejected: moving the environments' roles into the account root*, as the smaller
+projects do: their policies name tables, buckets and functions the environment creates, so each
+change would have been two applies going back and forth, rather than only one that adds an action.
+
+**Why one role for both environments.** The roots are identical and applied by the same person, one
+after the other. Two would mean two MFA codes for one change, and prod's would be assumed all the same.
+
+**What it does not stop.** The role may change a function's code, so whoever holds its session can have a
+function read what that function may read, people's files among it. It also reads the state, with qa's
+Cognito client secret and the origin secrets in it. The missing grants to delete a table
+or to read a secret stop accidents, not intent.
+
+**Cost.** Nothing at AWS. An action new to a role's policy has to be written in two places and applied
+in two steps; `check-boundary.py` fails CI when the second is forgotten.

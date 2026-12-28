@@ -153,6 +153,7 @@ commit that first wrote each one down. CI checks every line and that this index 
 - [The Go backend's logs go to the shared monitoring server through a subscription filter](deployment-and-aws.md#the-go-backends-logs-go-to-the-shared-monitoring-server-through-a-subscription-filter)
 - [prod starts the Go backend with an empty table](deployment-and-aws.md#prod-starts-the-go-backend-with-an-empty-table)
 - [The container architecture is removed from the infrastructure](deployment-and-aws.md#the-container-architecture-is-removed-from-the-infrastructure)
+- [The environments are applied with a maintainer role, not as an administrator](deployment-and-aws.md#the-environments-are-applied-with-a-maintainer-role-not-as-an-administrator)
 
 ## [Mobile app](mobile-app.md)
 
