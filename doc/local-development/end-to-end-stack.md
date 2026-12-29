@@ -15,9 +15,16 @@ cd e2e && npm ci && npx playwright install chromium && npx playwright test
 ```
 
 Both builds are for the machine they run on, so on an Apple-silicon Mac the images are arm64 and
-need no Rosetta. SeaweedFS's image Compose builds itself on every start, from cache once built, from
-SeaweedFS's release (`e2e/seaweedfs/Dockerfile`): its own image is on docker.io only, and no image
-here comes from there (#766).
+need no Rosetta. Three more images Compose builds itself on every start, from cache once built:
+
+- SeaweedFS from its release (`e2e/seaweedfs/Dockerfile`), as its own image is on docker.io only, and
+  no image here comes from there (#766)
+- Keycloak with the realm in it (`keycloak/Dockerfile`)
+- the AWS CLI with the script that sets up both stores (`e2e/serverless-init/Dockerfile`)
+
+Nothing is mounted from this repository, so the containers can also run on another machine
+(`DOCKER_HOST`), such as a Linux VM. The ports 3000, 8000, 8082 and 8333 then have to be forwarded to
+the `localhost` the browser runs on.
 
 Here the app is on `http://localhost:3000` with sign-in enabled against Keycloak on
 `http://localhost:8082` (admin console `admin` / `admin`), so you can also drive it by hand:
@@ -43,8 +50,8 @@ see [authentication.md](../authentication.md).
   SeaweedFS container. Two names would mean links signed for a host the browser asks another for,
   and a signature that no longer matches. SeaweedFS checks a presigned upload's signature, size
   and type, and the bucket's CORS rule, as S3 does, once it has an access key
-  (`e2e/seaweedfs-s3.json`).
-- **`e2e/serverless-init.sh`** creates the table and the bucket `taskfest-attachments`, and the
+  (`e2e/seaweedfs/s3.json`).
+- **`e2e/serverless-init/serverless-init.sh`** creates the table and the bucket `taskfest-attachments`, and the
   bucket's CORS rule. That the rule agrees with AWS's is checked, not hoped for:
   `.github/scripts/check-cors-rule.py` compares the methods, headers and max age with
   `attachments.tf` on every change.

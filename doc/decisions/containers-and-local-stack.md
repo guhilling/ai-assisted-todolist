@@ -172,7 +172,7 @@ Community, which the Quarkus stack still uses, was archived in March 2026, and M
 repository since. Before choosing, Claude checked SeaweedFS against what the suite needs of S3: a
 presigned upload of another size or type is refused with a 403, the right one is taken, a download
 link carries the file's name, and the bucket's CORS rule lets the site in and nobody else. Without
-an access key it checks no signature at all, so the stack always sets one (`e2e/seaweedfs-s3.json`).
+an access key it checks no signature at all, so the stack always sets one (`e2e/seaweedfs/s3.json`).
 Claude's decision, as #556 left it to Claude; Gunnar confirmed it on 2026-11-13.
 
 **Cost.** Two S3 stand-ins while both stacks run, and each stack's CORS rule kept in step with
@@ -202,7 +202,7 @@ from a registry without docker.io's pull limit, pinned by its version tag and it
 | httpd | `quay.io/hummingbird/httpd` (#765) | the frontend image |
 | SeaweedFS | built from its GitHub release onto Google's distroless (`e2e/seaweedfs/Dockerfile`) | the end-to-end stack |
 | Trivy | `public.ecr.aws/aquasecurity/trivy`, where Aqua publishes it | Tofu CI |
-| Google's distroless, Keycloak | gcr.io and quay.io, as before | the backend's and SeaweedFS's images, the end-to-end stack |
+| Google's distroless, Keycloak | gcr.io and quay.io, as before | the backend's and SeaweedFS's images, the end-to-end stack's (`keycloak/Dockerfile`) |
 
 Testcontainers' Ryuk, which cleans up after a Go test run that died, is on docker.io only, so CI
 runs the Go tests without it (`TESTCONTAINERS_RYUK_DISABLED`): each test ends its own container, and
@@ -230,3 +230,19 @@ do, so that its updates stay automerged (Gunnar).
 **Rejected: mirroring SeaweedFS into ghcr.io** by a weekly workflow, which needs write access to
 packages and still pulls docker.io; **keeping docker.io for SeaweedFS alone**, the one pull left to
 fail.
+
+## The end-to-end stack mounts nothing from the repository
+
+*Accepted · 2026-12-29 · #830*
+
+**Decision** (Gunnar). What the stack's services need of this repository, Keycloak's realm, SeaweedFS's
+access key and the script that sets up both stores, is copied into images Compose builds on every
+start, from cache once built, instead of being mounted.
+
+**Why.** Claude works on TaskFest in a macOS account of its own, and the containers run in a Linux VM.
+A container engine there does not see the account's files, and is not meant to.
+
+**Cost.** Two more small Dockerfiles. A change to one of these files needs `up` again rather than a
+restart of the container.
+
+**Rejected: sharing the folder with the VM**, which would let either side change the other's files.

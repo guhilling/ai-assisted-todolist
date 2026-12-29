@@ -119,6 +119,7 @@ commit that first wrote each one down. CI checks every line and that this index 
 - [The backend runs on our own jre-runtime: Temurin's JRE on UBI micro](containers-and-local-stack.md#the-backend-runs-on-our-own-jre-runtime-temurins-jre-on-ubi-micro)
 - [The Go backend's local stack stores files in SeaweedFS](containers-and-local-stack.md#the-go-backends-local-stack-stores-files-in-seaweedfs)
 - [Images come from registries without docker.io's pull limit, pinned by digest where they can be](containers-and-local-stack.md#images-come-from-registries-without-dockerios-pull-limit-pinned-by-digest-where-they-can-be)
+- [The end-to-end stack mounts nothing from the repository](containers-and-local-stack.md#the-end-to-end-stack-mounts-nothing-from-the-repository)
 
 ## [Deployment on AWS](deployment-and-aws.md)
 

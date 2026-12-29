@@ -11,6 +11,6 @@
     "test:live-signed-in": "playwright test -c playwright.live-signed-in.config.ts"
   },
   "devDependencies": {
-    "@playwright/test": "^1.56.0"
+    "@playwright/test": "^1.66.1"
   }
 }
