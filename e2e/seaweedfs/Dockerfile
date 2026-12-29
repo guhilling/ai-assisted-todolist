@@ -14,5 +14,7 @@ RUN tar -xzf /tmp/weed.tar.gz -C /usr/local/bin weed
 
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
 COPY --from=fetch /usr/local/bin/weed /usr/local/bin/weed
+# The access key, without which it checks no signature.
+COPY s3.json /etc/seaweedfs/s3.json
 # Its data in /tmp, the default, which the nonroot user may write; the stack keeps none of it.
 ENTRYPOINT ["/usr/local/bin/weed"]

@@ -21,6 +21,9 @@
 # port is published; inside the network the same name is an alias of the SeaweedFS container. So
 # the signed host and the requested host are one, as they are against AWS.
 #
+# No service mounts a file of this repository: what one needs is copied into its image. So the stack
+# also starts on a container engine in another machine, which does not see this folder.
+#
 # The distinct project name keeps this stack's containers apart from any other Compose project
 # started from this directory. The stack owns no volumes and is always torn down with `down -v`.
 
@@ -28,7 +31,12 @@ name: taskfest-e2e-serverless
 
 services:
   keycloak:
-    image: quay.io/keycloak/keycloak:26.7@sha256:37dbaf6f0722c9ec246335f36e1ef8b2e6cb960f7c27e0d8c615121a3d475a85
+    # Keycloak's own image with the realm in it (keycloak/Dockerfile).
+    build: ../../keycloak
+    image: taskfest-keycloak:e2e
+    # Built on every start, from cache once built, so a change to what is in it, or a new version in
+    # the Dockerfile, is not passed over for an image built before it. As the two below.
+    pull_policy: build
     command: ["start-dev", "--import-realm", "--http-port=8082"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -36,8 +44,6 @@ services:
       KC_HOSTNAME: http://localhost:8082
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HOSTNAME_STRICT: "false"
-    volumes:
-      - ../../keycloak/realm-taskfest.json:/opt/keycloak/data/import/realm-taskfest.json:ro
     ports:
       - "8082:8082"
     healthcheck:
@@ -65,15 +71,11 @@ services:
     # Built from SeaweedFS's own release: its image is on docker.io only (e2e/seaweedfs/Dockerfile).
     build: ../../e2e/seaweedfs
     image: taskfest-seaweedfs:e2e
-    # Built on every start, from cache once built, so a new version in the Dockerfile is not
-    # passed over for an image built before it.
     pull_policy: build
     # The flags SeaweedFS's own image added to `server`: its log on stderr, for `compose logs`, and
     # as many volumes as it needs, which the server's own default caps at eight.
     command: ["-logtostderr=true", "server", "-volume.max=0", "-master.volumeSizeLimitMB=1024",
       "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
-    volumes:
-      - ../../e2e/seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
     ports:
       # The browser PUTs and GETs files here itself, through presigned links naming s3.localhost,
       # which browsers resolve to this machine and the containers to this one (the alias below).
@@ -85,8 +87,9 @@ services:
 
   # The table and the bucket, as OpenTofu makes them in AWS; once, before the backend starts.
   serverless-init:
-    image: public.ecr.aws/aws-cli/aws-cli:2.39.2@sha256:ed0f6b551cd77b6f34e240488739e4cb90b7534409d404a0c9a2be05c4690ca1
-    entrypoint: ["bash", "/init/serverless-init.sh"]
+    build: ../../e2e/serverless-init
+    image: taskfest-serverless-init:e2e
+    pull_policy: build
     environment: &aws
       AWS_REGION: eu-central-1
       AWS_ACCESS_KEY_ID: taskfest
@@ -95,8 +98,6 @@ services:
       S3_ENDPOINT: http://s3.localhost:8333
       TABLE_NAME: taskfest-local
       TASKFEST_ATTACHMENTS_BUCKET: taskfest-attachments
-    volumes:
-      - ../../e2e/serverless-init.sh:/init/serverless-init.sh:ro
     depends_on:
       - dynamodb
       - s3
