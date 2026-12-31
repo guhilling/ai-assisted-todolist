@@ -18,6 +18,7 @@ ignores the one and the other is simply false, so a rename would break them with
 | CI: Go backend | `serverless-ci.yml` | the [Go backend](../deployment/serverless.md) (#547), also when `doc/api/openapi.json` changes: the generated contract code is current, gofmt, `go vet`, `go test -race` (DynamoDB Local in a container among them), the arm64 Lambda build, shellcheck of its scripts; no cache |
 | CI: Mobile app | `mobile-ci.yml` | the app's checks and tests, a release APK and an iOS simulator build, the Maestro flows on an emulator and the share on a simulator ([mobile development](../mobile/development.md)) |
 | CI: OpenTofu | `tofu-ci.yml` | `tofu fmt` and `validate` of the AWS roots, and that the two environments match |
+| CI: Second review | `second-review.yml` | DeepSeek and GPT-6 Luna read each pull request once, through OpenRouter, and comment on it (the shared action from [conventions](https://github.com/guhilling/conventions)); a hint, not a gate |
 | CI: SonarCloud (main, after merge) | `sonarcloud.yml` | on `main` only, after the merge: the frontend's and the Go backend's tests with coverage (the Go ones start DynamoDB Local in Docker), then the Sonar scan; a failed quality gate becomes an issue |
 | CI: Website | `frontend-ci.yml` | install, lint, build, frontend image build |
 | Release: Cut a new version (start here) | `cut-release.yml` | started by hand: picks the next version from the API's changes and tags `main` ([releasing](../releasing.md)) |

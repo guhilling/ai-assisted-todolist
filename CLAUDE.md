@@ -46,6 +46,9 @@ In this repository, stopping to ask applies especially to:
   pull request, Renovate's included, is what used up Copilot's monthly quota before. What it looks
   for is in `.github/REVIEW.md`, alongside the CLAUDE.md files it reads. Its findings
   are gone through with Gunnar one by one, like any other review's, and need not hold up the merge.
+- **DeepSeek and GPT-6 Luna read each pull request once**, through OpenRouter, and comment on it
+  (`second-review.yml`; Gunnar, 2026-12-30). It is a hint, not a gate. How its findings are
+  answered is in the shared rules.
 - `/doc` is the source of truth because the README had already drifted into documenting
   endpoints and task states that no longer existed.
 - **A change to the application's architecture changes the start page's diagrams with it**, in
