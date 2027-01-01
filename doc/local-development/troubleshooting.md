@@ -3,7 +3,8 @@
 **Testcontainers finds no container runtime.** The Go backend's store and file tests start
 DynamoDB Local and LocalStack through Testcontainers, which needs a Docker-compatible socket. In
 [the SandVault account](sandvault.md) `DOCKER_HOST` is set and has to stay; the rest of this entry
-and the next are for a Podman machine on the Mac itself. With Podman on macOS, start the machine, and leave `DOCKER_HOST` unset:
+and the next are for a Podman machine on the Mac itself. With Podman on macOS, start the machine,
+and leave `DOCKER_HOST` unset:
 
 ```bash
 podman machine start
@@ -24,7 +25,9 @@ shell profile, take it out. If `/var/run/docker.sock` is missing on the Mac, run
 `TESTCONTAINERS_RYUK_DISABLED=true` as well (`serverless/CLAUDE.md` says why).
 
 **The Keycloak container starts and is immediately killed (exit 137).** It has run out of
-memory — the default Podman machine is too small for it. Give the machine more:
+memory — the default Podman machine is too small for it. Give the machine more (in
+[the SandVault account](sandvault.md) the containers run in Gunnar's Linux VM instead, and its memory
+is his to change):
 
 ```bash
 podman machine stop
