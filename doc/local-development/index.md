@@ -24,7 +24,7 @@ does is checked in qa itself — see [the deployment chapter](../deployment/inde
 ## Prerequisites
 
 - **A container engine** — Docker Desktop or Podman, for the stack (see
-  [Troubleshooting](troubleshooting.md)).
+  [Troubleshooting](troubleshooting.md)). It may run on another machine: nothing is mounted from here.
 - **Go**, the version `serverless/go.mod` names, to run the backend from source.
 - **Node 22** and npm, for the frontend and the end-to-end suite.
 
@@ -36,4 +36,5 @@ credentials of your own: Keycloak's realm (`keycloak/realm-taskfest.json`) has t
 | Page | What it covers |
 | --- | --- |
 | [End-to-end stack](end-to-end-stack.md) | The stack the Playwright suite runs against |
+| [In an account of its own](sandvault.md) | How Gunnar and Claude work on it: a separate macOS account, with the containers in a Linux VM |
 | [Troubleshooting](troubleshooting.md) | What goes wrong locally, and what to do about it |

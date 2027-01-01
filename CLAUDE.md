@@ -117,11 +117,12 @@ In this repository, stopping to ask applies especially to:
   Renovate also moves the plugin's tag in `.claude/settings.json`.
 - The project is licensed **Apache-2.0** (`LICENSE`, verbatim). There are
   deliberately no per-file license headers — see `doc/decisions/build-and-dependencies.md`.
-- **Stop the Podman machine you started.** The Testcontainers tests and the Compose stacks need
-  it, but on Gunnar's Mac it is stopped by default: running, it holds about 5 GB of RAM and costs
-  CPU even when idle. If you start it with `podman machine start`, stop it with
-  `podman machine stop` once you no longer need it, unless Gunnar says to leave it running. A
-  machine that was already running when you began is not yours to stop.
+- **The work happens in a macOS account of its own**, not in Gunnar's: the SandVault account
+  `taskfest`, with a clone of its own. `doc/local-development/sandvault.md` says what is different
+  there. The clone in Gunnar's account is for `infra` only.
+- **No Podman machine on the Mac.** The containers run in a Linux VM, and `docker` and
+  `docker compose` in the account reach them while the session runs. Never run `podman machine`:
+  it would make a second one. Take the stack down when you no longer need it.
 
 ## Issues
 

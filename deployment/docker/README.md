@@ -14,8 +14,8 @@ Full instructions, including the images the stack expects to exist, are in
 
 Two things to know before editing the file:
 
-- **Relative paths resolve against this directory**, so the bind mounts are `../../keycloak` and
-  `../../e2e`.
+- **Relative paths resolve against this directory**, so the build contexts are `../../keycloak` and
+  `../../e2e/…`. Nothing is mounted, so that the containers can run on another machine.
 - **The `name:` at the top is load-bearing.** Without it Compose derives the project name from
   this directory, and any other stack started from here would treat this one's containers as
   orphans.
