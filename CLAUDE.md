@@ -40,6 +40,14 @@ In this repository, stopping to ask applies especially to:
 - The `main-branch` ruleset enforces that every change reaches `main` through a pull request,
   and rejects direct pushes. No approving review is required, so you can merge your own pull
   request once CI is green.
+- **Green means every check, and that there are checks.** Right after a push GitHub may list none
+  yet, which is not green. A failure that is expected, unrelated or about to be fixed is still red:
+  merging anyway is Gunnar's call. So is a workflow that a pull request cannot run, one triggered by
+  `main`, a release or by hand alone: say that it is untried, and let him decide.
+- **No check moves off pull requests to save time**: make it faster or more reliable instead
+  (`doc/testing/index.md`).
+- **Claude merges Dependabot's security updates** once every check is green (#783). A red one is
+  fixed or told to Gunnar.
 - **The pull requests that get `/code-review high` also get one CodeRabbit review, requested by
   hand** once `/code-review high`'s fixes are pushed: a comment `@coderabbitai review` (`gh pr comment <n> --body "@coderabbitai review"`).
   `.coderabbit.yaml` keeps it from reviewing on its own, because a review on every push of every
@@ -80,6 +88,8 @@ In this repository, stopping to ask applies especially to:
   *CI: API contract*, *CI: Website* and *CI: Go backend* each regenerate their part and fail on any
   difference, so none can go stale and nothing derived is hand-edited. A wire change starts at
   `openapi.json`.
+- **No real email addresses** in code, fixtures or docs, only `example.com` and `example.org`
+  (`.github/REVIEW.md` names the one exception).
 - Code-level documentation is Go doc comments and TSDoc in the code itself, saying what a type
   is *for*. The conventions are in `serverless/CLAUDE.md`, `frontend/CLAUDE.md` and
   `mobile/CLAUDE.md`.
@@ -97,6 +107,12 @@ In this repository, stopping to ask applies especially to:
 - **Every IAM role in the module carries `permissions_boundary = local.permissions_boundary`, and an
   action new to a role's policy goes into `account/boundary.tf` too.** Forgotten, it applies and is
   refused at run time; `deployment/aws-tofu/check-boundary.py` fails CI on it.
+- **Container images come from `quay.io` or ECR Public, not from docker.io**, because of its pull
+  limits, and are pinned by tag and digest. `doc/decisions/containers-and-local-stack.md` has the
+  few exceptions.
+- **A longer command for a container goes into a script** that its Dockerfile copies in, not into the
+  Compose file: an inline healthcheck was once split into arguments and always passed. Not mounted,
+  since the containers may run on another machine (#830).
 - **Infrastructure is applied by a human, never by CI.** The deploy identities are OIDC roles
   scoped to redeploying the application. What can run `tofu apply` on an environment is the
   `taskfest-maintainer` role, which only Gunnar can assume, with MFA; nothing unattended can.
