@@ -178,8 +178,6 @@ somebody else's avatar or nobody's, never an error.
 it is what the fallback does anyway when no image exists. The issue asked for Gravatar, and the
 trade is now written down rather than decided by omission.
 
-
-
 ## Apps send a bearer ID token, and the audience is checked in code
 
 *Accepted · 2026-10-10 · #270*
