@@ -63,10 +63,26 @@ if [[ "$mode" != 0 ]]; then
   exit 1
 fi
 
+# Android asks DNS for s3.localhost, and the runner's answers 127.0.0.1. Where the emulator has no DNS,
+# as in a closed-off account on a Mac, uploads fail; there the name goes into its hosts file, until it
+# is next booted. The google_apis images let adb be root for that, which would take the ports below away
+# again, so it comes first.
+finds_s3() { adb shell ping -c 1 -W 3 s3.localhost >/dev/null 2>&1; }
+if ! finds_s3; then
+  echo "The emulator does not find s3.localhost: putting it into its hosts file."
+  retry adb root
+  adb wait-for-device
+  retry adb shell "cat /system/etc/hosts > /data/local/tmp/hosts && echo '127.0.0.1 s3.localhost' >> /data/local/tmp/hosts \
+    && chmod 644 /data/local/tmp/hosts && chcon u:object_r:system_file:s0 /data/local/tmp/hosts \
+    && mount -o bind /data/local/tmp/hosts /system/etc/hosts"
+  adb unroot || true
+  adb wait-for-device
+  retry finds_s3
+fi
+
 # The emulator's localhost is not the runner's: give it the stack's ports under the same numbers,
 # so the app and Keycloak's issuer use the addresses the browser does -- and storage's, which the
-# Go backend signs links to as s3.localhost:8333, SeaweedFS (#274, #559); Android resolves
-# *.localhost to itself.
+# Go backend signs links to as s3.localhost:8333, SeaweedFS (#274, #559).
 retry adb reverse tcp:3000 tcp:3000
 retry adb reverse tcp:8082 tcp:8082
 retry adb reverse tcp:8333 tcp:8333

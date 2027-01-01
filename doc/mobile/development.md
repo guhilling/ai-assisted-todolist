@@ -107,6 +107,7 @@ since that is all an iOS app's version may be, and the backend logs nothing else
   the emulator's Downloads, through Android's file picker, and sees it on the board
   ([files.md](files.md)). The app reaches the stack's storage as the browser does, at
   `s3.localhost:8333`, SeaweedFS in the Go backend's stack, through one more `adb reverse`.
+  An emulator without DNS does not find that name, so the script puts it into its hosts file.
 - **On iOS**, the flows in `maestro/ios/` share a photo from Photos and a page from Safari into the
   app through the real share sheet, on an iPhone simulator, with no stack behind it
   ([sharing.md](sharing.md)); `maestro/ios/run-on-simulator.sh` boots the simulator and runs them.
