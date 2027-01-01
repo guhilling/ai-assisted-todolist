@@ -44,6 +44,9 @@ yarn-error.*
 # (modules/time-zone-cache/android/), outside the generated /android above
 .gradle/
 
+# What the same build leaves in a native module's android/ folder
+/modules/*/android/build/
+
 # test coverage reports (npm run test:coverage)
 coverage/
 

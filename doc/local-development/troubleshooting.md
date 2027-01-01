@@ -1,8 +1,9 @@
 # Troubleshooting
 
 **Testcontainers finds no container runtime.** The Go backend's store and file tests start
-DynamoDB Local and LocalStack through Testcontainers, which needs a Docker-compatible socket. With
-Podman on macOS, start the machine, and leave `DOCKER_HOST` unset:
+DynamoDB Local and LocalStack through Testcontainers, which needs a Docker-compatible socket. In
+[the SandVault account](sandvault.md) `DOCKER_HOST` is set and has to stay; the rest of this entry
+and the next are for a Podman machine on the Mac itself. With Podman on macOS, start the machine, and leave `DOCKER_HOST` unset:
 
 ```bash
 podman machine start
